@@ -51,15 +51,16 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Install Chromium for Playwright
-        run: npx playwright install --with-deps chromium
+      - name: Install Chromium and Firefox for Playwright
+        run: npx playwright install --with-deps chromium firefox
 
       - name: Build local Tailwind CSS bundle
         run: npm run build:css
 
-      - name: Run Playwright E2E suite
+      - name: Run Playwright E2E suite (Chromium full + Firefox VVT sign-off)
         env:
           CI: 'true'
+          PW_ENABLE_FIREFOX: '1'
         run: npm run test:e2e -- --workers=2
 
       - name: Upload Playwright report on failure

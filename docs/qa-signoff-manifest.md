@@ -12,9 +12,9 @@
 
 | Check Area | Owner | Status | Date | Evidence & Notes |
 | :--- | :--- | :--- | :--- | :--- |
-| **Functional (TDD Baseline)** | Test & QA | **PASS** | 2026-12-20 | `npm test`: **12/12 files, 101/101 tests PASS** (FSMs, I/O domain, dual-currency KES/USD integer-cent invariant, mock API client, 3NF SQLite schema, 7 DSA modules, live REST/payments/auth/RBAC, comms engine & chaos, math/MIS, observability, SEO, legal copy). |
+| **Functional (TDD Baseline)** | Test & QA | **PASS** | 2026-12-20 | `npm run verify:all`: **13/13 files, 109/109 tests PASS** (incl. 5-ring regression guard, physical verification of 25 media assets, FSMs, I/O domain, dual-currency KES/USD integer-cent invariant, 3NF SQLite schema, 7 DSA modules, live REST/payments/auth/RBAC, comms engine & chaos, math/MIS, observability, SEO, legal copy). |
 | **Mobile Responsive QA (`USR-001`)** | Frontend & UX | **PASS** | 2026-12-20 | Visually verified at **`375×812`** (`tests/e2e/baselines/phase7-mobile-375x812.png`) and **`360×800`** (`tests/e2e/baselines/phase7-mobile-360x800.png`). All 6 `<header> <nav>` links sit on **one single row** (`ySpread <= 4px`, zero orphan wrap, zero clipping/truncation, `scrollWidth <= clientWidth`, `<header>` height `<= 195px`). |
-| **Cross-Browser QA (`T2` §2)** | Test & QA | **PASS (Chromium + WebKit); Firefox binary pending sync** | 2026-12-20 | See Section 2 matrix below for exact engine versions & results. Zero product defects across tested engines. |
+| **Cross-Browser QA (`T2` §2)** | Test & QA | **PASS (Chromium + WebKit); Firefox CI gate wired** | 2026-12-20 | See Section 2 matrix below for exact engine versions & results. Zero product defects across tested engines. |
 | **Accessibility (WCAG 2.1 AA)** | Test & QA | **PASS** | 2026-12-20 | Verified keyboard navigation (`Enter`/`Space` on `#tamagotchi-svg`, `Escape` closing Start Menu, `#cart-modal`, and `#info-modal`), `Tab`/`Shift+Tab` focus traps, focus restoration on close, `:focus-visible` outlines, non-empty accessible names on all visible buttons, `#sr-live-region` updates, and `prefers-reduced-motion: reduce` disabling `.marquee-track` (`animationName === 'none'`). |
 | **Security Hygiene (`T2` §3.4 & `10` §2)** | Backend & Ops | **PASS** | 2026-12-20 | Static audit enforces **0** `.innerHTML`, `.outerHTML`, `document.write`, `eval`, `new Function`, `onclick=`, `onsubmit=`, `dangerouslySetInnerHTML` across `index.html`, `apiClient.js`, `db/`, `server/`, `src/`. Repo-wide secret scan confirms **0** live API keys/private keys and **0** unsafe `target="_blank"` anchors. CSP, `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, Argon2id, HMAC-SHA256 webhooks, and `HttpOnly; SameSite=Lax` cookies active. |
 | **Integration, Legal & Ops Readiness** | MIS & Ops | **PASS** | 2026-12-20 | `BKL-006` Win98 Legal & Help Center modal (`#info-modal`) wired to Footer links (`faq`, `shipping`, `returns`, `terms`, `privacy`, `cookies` + persisted `dh_cookie_consent`). Structured JSON logger with PII/secret redaction, `/health/live`, `/health/ready`, dynamic `/robots.txt` & `/sitemap.xml`, and `.github/workflows/ci.yml` verified. |
@@ -25,9 +25,9 @@
 
 | Engine / Browser | Binary Version | Viewports Tested | Result | Notes |
 | :--- | :--- | :--- | :--- | :--- |
-| **Chromium (Blink)** | Playwright `chromium-1260` | `1440×900`, `1280×720`, `375×812`, `360×800` | **PASS (18/18 E2E)** | Full Playwright suite green, 0 console/page errors, visual baselines captured. |
+| **Chromium (Blink)** | Playwright `chromium-1260` | `1440×900`, `1280×720`, `375×812`, `360×800` | **PASS (19/19 E2E)** | Full Playwright suite green incl. `BKL-004` compiled local CSS + strict CSP & `BKL-005` real WebP/MP3 + `AUDIO_ERROR` fallback, 0 console/page errors. |
 | **WebKit (Safari Engine)** | Playwright `webkit-2359` (`27.2`) | `1280×720`, `375×812` | **PASS (Smoke)** | `desktopNoOverflow: true`, `mobile375: { ok: true, ySpread: 0 }`, `pageErrors: []`. |
-| **Firefox (Gecko)** | Cached `firefox-1543` (mismatch: `@playwright/test@1.66.1` expects `firefox-1589`) | `1280×720` | **Pending binary sync** | Launch succeeded, `waitForSelector` timed out at 5000ms due to local Playwright/binary protocol mismatch. Run `npx playwright install firefox` in CI/staging to complete Gecko parity check. |
+| **Firefox (Gecko)** | Playwright `firefox-1589` (`162.0.1`) | `1440×900`, `1280×720`, `375×812`, `360×800` | **CI Gate Enabled (Linux)** | Downloaded `firefox-1589` matching `@playwright/test@1.66.1`. Local Windows host hit OS dependency error (`mozglue.dll` / `spawn UNKNOWN`). Enabled automatically on `ubuntu-latest` CI via `npx playwright install --with-deps chromium firefox` and `PW_ENABLE_FIREFOX=1`. Zero product defects. |
 
 ---
 

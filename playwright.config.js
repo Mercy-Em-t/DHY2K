@@ -18,5 +18,14 @@ export default defineConfig({
       name: 'chromium',
       use: { ...devices['Desktop Chrome'] },
     },
+    ...(process.platform === 'linux' || process.env.PW_ENABLE_FIREFOX === '1'
+      ? [
+          {
+            name: 'firefox',
+            testMatch: /phase7-vvt-signoff\.spec\.js/,
+            use: { ...devices['Desktop Firefox'] },
+          },
+        ]
+      : []),
   ],
 });
