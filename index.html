@@ -40,6 +40,10 @@
 
   <style>
     /* Global Retro Grid Background */
+    html,
+    body {
+      overflow-x: hidden;
+    }
     body {
       background-color: #fbfaff;
       background-image:
@@ -239,6 +243,28 @@
         radial-gradient(circle at 72% 40%, rgba(255,255,255,0.85) 0 32px, transparent 33px),
         linear-gradient(180deg, #5da9ff 0%, #99ceff 100%);
     }
+
+    /* Accessible Focus Rings (WCAG 2.1 AA) */
+    button:focus-visible,
+    a:focus-visible,
+    input:focus-visible {
+      outline: 3px solid #222222;
+      outline-offset: 2px;
+      box-shadow: 0 0 0 5px #8ee8f8;
+    }
+
+    /* Respect Reduced Motion Preferences */
+    @media (prefers-reduced-motion: reduce) {
+      .marquee-track,
+      .spin-slow,
+      .eq-playing .eq-bar {
+        animation: none !important;
+      }
+      * {
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
   </style>
 </head>
 
@@ -250,21 +276,22 @@
       <div class="marquee-track uppercase tracking-wider">
         <span>✨ NEW DROP ALERT! CHECK OUT THE Y2K COLLECTION</span>
         <span>•</span>
-        <span>✦ FREE SHIPPING ON ORDERS OVER $50</span>
+        <span data-shipping-banner>✦ FREE SHIPPING ON ORDERS OVER KSh 2,500</span>
         <span>•</span>
         <span>♡ USE CODE Y2KBABE10 FOR 10% OFF</span>
         <span>•</span>
         <span>✨ NEW DROP ALERT! CHECK OUT THE Y2K COLLECTION</span>
         <span>•</span>
-        <span>✦ FREE SHIPPING ON ORDERS OVER $50</span>
+        <span data-shipping-banner>✦ FREE SHIPPING ON ORDERS OVER KSh 2,500</span>
         <span>•</span>
         <span>♡ USE CODE Y2KBABE10 FOR 10% OFF</span>
       </div>
     </div>
-    <div class="flex items-center gap-3 shrink-0">
-      <button onclick="showToast('Welcome back babe! Sign in modal coming soon ♡')" class="hover:underline cursor-pointer">sign in</button>
-      <button onclick="document.getElementById('club-email').focus(); showToast('Drop ur email in the Join the Club box!')" class="bg-white/70 px-2 py-0.5 rounded border border-ink hover:bg-white cursor-pointer">join now!</button>
-      <button onclick="showToast('Have a cyber-cute day! ^_^')" class="w-5 h-5 rounded-full bg-yellow-200 border border-ink flex items-center justify-center text-[10px]" title="smiley">☺</button>
+    <div class="flex items-center gap-2 shrink-0">
+      <button id="currency-toggle" type="button" class="bg-white/90 px-1.5 py-0.5 rounded border border-ink hover:bg-pink-100 cursor-pointer font-mono text-xs" aria-label="Switch currency (current: KES)">KES</button>
+      <button id="sign-in-btn" type="button" class="hover:underline cursor-pointer">sign in</button>
+      <button id="join-now-btn" type="button" class="bg-white/70 px-2 py-0.5 rounded border border-ink hover:bg-white cursor-pointer">join now!</button>
+      <button id="smiley-btn" type="button" class="w-5 h-5 rounded-full bg-yellow-200 border border-ink flex items-center justify-center text-[10px]" aria-label="Smiley greeting" title="smiley">☺</button>
     </div>
   </div>
 
@@ -317,11 +344,12 @@
       </nav>
 
       <!-- Search Input with Pink Button -->
-      <form onsubmit="handleSearch(event)" class="flex items-center w-full lg:w-auto max-w-xs">
+      <form id="search-form" class="flex items-center w-full lg:w-auto max-w-xs">
         <input
           id="search-input"
           type="text"
           placeholder="search the site..."
+          aria-label="Search products"
           class="w-full lg:w-44 bg-white border-2 border-ink border-r-0 rounded-l-md px-3 py-1.5 text-sm font-mono focus:outline-none focus:bg-pink-50"
         />
         <button type="submit" class="bg-bubblegum hover:bg-hotpink text-white border-2 border-ink rounded-r-md px-3 py-1.5 font-bold cursor-pointer flex items-center justify-center" aria-label="Search">
@@ -345,9 +373,9 @@
           <div class="win-titlebar grad-periwinkle">
             <span>☾ quick links</span>
             <div class="flex gap-1">
-              <button class="win-btn" onclick="toggleMin('win-quicklinks')" title="Minimize">_</button>
-              <button class="win-btn" onclick="showToast('Already maximized babe!')" title="Maximize">□</button>
-              <button class="win-btn" onclick="closeWin('win-quicklinks')" title="Close">×</button>
+              <button type="button" class="win-btn" data-win-min="win-quicklinks" aria-label="Minimize quick links" title="Minimize">_</button>
+              <button type="button" class="win-btn" data-win-max="win-quicklinks" aria-label="Maximize quick links" title="Maximize">□</button>
+              <button type="button" class="win-btn" data-win-close="win-quicklinks" aria-label="Close quick links" title="Close">×</button>
             </div>
           </div>
           <div class="win-body p-2 bg-white">
@@ -364,7 +392,7 @@
         </div>
 
         <!-- Welcome Babe! + Tamagotchi SVG -->
-        <div class="win-box bg-white p-3 relative overflow-visible">
+        <div class="win-box bg-white p-3 relative overflow-hidden">
           <div class="flex items-start justify-between gap-2">
             <div class="space-y-1.5 text-xs font-medium leading-relaxed">
               <p class="font-display font-bold text-sm text-hotpink">welcome babe! ✨</p>
@@ -373,7 +401,7 @@
               <p class="font-bold text-ink">♡ xoxo dollhouse</p>
             </div>
             <!-- Cute Tamagotchi SVG -->
-            <svg class="w-24 h-28 shrink-0 -mr-1 -mb-1 drop-shadow-[3px_3px_0_rgba(34,34,34,0.2)] hover:rotate-6 transition-transform cursor-pointer" onclick="showToast('Beep boop! ur cyber pet says hi! ♡')" viewBox="0 0 100 120" xmlns="http://www.w3.org/2000/svg">
+            <svg id="tamagotchi-svg" role="button" tabindex="0" aria-label="Cyber pet greeting" class="w-24 h-28 shrink-0 -mb-1 drop-shadow-[3px_3px_0_rgba(34,34,34,0.2)] hover:rotate-6 transition-transform cursor-pointer" viewBox="0 0 100 120" xmlns="http://www.w3.org/2000/svg">
               <!-- Keychain ring -->
               <circle cx="50" cy="10" r="7" fill="none" stroke="#888" stroke-width="3"/>
               <!-- Egg Shell -->
@@ -459,9 +487,9 @@
             <div class="win-titlebar grad-periwinkle">
               <span class="font-mono text-base leading-none">cute.jpg</span>
               <div class="flex gap-1">
-                <button class="win-btn" onclick="toggleMin('win-cute')">_</button>
-                <button class="win-btn" onclick="showToast('u look cute 2day! ✨')">□</button>
-                <button class="win-btn" onclick="closeWin('win-cute')">×</button>
+                <button type="button" class="win-btn" data-win-min="win-cute" aria-label="Minimize cute.jpg">_</button>
+                <button type="button" class="win-btn" data-win-max="win-cute" data-max-toast="u look cute 2day! ✨" aria-label="Maximize cute.jpg">□</button>
+                <button type="button" class="win-btn" data-win-close="win-cute" aria-label="Close cute.jpg">×</button>
               </div>
             </div>
             <div class="win-body relative bg-gradient-to-b from-sky-200 via-pink-100 to-purple-200 p-3 flex flex-col items-center justify-center min-h-[260px]">
@@ -511,19 +539,19 @@
           <div class="win-titlebar grad-periwinkle">
             <span>new message!</span>
             <div class="flex gap-1">
-              <button class="win-btn" onclick="toggleMin('win-msg')">_</button>
-              <button class="win-btn" onclick="closeWin('win-msg')">×</button>
+              <button type="button" class="win-btn" data-win-min="win-msg" aria-label="Minimize new message">_</button>
+              <button type="button" class="win-btn" data-win-close="win-msg" aria-label="Close new message">×</button>
             </div>
           </div>
           <div class="win-body p-3 text-center space-y-2.5 bg-white">
             <div class="flex items-center justify-center gap-3">
-              <span class="text-3xl drop-shadow-[1px_1px_0_#222]">💗</span>
+              <span class="text-3xl drop-shadow-[1px_1px_0_#222]" aria-hidden="true">💗</span>
               <div class="text-left text-xs font-semibold">
                 <p>you have</p>
                 <p>(1) new message</p>
               </div>
             </div>
-            <button id="msg-ok-btn" onclick="revealPromo()" class="retro-btn bg-gray-100 hover:bg-pink-100 px-6 py-1 rounded text-xs font-bold">
+            <button id="msg-ok-btn" type="button" class="retro-btn bg-gray-100 hover:bg-pink-100 px-6 py-1 rounded text-xs font-bold">
               ok
             </button>
             <div id="promo-reveal" class="hidden bg-pink-50 border-2 border-dashed border-hotpink rounded p-2 text-xs">
@@ -539,8 +567,8 @@
           <div class="win-titlebar grad-pink">
             <span>now playing</span>
             <div class="flex gap-1">
-              <button class="win-btn" onclick="toggleMin('win-player')">_</button>
-              <button class="win-btn" onclick="closeWin('win-player')">×</button>
+              <button type="button" class="win-btn" data-win-min="win-player" aria-label="Minimize now playing">_</button>
+              <button type="button" class="win-btn" data-win-close="win-player" aria-label="Close now playing">×</button>
             </div>
           </div>
           <div class="win-body p-3 bg-pink-50 space-y-2.5">
@@ -550,7 +578,7 @@
                 <p id="np-artist" class="text-[11px] text-ink/70 truncate">by everydream</p>
               </div>
               <!-- Equalizer Bars -->
-              <div id="eq-bars" class="flex items-end gap-1 h-6 shrink-0">
+              <div id="eq-bars" class="flex items-end gap-1 h-6 shrink-0" aria-hidden="true">
                 <div class="eq-bar"></div>
                 <div class="eq-bar"></div>
                 <div class="eq-bar"></div>
@@ -567,11 +595,11 @@
             <!-- Controls -->
             <div class="flex items-center justify-between pt-0.5">
               <div class="flex items-center gap-1.5">
-                <button onclick="prevTrack()" class="win-btn w-7 h-7" title="Previous">⏮</button>
-                <button id="play-pause-btn" onclick="togglePlay()" class="win-btn w-8 h-7 bg-bubblegum text-ink" title="Play/Pause">▶</button>
-                <button onclick="nextTrack()" class="win-btn w-7 h-7" title="Next">⏭</button>
+                <button type="button" data-action="prev-track" class="win-btn w-7 h-7" aria-label="Previous track" title="Previous">⏮</button>
+                <button id="play-pause-btn" type="button" data-action="play-pause" class="win-btn w-8 h-7 bg-bubblegum text-ink" aria-label="Play audio" aria-pressed="false" aria-busy="false" title="Play/Pause">▶</button>
+                <button type="button" data-action="next-track" class="win-btn w-7 h-7" aria-label="Next track" title="Next">⏭</button>
               </div>
-              <span id="np-time" class="font-mono text-sm">0:42 / 3:12</span>
+              <span id="np-time" class="font-mono text-sm">paused • 3:12</span>
             </div>
           </div>
         </div>
@@ -593,18 +621,19 @@
             <span class="text-[10px] bg-lavender/60 border border-ink px-1.5 rounded font-bold">VIP</span>
           </div>
           <p class="text-[11px] leading-tight">get cute emails + <span class="font-bold text-hotpink">secret drops</span></p>
-          <form onsubmit="handleClubSignup(event)" class="flex gap-1">
+          <form id="club-form" class="flex gap-1" novalidate>
             <input
               id="club-email"
               type="email"
-              required
               placeholder="enter email"
+              aria-label="Email address for VIP club"
               class="w-full border-2 border-ink rounded px-2 py-1 text-xs font-mono focus:outline-none focus:bg-pink-50"
             />
-            <button type="submit" class="retro-btn bg-bubblegum hover:bg-hotpink px-2.5 py-1 rounded text-xs font-bold shrink-0">
+            <button id="club-submit-btn" type="submit" class="retro-btn bg-bubblegum hover:bg-hotpink px-2.5 py-1 rounded text-xs font-bold shrink-0" aria-busy="false">
               go!
             </button>
           </form>
+          <p id="club-feedback" class="hidden" aria-live="polite"></p>
         </div>
       </div>
     </section>
@@ -645,17 +674,18 @@
         <div class="win-titlebar grad-cyan">
           <span>♡ new arrivals</span>
           <div class="flex gap-1">
-            <button class="win-btn" onclick="toggleMin('new-arrivals')">_</button>
-            <button class="win-btn" onclick="showToast('Showing fresh Y2K drops!')">□</button>
-            <button class="win-btn" onclick="closeWin('new-arrivals')">×</button>
+            <button type="button" class="win-btn" data-win-min="new-arrivals" aria-label="Minimize new arrivals">_</button>
+            <button type="button" class="win-btn" data-win-max="new-arrivals" data-max-toast="Showing fresh Y2K drops!" aria-label="Maximize new arrivals">□</button>
+            <button type="button" class="win-btn" data-win-close="new-arrivals" aria-label="Close new arrivals">×</button>
           </div>
         </div>
         <div class="win-body p-3 flex-1 flex flex-col justify-between bg-white">
+          <p id="search-status" class="hidden text-[11px] font-mono mb-2" aria-live="polite"></p>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3" id="product-grid">
-            <!-- Populated by JS -->
+            <!-- Populated by src/app.js -->
           </div>
           <div class="pt-3 text-right">
-            <button onclick="showToast('More drops arriving every Friday! ✨')" class="text-xs font-bold underline hover:text-hotpink">
+            <button id="view-all-btn" type="button" class="text-xs font-bold underline hover:text-hotpink cursor-pointer">
               » view all new arrivals
             </button>
           </div>
@@ -667,30 +697,30 @@
         <div class="win-titlebar grad-lavender">
           <span>♡ community vibes</span>
           <div class="flex gap-1">
-            <button class="win-btn" onclick="toggleMin('community-vibes')">_</button>
-            <button class="win-btn" onclick="closeWin('community-vibes')">×</button>
+            <button type="button" class="win-btn" data-win-min="community-vibes" aria-label="Minimize community vibes">_</button>
+            <button type="button" class="win-btn" data-win-close="community-vibes" aria-label="Close community vibes">×</button>
           </div>
         </div>
         <div class="win-body p-3 flex-1 flex flex-col items-center justify-between text-center bg-gradient-to-b from-white to-purple-50">
           <!-- Polaroid Collage -->
           <div class="flex items-center justify-center -space-x-2 py-2">
             <div class="bg-white border-2 border-ink p-1.5 pb-4 shadow-[2px_2px_0_#222] transform -rotate-6 w-24">
-              <div class="bg-pink-200 h-20 rounded-sm border border-ink flex items-center justify-center text-3xl">👯‍♀️</div>
+              <div class="bg-pink-200 h-20 rounded-sm border border-ink flex items-center justify-center text-3xl" aria-hidden="true">👯‍♀️</div>
               <p class="font-mono text-[10px] mt-1">bff fits</p>
             </div>
             <div class="bg-white border-2 border-ink p-1.5 pb-4 shadow-[2px_2px_0_#222] z-10 w-24">
-              <div class="bg-sky-200 h-20 rounded-sm border border-ink flex items-center justify-center text-3xl">💅</div>
+              <div class="bg-sky-200 h-20 rounded-sm border border-ink flex items-center justify-center text-3xl" aria-hidden="true">💅</div>
               <p class="font-mono text-[10px] mt-1">y2k nails</p>
             </div>
             <div class="bg-white border-2 border-ink p-1.5 pb-4 shadow-[2px_2px_0_#222] transform rotate-6 w-24">
-              <div class="bg-purple-200 h-20 rounded-sm border border-ink flex items-center justify-center text-3xl">🦋</div>
+              <div class="bg-purple-200 h-20 rounded-sm border border-ink flex items-center justify-center text-3xl" aria-hidden="true">🦋</div>
               <p class="font-mono text-[10px] mt-1">so cute!</p>
             </div>
           </div>
 
           <div class="space-y-2.5 pt-2">
             <p class="text-xs font-semibold">tag us <span class="underline text-hotpink">@dollhouse</span><br/>to be featured!</p>
-            <button onclick="showToast('Upload modal ready! Tag @dollhouse to get featured 📸')" class="retro-btn bg-lavender hover:bg-purple-300 px-5 py-1.5 rounded text-xs font-bold">
+            <button id="upload-pics-btn" type="button" class="retro-btn bg-lavender hover:bg-purple-300 px-5 py-1.5 rounded text-xs font-bold">
               upload pics
             </button>
           </div>
@@ -702,18 +732,18 @@
         <div class="win-titlebar grad-periwinkle">
           <span>☆ playlist</span>
           <div class="flex gap-1">
-            <button class="win-btn" onclick="toggleMin('win-playlist')">_</button>
-            <button class="win-btn" onclick="closeWin('win-playlist')">×</button>
+            <button type="button" class="win-btn" data-win-min="win-playlist" aria-label="Minimize playlist">_</button>
+            <button type="button" class="win-btn" data-win-close="win-playlist" aria-label="Close playlist">×</button>
           </div>
         </div>
         <div class="win-body flex-1 flex flex-col bg-white">
           <ul id="playlist-ul" class="retro-scroll divide-y divide-ink/10 text-xs font-mono max-h-[210px] overflow-y-auto flex-1">
-            <!-- Populated by JS -->
+            <!-- Populated by src/app.js -->
           </ul>
           <div class="border-t-2 border-ink p-2 bg-pink-50 flex items-center justify-center gap-3">
-            <button onclick="prevTrack()" class="win-btn w-7 h-6">⏮</button>
-            <button onclick="togglePlay()" class="win-btn w-8 h-6 bg-bubblegum">▶</button>
-            <button onclick="nextTrack()" class="win-btn w-7 h-6">⏭</button>
+            <button type="button" data-action="prev-track" class="win-btn w-7 h-6" aria-label="Previous track">⏮</button>
+            <button type="button" data-action="play-pause" class="win-btn w-8 h-6 bg-bubblegum" aria-label="Play audio" aria-pressed="false" aria-busy="false">▶</button>
+            <button type="button" data-action="next-track" class="win-btn w-7 h-6" aria-label="Next track">⏭</button>
           </div>
         </div>
       </div>
@@ -727,17 +757,17 @@
         <div class="win-titlebar grad-lavender">
           <span>✎ blog corner</span>
           <div class="flex gap-1">
-            <button class="win-btn" onclick="toggleMin('win-blog')">_</button>
-            <button class="win-btn" onclick="closeWin('win-blog')">×</button>
+            <button type="button" class="win-btn" data-win-min="win-blog" aria-label="Minimize blog corner">_</button>
+            <button type="button" class="win-btn" data-win-close="win-blog" aria-label="Close blog corner">×</button>
           </div>
         </div>
         <div class="win-body p-3 space-y-2 text-xs font-semibold bg-white">
-          <a href="#" onclick="event.preventDefault(); showToast('Opening blog: 10 y2k trends we’re obsessed with!')" class="block hover:text-hotpink underline decoration-dotted">› 10 y2k trends we're obsessed with</a>
-          <a href="#" onclick="event.preventDefault(); showToast('Opening blog: how to style bubblegum pink!')" class="block hover:text-hotpink underline decoration-dotted">› how to style bubblegum pink</a>
-          <a href="#" onclick="event.preventDefault(); showToast('Opening blog: the ultimate 2000s playlist!')" class="block hover:text-hotpink underline decoration-dotted">› the ultimate 2000s playlist</a>
+          <a href="#win-blog" data-blog-toast="Opening blog: 10 y2k trends we’re obsessed with!" class="block hover:text-hotpink underline decoration-dotted">› 10 y2k trends we're obsessed with</a>
+          <a href="#win-blog" data-blog-toast="Opening blog: how to style bubblegum pink!" class="block hover:text-hotpink underline decoration-dotted">› how to style bubblegum pink</a>
+          <a href="#win-blog" data-blog-toast="Opening blog: the ultimate 2000s playlist!" class="block hover:text-hotpink underline decoration-dotted">› the ultimate 2000s playlist</a>
           <div class="pt-2 flex items-center justify-between">
             <span class="text-[11px] font-bold">read more on the blog →</span>
-            <span class="text-2xl">🖥️</span>
+            <span class="text-2xl" aria-hidden="true">🖥️</span>
           </div>
         </div>
       </div>
@@ -760,8 +790,8 @@
         <div class="win-titlebar grad-periwinkle">
           <span>☆ my faves</span>
           <div class="flex gap-1">
-            <button class="win-btn" onclick="toggleMin('win-faves')">_</button>
-            <button class="win-btn" onclick="closeWin('win-faves')">×</button>
+            <button type="button" class="win-btn" data-win-min="win-faves" aria-label="Minimize my faves">_</button>
+            <button type="button" class="win-btn" data-win-close="win-faves" aria-label="Close my faves">×</button>
           </div>
         </div>
         <div class="win-body p-3 bg-white">
@@ -769,7 +799,7 @@
             <li class="flex justify-between items-center border-b border-ink/10 pb-1"><span>💗 saved items</span><span class="font-mono text-sm">(12)</span></li>
             <li class="flex justify-between items-center border-b border-ink/10 pb-1"><span>🎀 wish list</span><span class="font-mono text-sm">(8)</span></li>
             <li class="flex justify-between items-center border-b border-ink/10 pb-1"><span>🧸 recently viewed</span><span class="font-mono text-sm">(15)</span></li>
-            <li class="flex justify-between items-center cursor-pointer hover:text-hotpink" onclick="showToast('Size Guide: XS(0-2) • S(4-6) • M(8-10) • L(12-14)')"><span>📏 size guide</span><span>»</span></li>
+            <li><button id="size-guide-btn" type="button" class="w-full flex justify-between items-center cursor-pointer hover:text-hotpink"><span>📏 size guide</span><span>»</span></button></li>
           </ul>
         </div>
       </div>
@@ -829,9 +859,9 @@
         <div class="space-y-2">
           <p class="font-bold uppercase text-ink">let's be friends!</p>
           <div class="flex gap-2">
-            <a href="#footer" onclick="event.preventDefault(); showToast('IG: @dollhouse.y2k')" class="w-8 h-8 rounded-full bg-pink-200 border-2 border-ink flex items-center justify-center hover:bg-hotpink">📸</a>
-            <a href="#footer" onclick="event.preventDefault(); showToast('TikTok: @dollhouse')" class="w-8 h-8 rounded-full bg-sky-200 border-2 border-ink flex items-center justify-center hover:bg-cyany2k">🎵</a>
-            <a href="#footer" onclick="event.preventDefault(); showToast('Pin: dollhouse.world')" class="w-8 h-8 rounded-full bg-purple-200 border-2 border-ink flex items-center justify-center hover:bg-lavender">📌</a>
+            <a id="social-ig" href="#footer" aria-label="Instagram" class="w-8 h-8 rounded-full bg-pink-200 border-2 border-ink flex items-center justify-center hover:bg-hotpink">📸</a>
+            <a id="social-tt" href="#footer" aria-label="TikTok" class="w-8 h-8 rounded-full bg-sky-200 border-2 border-ink flex items-center justify-center hover:bg-cyany2k">🎵</a>
+            <a id="social-pin" href="#footer" aria-label="Pinterest" class="w-8 h-8 rounded-full bg-purple-200 border-2 border-ink flex items-center justify-center hover:bg-lavender">📌</a>
           </div>
         </div>
       </div>
@@ -839,319 +869,108 @@
   </main>
 
   <!-- CART DRAWER MODAL -->
-  <div id="cart-modal" class="fixed inset-0 bg-ink/40 backdrop-blur-xs z-50 hidden items-center justify-end p-4">
+  <div id="cart-modal" role="dialog" aria-modal="true" aria-labelledby="cart-modal-title" class="fixed inset-0 bg-ink/40 backdrop-blur-xs z-50 hidden items-center justify-end p-4">
     <div class="win-box w-full max-w-sm bg-white flex flex-col max-h-[85vh]">
       <div class="win-titlebar grad-pink">
-        <span>🛒 shopping_cart.exe</span>
-        <button class="win-btn" onclick="toggleCart()">×</button>
+        <span id="cart-modal-title">🛒 shopping_cart.exe</span>
+        <button id="cart-close-btn" type="button" class="win-btn" aria-label="Close shopping cart">×</button>
       </div>
       <div id="cart-items" class="p-4 space-y-3 overflow-y-auto flex-1 text-sm">
-        <p class="text-center font-mono text-base text-ink/60 py-8">ur cart is empty babe ♡</p>
+        <p class="text-center font-mono text-base text-ink/60 py-8">your bag is empty!</p>
       </div>
       <div class="border-t-2 border-ink p-4 bg-pink-50 space-y-3">
-        <div class="flex justify-between font-bold text-base">
-          <span>Subtotal</span>
-          <span id="cart-total">$0.00</span>
+        <!-- Promo Code Box (promoApplyFSM) -->
+        <div class="space-y-1.5">
+          <form id="promo-form" class="flex gap-1.5" novalidate>
+            <input
+              id="promo-input"
+              type="text"
+              placeholder="promo code (e.g. Y2KBABE10)"
+              aria-label="Promo code"
+              class="flex-1 min-w-0 bg-white border-2 border-ink rounded px-2 py-1 text-xs font-mono uppercase focus:outline-none focus:bg-pink-50"
+            />
+            <button id="promo-apply-btn" type="submit" class="retro-btn bg-babyblue hover:bg-cyany2k disabled:opacity-75 px-2.5 py-1 rounded text-xs font-bold shrink-0">
+              apply
+            </button>
+          </form>
+          <div class="flex items-center justify-between text-[11px]">
+            <span id="promo-applied-pill" class="hidden bg-pink-200 border border-ink rounded-full px-2 py-0.5 font-mono font-bold"></span>
+            <button id="promo-remove-btn" type="button" class="hidden text-hotpink underline font-bold cursor-pointer" aria-label="Remove promo code">REMOVE</button>
+          </div>
+          <p id="promo-error" class="hidden text-[11px] font-bold text-red-700" role="alert"></p>
         </div>
-        <button onclick="checkout()" class="retro-btn w-full bg-bubblegum hover:bg-hotpink py-2 rounded font-bold text-sm">
+
+        <div class="space-y-1 text-xs border-t border-ink/15 pt-2">
+          <div class="flex justify-between">
+            <span>Subtotal</span>
+            <span id="cart-subtotal" class="font-mono">KSh 0</span>
+          </div>
+          <div id="cart-discount-row" class="hidden flex justify-between text-hotpink font-bold">
+            <span>Discount</span>
+            <span id="cart-discount" class="font-mono">KSh 0</span>
+          </div>
+          <div class="flex justify-between font-bold text-base pt-1 border-t border-ink/15">
+            <span>Total</span>
+            <span id="cart-total" class="font-mono">KSh 0</span>
+          </div>
+        </div>
+        <button id="checkout-btn" type="button" class="retro-btn w-full bg-bubblegum hover:bg-hotpink py-2 rounded font-bold text-sm">
           checkout now →
         </button>
       </div>
     </div>
   </div>
 
+  <!-- SCREEN READER LIVE REGION -->
+  <div id="sr-live-region" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
   <!-- TOAST NOTIFICATION -->
-  <div id="toast" class="fixed bottom-16 right-4 z-50 hidden win-box bg-white px-4 py-2 text-xs font-bold shadow-[4px_4px_0_#222]">
+  <div id="toast" role="status" aria-live="polite" class="fixed bottom-16 right-4 z-50 hidden win-box bg-white px-4 py-2 text-xs font-bold shadow-[4px_4px_0_#222]">
     <span id="toast-msg"></span>
   </div>
 
   <!-- START MENU POPUP -->
-  <div id="start-menu" class="hidden fixed bottom-12 left-2 z-50 win-box w-52 bg-white">
+  <div id="start-menu" role="menu" aria-label="Start Menu" class="hidden fixed bottom-12 left-2 z-50 win-box w-52 bg-white">
     <div class="flex">
       <div class="w-7 bg-gradient-to-b from-hotpink to-lavender flex items-end justify-center py-2 border-r-2 border-ink">
         <span class="font-display font-bold text-white text-xs tracking-widest uppercase" style="writing-mode: vertical-rl; transform: rotate(180deg);">DOLLHOUSE 98</span>
       </div>
       <div class="flex-1 p-1.5 space-y-1 text-xs font-bold">
-        <button onclick="restoreAllWindows()" class="w-full text-left px-2 py-1.5 hover:bg-pink-100 rounded flex items-center gap-2">🪟 Restore All Windows</button>
-        <button onclick="toggleCart(); toggleStartMenu();" class="w-full text-left px-2 py-1.5 hover:bg-sky-100 rounded flex items-center gap-2">🛒 Open Cart</button>
-        <button onclick="revealPromo(); toggleStartMenu();" class="w-full text-left px-2 py-1.5 hover:bg-purple-100 rounded flex items-center gap-2">💌 Read New Message</button>
+        <button id="start-restore-btn" type="button" role="menuitem" class="w-full text-left px-2 py-1.5 hover:bg-pink-100 rounded flex items-center gap-2">🪟 Restore All Windows</button>
+        <button id="start-cart-btn" type="button" role="menuitem" class="w-full text-left px-2 py-1.5 hover:bg-sky-100 rounded flex items-center gap-2">🛒 Open Cart</button>
+        <button id="start-msg-btn" type="button" role="menuitem" class="w-full text-left px-2 py-1.5 hover:bg-purple-100 rounded flex items-center gap-2">💌 Read New Message</button>
         <hr class="border-ink/20 my-1"/>
-        <button onclick="showToast('Shutting down... jk stay online 4ever! ♡'); toggleStartMenu();" class="w-full text-left px-2 py-1.5 hover:bg-yellow-100 rounded flex items-center gap-2">🔌 Shut Down...</button>
+        <button id="start-shutdown-btn" type="button" role="menuitem" class="w-full text-left px-2 py-1.5 hover:bg-yellow-100 rounded flex items-center gap-2">🔌 Shut Down...</button>
       </div>
     </div>
   </div>
 
   <!-- 9. FIXED WINDOWS 98 TASKBAR -->
-  <footer class="taskbar fixed bottom-0 left-0 right-0 h-11 px-2 flex items-center justify-between z-40">
-    <div class="flex items-center gap-2 overflow-x-auto">
-      <button onclick="toggleStartMenu()" class="retro-btn bg-babyblue hover:bg-cyany2k px-3 py-1 rounded-sm font-display font-bold text-sm flex items-center gap-1.5 shrink-0">
-        <span>🪟</span> start
+  <footer class="taskbar fixed bottom-0 left-0 right-0 h-11 px-2 flex items-center justify-between gap-2 z-40">
+    <div class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto min-w-0">
+      <button id="start-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="start-menu" class="retro-btn bg-babyblue hover:bg-cyany2k px-2.5 sm:px-3 py-1 rounded-sm font-display font-bold text-sm flex items-center gap-1.5 shrink-0">
+        <span aria-hidden="true">🪟</span> start
       </button>
-      <button onclick="restoreAllWindows()" class="task-tab active px-2.5 py-1 rounded-sm text-xs flex items-center gap-1 shrink-0">
-        <span>📄</span> welcome 2 my world.html
+      <button id="taskbar-restore-btn" type="button" class="task-tab active px-2.5 py-1 rounded-sm text-xs hidden sm:flex items-center gap-1 shrink-0">
+        <span aria-hidden="true">📄</span> welcome 2 my world.html
       </button>
-      <button onclick="revealPromo()" class="task-tab px-2.5 py-1 rounded-sm text-xs hidden sm:flex items-center gap-1 shrink-0">
-        <span>💌</span> new message (1)
+      <button id="taskbar-msg-btn" type="button" class="task-tab px-2.5 py-1 rounded-sm text-xs hidden md:flex items-center gap-1 shrink-0">
+        <span aria-hidden="true">💌</span> new message (1)
       </button>
-      <button onclick="toggleCart()" class="task-tab bg-pink-100 hover:bg-pink-200 px-2.5 py-1 rounded-sm text-xs font-bold flex items-center gap-1 shrink-0">
-        <span>🛒</span> cart (<span id="taskbar-cart-count">0</span>)
+      <button id="taskbar-cart-btn" type="button" class="task-tab bg-pink-100 hover:bg-pink-200 px-2.5 py-1 rounded-sm text-xs font-bold flex items-center gap-1 shrink-0" aria-label="Open shopping cart">
+        <span aria-hidden="true">🛒</span> cart (<span id="taskbar-cart-count">0</span>)
       </button>
+      <div id="minimized-tray" class="flex items-center gap-1 shrink-0"></div>
     </div>
 
     <!-- System Tray & Live Clock -->
-    <div class="flex items-center gap-2 bg-white/80 border-1.5 border-ink px-2.5 py-1 rounded-sm text-xs font-mono font-bold shrink-0">
-      <span class="hidden sm:inline">🔊</span>
+    <div class="flex items-center gap-2 bg-white/80 border-1.5 border-ink px-2 sm:px-2.5 py-1 rounded-sm text-xs font-mono font-bold shrink-0">
+      <span class="hidden sm:inline" aria-hidden="true">🔊</span>
       <span id="live-clock">10:30 PM</span>
     </div>
   </footer>
 
-  <!-- JAVASCRIPT LOGIC -->
-  <script>
-    // Product Data
-    const products = [
-      {
-        id: 1,
-        name: 'starlet bag',
-        price: 36.00,
-        bg: 'bg-pink-100',
-        emoji: '👜',
-        badge: 'HOT'
-      },
-      {
-        id: 2,
-        name: 'angel charm necklace',
-        price: 24.00,
-        bg: 'bg-sky-100',
-        emoji: '📿',
-        badge: 'NEW'
-      },
-      {
-        id: 3,
-        name: 'bubble platform',
-        price: 68.00,
-        bg: 'bg-purple-100',
-        emoji: '🥾',
-        badge: 'Y2K'
-      }
-    ];
-
-    // Playlist Data
-    const playlist = [
-      { num: '01', title: 'in my bag', artist: 'dollhouse fm', duration: '2:31' },
-      { num: '02', title: 'vida digital', artist: 'everydream', duration: '3:12' },
-      { num: '03', title: 'internet angel', artist: 'cyberbabe', duration: '2:45' },
-      { num: '04', title: '2002 baby', artist: 'pixelgirl', duration: '3:07' },
-      { num: '05', title: 'dial-up love', artist: 'modem hearts', duration: '4:09' },
-      { num: '06', title: 'say my name (remix)', artist: 'dj bubblegum', duration: '2:56' },
-      { num: '07', title: 'cyber crush', artist: 'starlet', duration: '3:33' },
-      { num: '08', title: 'pixel heart', artist: 'lo-fi angel', duration: '2:22' }
-    ];
-
-    let cart = [];
-    let currentTrack = 1; // 02 vida digital default
-    let isPlaying = false;
-    let progressInterval = null;
-    let progressPct = 33;
-
-    // Render Products
-    function renderProducts(filter = '') {
-      const grid = document.getElementById('product-grid');
-      const filtered = products.filter(p => p.name.toLowerCase().includes(filter.toLowerCase()));
-      if (!filtered.length) {
-        grid.innerHTML = `<p class="col-span-3 text-center text-xs py-6 font-mono">no cute items matched "${filter}" :(</p>`;
-        return;
-      }
-      grid.innerHTML = filtered.map(p => `
-        <div class="border-2 border-ink rounded-md p-2 bg-white flex flex-col justify-between shadow-[2px_2px_0_#222]">
-          <div>
-            <div class="${p.bg} border-1.5 border-ink rounded h-24 flex items-center justify-center relative mb-2">
-              <span class="text-4xl drop-shadow-[1px_1px_0_#222]">${p.emoji}</span>
-              <span class="absolute top-1 left-1 text-[9px] font-bold bg-white border border-ink px-1 rounded">${p.badge}</span>
-            </div>
-            <p class="font-bold text-xs leading-tight">${p.name}</p>
-            <p class="font-mono text-sm text-ink/80 mb-2">$${p.price.toFixed(2)}</p>
-          </div>
-          <button onclick="addToCart(${p.id})" class="retro-btn w-full bg-bubblegum hover:bg-hotpink text-[11px] font-bold py-1 rounded">
-            add to cart
-          </button>
-        </div>
-      `).join('');
-    }
-
-    // Cart Functions
-    function addToCart(id) {
-      const item = products.find(p => p.id === id);
-      if (!item) return;
-      const existing = cart.find(c => c.id === id);
-      if (existing) existing.qty += 1;
-      else cart.push({ ...item, qty: 1 });
-      updateCartUI();
-      showToast(`Added ${item.name} to cart! ♡`);
-    }
-
-    function updateCartUI() {
-      const totalItems = cart.reduce((acc, c) => acc + c.qty, 0);
-      const totalPrice = cart.reduce((acc, c) => acc + c.price * c.qty, 0);
-      document.getElementById('taskbar-cart-count').textContent = totalItems;
-      document.getElementById('cart-total').textContent = `$${totalPrice.toFixed(2)}`;
-
-      const list = document.getElementById('cart-items');
-      if (!cart.length) {
-        list.innerHTML = `<p class="text-center font-mono text-base text-ink/60 py-8">ur cart is empty babe ♡</p>`;
-        return;
-      }
-      list.innerHTML = cart.map(c => `
-        <div class="flex items-center justify-between border-2 border-ink rounded p-2 bg-pink-50/40">
-          <div class="flex items-center gap-2">
-            <span class="text-2xl">${c.emoji}</span>
-            <div>
-              <p class="font-bold text-xs">${c.name}</p>
-              <p class="font-mono text-xs">$${c.price.toFixed(2)} × ${c.qty}</p>
-            </div>
-          </div>
-          <button onclick="removeFromCart(${c.id})" class="win-btn text-xs">×</button>
-        </div>
-      `).join('');
-    }
-
-    function removeFromCart(id) {
-      cart = cart.filter(c => c.id !== id);
-      updateCartUI();
-    }
-
-    function toggleCart() {
-      const modal = document.getElementById('cart-modal');
-      modal.classList.toggle('hidden');
-      modal.classList.toggle('flex');
-    }
-
-    function checkout() {
-      if (!cart.length) return showToast('Add something cute first!');
-      cart = [];
-      updateCartUI();
-      toggleCart();
-      showToast('Order placed! xoxo dollhouse ♡');
-    }
-
-    // Playlist & MP3 Player
-    function renderPlaylist() {
-      const ul = document.getElementById('playlist-ul');
-      ul.innerHTML = playlist.map((t, i) => `
-        <li onclick="selectTrack(${i})" class="flex items-center justify-between px-3 py-1.5 cursor-pointer hover:bg-pink-100 ${i === currentTrack ? 'bg-pink-200 font-bold' : ''}">
-          <span class="truncate">${t.num} &nbsp;${t.title}</span>
-          <span class="shrink-0 ml-2">${i === currentTrack && isPlaying ? '🔊 ' : ''}${t.duration}</span>
-        </li>
-      `).join('');
-    }
-
-    function selectTrack(idx) {
-      currentTrack = idx;
-      isPlaying = true;
-      progressPct = 10;
-      updatePlayerUI();
-      startProgress();
-    }
-
-    function togglePlay() {
-      isPlaying = !isPlaying;
-      updatePlayerUI();
-      if (isPlaying) startProgress();
-      else clearInterval(progressInterval);
-    }
-
-    function prevTrack() {
-      currentTrack = (currentTrack - 1 + playlist.length) % playlist.length;
-      progressPct = 5;
-      updatePlayerUI();
-    }
-
-    function nextTrack() {
-      currentTrack = (currentTrack + 1) % playlist.length;
-      progressPct = 5;
-      updatePlayerUI();
-    }
-
-    function updatePlayerUI() {
-      const t = playlist[currentTrack];
-      document.getElementById('np-title').textContent = `${t.title}.mp3`;
-      document.getElementById('np-artist').textContent = `by ${t.artist}`;
-      document.getElementById('np-time').textContent = `${isPlaying ? 'playing' : 'paused'} • ${t.duration}`;
-      document.getElementById('play-pause-btn').textContent = isPlaying ? '⏸' : '▶';
-      document.getElementById('eq-bars').classList.toggle('eq-playing', isPlaying);
-      renderPlaylist();
-    }
-
-    function startProgress() {
-      clearInterval(progressInterval);
-      progressInterval = setInterval(() => {
-        if (!isPlaying) return;
-        progressPct = (progressPct + 2) % 100;
-        document.getElementById('np-progress').style.width = progressPct + '%';
-      }, 400);
-    }
-
-    // Window Controls
-    function toggleMin(id) {
-      document.getElementById(id).classList.toggle('win-minimized');
-    }
-    function closeWin(id) {
-      document.getElementById(id).classList.add('win-closed');
-      showToast('Window closed. Click "start" to restore!');
-    }
-    function restoreAllWindows() {
-      document.querySelectorAll('.win-closed, .win-minimized').forEach(el => {
-        el.classList.remove('win-closed', 'win-minimized');
-      });
-      document.getElementById('start-menu').classList.add('hidden');
-    }
-
-    // Promo Reveal
-    function revealPromo() {
-      document.getElementById('promo-reveal').classList.remove('hidden');
-      document.getElementById('msg-ok-btn').classList.add('hidden');
-      showToast('Code Y2KBABE10 unlocked! ♡');
-    }
-
-    // Search & Club Signup
-    function handleSearch(e) {
-      e.preventDefault();
-      const q = document.getElementById('search-input').value.trim();
-      renderProducts(q);
-      document.getElementById('new-arrivals').scrollIntoView({ behavior: 'smooth' });
-      if (q) showToast(`Filtering shop for "${q}"`);
-    }
-
-    function handleClubSignup(e) {
-      e.preventDefault();
-      e.target.reset();
-      showToast('Welcome to the Dollhouse VIP club! 💌');
-    }
-
-    // Start Menu & Toast
-    function toggleStartMenu() {
-      document.getElementById('start-menu').classList.toggle('hidden');
-    }
-
-    let toastTimer;
-    function showToast(msg) {
-      const t = document.getElementById('toast');
-      document.getElementById('toast-msg').textContent = msg;
-      t.classList.remove('hidden');
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => t.classList.add('hidden'), 2800);
-    }
-
-    // Real-time Taskbar Clock
-    function updateClock() {
-      const now = new Date();
-      document.getElementById('live-clock').textContent = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    }
-
-    // Initialize
-    renderProducts();
-    updatePlayerUI();
-    updateClock();
-    setInterval(updateClock, 1000);
-  </script>
+  <!-- DECOUPLED ES MODULE CONTROLLER -->
+  <script type="module" src="./src/app.js"></script>
 </body>
 </html>

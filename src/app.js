@@ -1,0 +1,933 @@
+import { SEED_CATALOG, ACTIVE_PROMOS, filterProducts } from './data/catalog.js';
+import { PLAYLIST_TRACKS } from './data/playlist.js';
+import {
+  CURRENCY_CONFIG,
+  DEFAULT_CURRENCY,
+  getProductPriceCents,
+  formatMoney,
+} from './utils/currency.js';
+import { sanitizeSearchQuery } from './utils/sanitize.js';
+import {
+  createCartState,
+  addCartItem,
+  updateCartItemQty,
+  removeCartItem,
+  applyCartPromo,
+  removeCartPromo,
+  clearCart,
+  setCartCurrency,
+  selectCartSummary,
+} from './state/cart.js';
+import { createClockController } from './state/clock.js';
+import {
+  createAddToCartState,
+  transitionAddToCart,
+  getAddToCartView,
+  createPlayerState,
+  transitionPlayer,
+  getPlayerButtonView,
+  createPromoApplyState,
+  transitionPromoApply,
+  getPromoApplyView,
+  createNewsletterState,
+  transitionNewsletter,
+  getNewsletterView,
+  createStartMenuState,
+  transitionStartMenu,
+  getStartMenuView,
+  createWindowManagerState,
+  transitionWindow,
+  getWindowView,
+} from './fsm/index.js';
+
+const WINDOW_DOM_MAP = Object.freeze({
+  'quick-links': { elId: 'win-quicklinks', label: 'quick links' },
+  cute: { elId: 'win-cute', label: 'cute.jpg' },
+  'new-message': { elId: 'win-msg', label: 'new message!' },
+  'now-playing': { elId: 'win-player', label: 'now playing' },
+  playlist: { elId: 'win-playlist', label: 'playlist' },
+  'new-arrivals': { elId: 'new-arrivals', label: 'new arrivals' },
+  community: { elId: 'community-vibes', label: 'community vibes' },
+  blog: { elId: 'win-blog', label: 'blog corner' },
+  faves: { elId: 'win-faves', label: 'my faves' },
+  welcome: { elId: 'welcome-banner', label: 'welcome' },
+});
+
+function el(tag, className = '', text = null) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== null) node.textContent = text;
+  return node;
+}
+
+function clearChildren(node) {
+  while (node && node.firstChild) {
+    node.removeChild(node.firstChild);
+  }
+}
+
+export function initDollhouseApp(doc = document) {
+  // Application State
+  let cartState = createCartState(DEFAULT_CURRENCY);
+  let playerState = createPlayerState({
+    status: 'paused',
+    trackIndex: 1, // 02 vida digital default
+    trackCount: PLAYLIST_TRACKS.length,
+    progressPct: 33,
+  });
+  let promoFsm = createPromoApplyState();
+  let newsletterFsm = createNewsletterState();
+  let startMenuFsm = createStartMenuState();
+  let windowMgr = createWindowManagerState();
+  const addBtnStates = new Map();
+  const addBtnTimers = new Map();
+
+  let currentSearchQuery = '';
+  let showAllProducts = false;
+  let toastTimer = null;
+  let progressInterval = null;
+  let cartOpen = false;
+  let lastCartTrigger = null;
+
+  const byId = (id) => doc.getElementById(id);
+
+  // Live announcements
+  function announceSr(message) {
+    const region = byId('sr-live-region');
+    if (region) region.textContent = message;
+  }
+
+  function showToast(msg) {
+    const toast = byId('toast');
+    const msgEl = byId('toast-msg');
+    if (!toast || !msgEl) return;
+    msgEl.textContent = msg;
+    toast.classList.remove('hidden');
+    announceSr(msg);
+    if (toastTimer !== null) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      toast.classList.add('hidden');
+      toastTimer = null;
+    }, 2800);
+  }
+
+  // Currency Toggle
+  function updateCurrencyUI() {
+    const code = cartState.currency;
+    const cfg = CURRENCY_CONFIG[code];
+    const toggleBtn = byId('currency-toggle');
+    if (toggleBtn) {
+      toggleBtn.textContent = code;
+      toggleBtn.setAttribute('aria-label', `Switch currency (current: ${code})`);
+    }
+    doc.querySelectorAll('[data-shipping-banner]').forEach((node) => {
+      node.textContent = `✦ FREE SHIPPING ON ORDERS OVER ${cfg.freeShippingLabel}`;
+    });
+    renderProducts();
+    updateCartUI();
+  }
+
+  function toggleCurrency() {
+    const nextCurrency = cartState.currency === 'KES' ? 'USD' : 'KES';
+    cartState = setCartCurrency(cartState, nextCurrency);
+    updateCurrencyUI();
+    showToast(`Currency switched to ${nextCurrency}`);
+  }
+
+  // Add-to-cart FSM helpers
+  function getAddState(productId) {
+    if (!addBtnStates.has(productId)) {
+      addBtnStates.set(productId, createAddToCartState('idle'));
+    }
+    return addBtnStates.get(productId);
+  }
+
+  function handleAddToCart(product) {
+    const current = getAddState(product.id);
+    const clickRes = transitionAddToCart(current, {
+      type: 'CLICK',
+      inStock: product.stock > 0,
+    });
+    addBtnStates.set(product.id, clickRes.state);
+
+    if (clickRes.state.status === 'sold_out') {
+      renderProducts();
+      announceSr(`${product.shortName} is sold out`);
+      return;
+    }
+    if (!clickRes.effects.some((e) => e.type === 'ADD_ITEM')) {
+      return; // double-click guard
+    }
+
+    renderProducts();
+    try {
+      cartState = addCartItem(cartState, product, 1);
+      const okRes = transitionAddToCart(clickRes.state, { type: 'SUCCESS' });
+      addBtnStates.set(product.id, okRes.state);
+      updateCartUI();
+      showToast(`Added ${product.shortName} to cart! ♡`);
+      scheduleAddBtnReset(product.id, okRes.effects);
+    } catch {
+      const failRes = transitionAddToCart(clickRes.state, { type: 'FAIL' });
+      addBtnStates.set(product.id, failRes.state);
+      showToast(`Could not add ${product.shortName}. Try again.`);
+      scheduleAddBtnReset(product.id, failRes.effects);
+    }
+    renderProducts();
+  }
+
+  function scheduleAddBtnReset(productId, effects) {
+    const timerEffect = effects.find((e) => e.type === 'SCHEDULE_RESET');
+    if (!timerEffect) return;
+    if (addBtnTimers.has(productId)) {
+      clearTimeout(addBtnTimers.get(productId));
+    }
+    const handle = setTimeout(() => {
+      const cur = getAddState(productId);
+      const resetRes = transitionAddToCart(cur, { type: 'TIMER_EXPIRED' });
+      addBtnStates.set(productId, resetRes.state);
+      addBtnTimers.delete(productId);
+      renderProducts();
+    }, timerEffect.delayMs);
+    addBtnTimers.set(productId, handle);
+  }
+
+  // Product Grid
+  function renderProducts() {
+    const grid = byId('product-grid');
+    const statusEl = byId('search-status');
+    const viewAllBtn = byId('view-all-btn');
+    if (!grid) return;
+
+    clearChildren(grid);
+    if (statusEl) clearChildren(statusEl);
+
+    const hasQuery = currentSearchQuery.length > 0;
+    const matched = filterProducts(SEED_CATALOG, currentSearchQuery);
+    const displayed = hasQuery || showAllProducts ? matched : matched.slice(0, 3);
+
+    if (viewAllBtn) {
+      if (hasQuery) {
+        viewAllBtn.classList.add('hidden');
+      } else {
+        viewAllBtn.classList.remove('hidden');
+        viewAllBtn.textContent = showAllProducts
+          ? '« show featured drops'
+          : `» view all new arrivals (${SEED_CATALOG.length})`;
+      }
+    }
+
+    if (statusEl && hasQuery) {
+      if (matched.length === 0) {
+        statusEl.classList.remove('hidden');
+        const msg = el('span', '', `no cute matches found for "${currentSearchQuery}"`);
+        const clearBtn = el(
+          'button',
+          'ml-2 underline font-bold text-hotpink hover:text-ink cursor-pointer',
+          'clear search'
+        );
+        clearBtn.type = 'button';
+        clearBtn.id = 'clear-search-btn';
+        clearBtn.addEventListener('click', () => {
+          currentSearchQuery = '';
+          const input = byId('search-input');
+          if (input) input.value = '';
+          renderProducts();
+        });
+        statusEl.appendChild(msg);
+        statusEl.appendChild(clearBtn);
+      } else {
+        statusEl.classList.remove('hidden');
+        statusEl.textContent = `${matched.length} cute item${matched.length === 1 ? '' : 's'} found`;
+      }
+    } else if (statusEl) {
+      statusEl.classList.add('hidden');
+    }
+
+    if (!displayed.length) {
+      const empty = el(
+        'p',
+        'col-span-full text-center text-xs py-6 font-mono',
+        `no cute matches found for "${currentSearchQuery}" :(`
+      );
+      grid.appendChild(empty);
+      return;
+    }
+
+    displayed.forEach((product) => {
+      const card = el(
+        'div',
+        'product-card border-2 border-ink rounded-md p-2 bg-white flex flex-col justify-between shadow-[2px_2px_0_#222]'
+      );
+
+      const top = el('div');
+      const thumb = el(
+        'div',
+        `${product.bg} border-1.5 border-ink rounded h-24 flex items-center justify-center relative mb-2`
+      );
+      const icon = el('span', 'text-4xl drop-shadow-[1px_1px_0_#222]', product.emoji);
+      icon.setAttribute('aria-hidden', 'true');
+      const badge = el(
+        'span',
+        'absolute top-1 left-1 text-[9px] font-bold bg-white border border-ink px-1 rounded',
+        product.badge
+      );
+      thumb.appendChild(icon);
+      thumb.appendChild(badge);
+
+      const title = el('p', 'font-bold text-xs leading-tight', product.shortName);
+      const priceCents = getProductPriceCents(product, cartState.currency);
+      const price = el('p', 'font-mono text-sm text-ink/80 mb-2', formatMoney(priceCents, cartState.currency));
+      top.appendChild(thumb);
+      top.appendChild(title);
+      top.appendChild(price);
+
+      const btnState = getAddState(product.id);
+      const view = getAddToCartView(btnState);
+      const btn = el(
+        'button',
+        'retro-btn w-full bg-bubblegum hover:bg-hotpink disabled:opacity-75 disabled:cursor-not-allowed text-[11px] font-bold py-1 rounded',
+        view.label
+      );
+      btn.type = 'button';
+      btn.disabled = view.disabled;
+      btn.setAttribute('data-product-id', product.id);
+      btn.setAttribute('aria-busy', view.ariaBusy ? 'true' : 'false');
+      btn.setAttribute('aria-label', `${view.label} ${product.shortName}`);
+      btn.addEventListener('click', () => handleAddToCart(product));
+
+      card.appendChild(top);
+      card.appendChild(btn);
+      grid.appendChild(card);
+    });
+  }
+
+  // Cart UI & Promo FSM
+  function updatePromoUI() {
+    const view = getPromoApplyView(promoFsm);
+    const input = byId('promo-input');
+    const applyBtn = byId('promo-apply-btn');
+    const removeBtn = byId('promo-remove-btn');
+    const errEl = byId('promo-error');
+    const pillEl = byId('promo-applied-pill');
+
+    if (input) {
+      input.readOnly = view.inputReadOnly;
+      if (view.ariaDescribedBy) {
+        input.setAttribute('aria-describedby', view.ariaDescribedBy);
+      } else {
+        input.removeAttribute('aria-describedby');
+      }
+      if (promoFsm.status === 'applied' && promoFsm.appliedCode) {
+        input.value = promoFsm.appliedCode;
+      }
+    }
+    if (applyBtn) {
+      applyBtn.textContent = view.label;
+      applyBtn.disabled = view.disabled;
+    }
+    if (removeBtn) {
+      removeBtn.classList.toggle('hidden', !view.showRemove);
+    }
+    if (errEl) {
+      if (promoFsm.error) {
+        errEl.textContent = promoFsm.error;
+        errEl.classList.remove('hidden');
+      } else {
+        errEl.textContent = '';
+        errEl.classList.add('hidden');
+      }
+    }
+    if (pillEl) {
+      if (promoFsm.status === 'applied' && promoFsm.appliedCode) {
+        pillEl.textContent = `${promoFsm.appliedCode} -${Math.round(promoFsm.discountRate * 100)}%`;
+        pillEl.classList.remove('hidden');
+      } else {
+        pillEl.textContent = '';
+        pillEl.classList.add('hidden');
+      }
+    }
+  }
+
+  function updateCartUI() {
+    const summary = selectCartSummary(cartState);
+    const countEl = byId('taskbar-cart-count');
+    const subtotalEl = byId('cart-subtotal');
+    const discountRow = byId('cart-discount-row');
+    const discountEl = byId('cart-discount');
+    const totalEl = byId('cart-total');
+    const list = byId('cart-items');
+
+    if (countEl) countEl.textContent = String(summary.itemCount);
+    if (subtotalEl) subtotalEl.textContent = summary.formattedSubtotal;
+    if (discountRow && discountEl) {
+      if (summary.discountCents > 0 && summary.promo) {
+        discountRow.classList.remove('hidden');
+        discountEl.textContent = summary.formattedDiscount;
+      } else {
+        discountRow.classList.add('hidden');
+        discountEl.textContent = formatMoney(0, summary.currency);
+      }
+    }
+    if (totalEl) totalEl.textContent = summary.formattedTotal;
+
+    if (list) {
+      clearChildren(list);
+      if (!summary.items.length) {
+        const empty = el('p', 'text-center font-mono text-base text-ink/60 py-8', 'your bag is empty!');
+        list.appendChild(empty);
+      } else {
+        summary.items.forEach((item) => {
+          const row = el(
+            'div',
+            'flex items-center justify-between border-2 border-ink rounded p-2 bg-pink-50/40 gap-2'
+          );
+          const left = el('div', 'flex items-center gap-2 min-w-0');
+          const icon = el('span', 'text-2xl shrink-0', item.emoji);
+          icon.setAttribute('aria-hidden', 'true');
+          const meta = el('div', 'min-w-0');
+          const name = el('p', 'font-bold text-xs truncate', item.name);
+          const priceLine = el(
+            'p',
+            'font-mono text-xs',
+            `${item.formattedUnitPrice} × ${item.quantity}`
+          );
+          meta.appendChild(name);
+          meta.appendChild(priceLine);
+          left.appendChild(icon);
+          left.appendChild(meta);
+
+          const actions = el('div', 'flex items-center gap-1 shrink-0');
+          const decBtn = el('button', 'win-btn text-xs', '−');
+          decBtn.type = 'button';
+          decBtn.setAttribute('aria-label', `Decrease quantity of ${item.name}`);
+          decBtn.addEventListener('click', () => {
+            cartState = updateCartItemQty(cartState, item.id, item.quantity - 1);
+            updateCartUI();
+          });
+          const incBtn = el('button', 'win-btn text-xs', '+');
+          incBtn.type = 'button';
+          incBtn.setAttribute('aria-label', `Increase quantity of ${item.name}`);
+          incBtn.addEventListener('click', () => {
+            cartState = updateCartItemQty(cartState, item.id, item.quantity + 1);
+            updateCartUI();
+          });
+          const rmBtn = el('button', 'win-btn text-xs', '×');
+          rmBtn.type = 'button';
+          rmBtn.setAttribute('aria-label', `Remove ${item.name} from cart`);
+          rmBtn.addEventListener('click', () => {
+            cartState = removeCartItem(cartState, item.id);
+            updateCartUI();
+          });
+          actions.appendChild(decBtn);
+          actions.appendChild(incBtn);
+          actions.appendChild(rmBtn);
+
+          row.appendChild(left);
+          row.appendChild(actions);
+          list.appendChild(row);
+        });
+      }
+    }
+
+    updatePromoUI();
+  }
+
+  function setCartOpen(open, triggerEl = null) {
+    const modal = byId('cart-modal');
+    if (!modal) return;
+    cartOpen = open;
+    if (open) {
+      lastCartTrigger = triggerEl || doc.activeElement;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      const closeBtn = byId('cart-close-btn');
+      if (closeBtn) closeBtn.focus();
+    } else {
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      if (lastCartTrigger && typeof lastCartTrigger.focus === 'function') {
+        lastCartTrigger.focus();
+      }
+    }
+  }
+
+  function toggleCart(triggerEl = null) {
+    setCartOpen(!cartOpen, triggerEl);
+  }
+
+  function handlePromoSubmit(e) {
+    e.preventDefault();
+    const input = byId('promo-input');
+    const rawCode = input ? input.value : '';
+    const clickRes = transitionPromoApply(promoFsm, { type: 'CLICK', code: rawCode });
+    promoFsm = clickRes.state;
+
+    const validateEffect = clickRes.effects.find((ef) => ef.type === 'VALIDATE_PROMO');
+    if (!validateEffect) {
+      updatePromoUI();
+      return;
+    }
+
+    updatePromoUI();
+    const result = applyCartPromo(cartState, rawCode, ACTIVE_PROMOS);
+    if (result.ok) {
+      cartState = result.state;
+      promoFsm = transitionPromoApply(promoFsm, {
+        type: 'VALID',
+        code: result.promo.code,
+        discountRate: result.promo.discountRate,
+      }).state;
+      showToast(`Code ${result.promo.code} applied! -10% ♡`);
+    } else {
+      promoFsm = transitionPromoApply(promoFsm, {
+        type: 'INVALID',
+        error: result.error,
+      }).state;
+    }
+    updateCartUI();
+  }
+
+  function handlePromoRemove() {
+    const res = transitionPromoApply(promoFsm, { type: 'REMOVE' });
+    promoFsm = res.state;
+    cartState = removeCartPromo(cartState);
+    const input = byId('promo-input');
+    if (input) input.value = '';
+    updateCartUI();
+    showToast('Promo code removed.');
+  }
+
+  function handleCheckout() {
+    const summary = selectCartSummary(cartState);
+    if (!summary.itemCount) {
+      showToast('Add something cute first!');
+      return;
+    }
+    cartState = clearCart(cartState);
+    promoFsm = createPromoApplyState();
+    const input = byId('promo-input');
+    if (input) input.value = '';
+    updateCartUI();
+    setCartOpen(false);
+    showToast(`Order placed (${summary.formattedTotal})! xoxo dollhouse ♡`);
+  }
+
+  // Audio Player & Playlist
+  function stopProgress() {
+    if (progressInterval !== null) {
+      clearInterval(progressInterval);
+      progressInterval = null;
+    }
+  }
+
+  function startProgress() {
+    stopProgress();
+    progressInterval = setInterval(() => {
+      if (playerState.status !== 'playing') return;
+      playerState = transitionPlayer(playerState, { type: 'TICK', step: 2 }).state;
+      const bar = byId('np-progress');
+      if (bar) bar.style.width = `${playerState.progressPct}%`;
+    }, 400);
+  }
+
+  function applyPlayerEffects(effects) {
+    effects.forEach((ef) => {
+      if (ef.type === 'START_PROGRESS') startProgress();
+      if (ef.type === 'STOP_PROGRESS') stopProgress();
+    });
+  }
+
+  function renderPlaylist() {
+    const ul = byId('playlist-ul');
+    if (!ul) return;
+    clearChildren(ul);
+
+    PLAYLIST_TRACKS.forEach((track, idx) => {
+      const isActive = idx === playerState.trackIndex;
+      const li = el('li');
+      const btn = el(
+        'button',
+        `w-full text-left flex items-center justify-between px-3 py-1.5 cursor-pointer hover:bg-pink-100 ${
+          isActive ? 'bg-pink-200 font-bold' : ''
+        }`
+      );
+      btn.type = 'button';
+      btn.setAttribute('data-track-index', String(idx));
+      btn.setAttribute('aria-current', isActive ? 'true' : 'false');
+
+      const left = el('span', 'truncate', `${track.num}  ${track.title}`);
+      const rightText = `${isActive && playerState.status === 'playing' ? '🔊 ' : ''}${track.duration}`;
+      const right = el('span', 'shrink-0 ml-2', rightText);
+      btn.appendChild(left);
+      btn.appendChild(right);
+
+      btn.addEventListener('click', () => {
+        const res = transitionPlayer(playerState, { type: 'SELECT_TRACK', trackIndex: idx });
+        playerState = res.state;
+        applyPlayerEffects(res.effects);
+        updatePlayerUI();
+      });
+
+      li.appendChild(btn);
+      ul.appendChild(li);
+    });
+  }
+
+  function updatePlayerUI() {
+    const track = PLAYLIST_TRACKS[playerState.trackIndex] || PLAYLIST_TRACKS[0];
+    const view = getPlayerButtonView(playerState);
+    const titleEl = byId('np-title');
+    const artistEl = byId('np-artist');
+    const timeEl = byId('np-time');
+    const barEl = byId('np-progress');
+    const eqEl = byId('eq-bars');
+
+    if (titleEl) titleEl.textContent = `${track.title}.mp3`;
+    if (artistEl) artistEl.textContent = `by ${track.artist}`;
+    if (timeEl) timeEl.textContent = `${view.label} • ${track.duration}`;
+    if (barEl) barEl.style.width = `${playerState.progressPct}%`;
+    if (eqEl) eqEl.classList.toggle('eq-playing', playerState.status === 'playing');
+
+    doc.querySelectorAll('[data-action="play-pause"]').forEach((btn) => {
+      btn.textContent = view.icon;
+      btn.setAttribute('aria-pressed', view.ariaPressed);
+      btn.setAttribute('aria-busy', view.ariaBusy);
+      btn.setAttribute('aria-label', view.ariaLabel);
+    });
+
+    renderPlaylist();
+  }
+
+  // Start Menu FSM
+  function updateStartMenuUI() {
+    const view = getStartMenuView(startMenuFsm);
+    const menu = byId('start-menu');
+    const btn = byId('start-btn');
+    if (menu) menu.classList.toggle('hidden', view.hidden);
+    if (btn) {
+      btn.setAttribute('aria-expanded', view.ariaExpanded);
+      btn.setAttribute('aria-haspopup', view.ariaHasPopup);
+    }
+  }
+
+  function dispatchStartMenu(event) {
+    const res = transitionStartMenu(startMenuFsm, event);
+    startMenuFsm = res.state;
+    updateStartMenuUI();
+    if (res.effects.some((ef) => ef.type === 'FOCUS_TRIGGER')) {
+      const btn = byId('start-btn');
+      if (btn) btn.focus();
+    }
+  }
+
+  // Window Manager FSM
+  function syncWindowsUI() {
+    const tray = byId('minimized-tray');
+    if (tray) clearChildren(tray);
+
+    Object.entries(WINDOW_DOM_MAP).forEach(([winId, meta]) => {
+      const elNode = byId(meta.elId);
+      const view = getWindowView(windowMgr, winId);
+      if (elNode) {
+        elNode.classList.toggle('win-minimized', view.status === 'minimized');
+        elNode.classList.toggle('win-closed', view.status === 'closed');
+        const body = elNode.querySelector('.win-body');
+        if (body) {
+          body.setAttribute('aria-hidden', view.ariaHidden);
+        }
+        if (view.status === 'closed') {
+          elNode.setAttribute('aria-hidden', 'true');
+        } else {
+          elNode.removeAttribute('aria-hidden');
+        }
+      }
+
+      if (tray && view.status === 'minimized') {
+        const chip = el(
+          'button',
+          'task-tab px-2 py-1 rounded-sm text-xs flex items-center gap-1 shrink-0 cursor-pointer',
+          meta.label
+        );
+        chip.type = 'button';
+        chip.setAttribute('data-restore-window', winId);
+        chip.setAttribute('aria-pressed', 'false');
+        chip.setAttribute('aria-label', `Restore ${meta.label} window`);
+        chip.addEventListener('click', () => dispatchWindow({ type: 'CLICK_TASKBAR', windowId: winId }));
+        tray.appendChild(chip);
+      }
+    });
+  }
+
+  function dispatchWindow(event) {
+    const res = transitionWindow(windowMgr, event);
+    windowMgr = res.state;
+    syncWindowsUI();
+    res.effects.forEach((ef) => {
+      if (ef.type === 'TOAST') showToast(ef.message);
+    });
+  }
+
+  // Promo Reveal popup
+  function revealPromo() {
+    const reveal = byId('promo-reveal');
+    const okBtn = byId('msg-ok-btn');
+    if (windowMgr.windows['new-message'] !== 'open') {
+      dispatchWindow({ type: 'REOPEN_FROM_MENU', windowId: 'new-message' });
+    }
+    if (reveal) reveal.classList.remove('hidden');
+    if (okBtn) okBtn.classList.add('hidden');
+    showToast('Code Y2KBABE10 unlocked! ♡');
+  }
+
+  // Newsletter FSM
+  function updateNewsletterUI() {
+    const view = getNewsletterView(newsletterFsm);
+    const btn = byId('club-submit-btn');
+    const input = byId('club-email');
+    const feedback = byId('club-feedback');
+
+    if (btn) {
+      btn.textContent = view.label;
+      btn.disabled = view.disabled;
+      btn.setAttribute('aria-busy', view.ariaBusy);
+    }
+    if (input && newsletterFsm.status === 'subscribed') {
+      input.value = '';
+    }
+    if (feedback) {
+      if (newsletterFsm.error) {
+        feedback.textContent = newsletterFsm.error;
+        feedback.className = 'text-[11px] font-bold text-red-700';
+      } else if (newsletterFsm.message) {
+        feedback.textContent = newsletterFsm.message;
+        feedback.className = 'text-[11px] font-bold text-hotpink';
+      } else {
+        feedback.textContent = '';
+        feedback.className = 'hidden';
+      }
+    }
+  }
+
+  function handleClubSignup(e) {
+    e.preventDefault();
+    const input = byId('club-email');
+    const rawEmail = input ? input.value : '';
+    const res = transitionNewsletter(newsletterFsm, { type: 'SUBMIT', email: rawEmail });
+    newsletterFsm = res.state;
+
+    if (res.effects.some((ef) => ef.type === 'SUBSCRIBE_EMAIL')) {
+      updateNewsletterUI();
+      newsletterFsm = transitionNewsletter(newsletterFsm, { type: 'SUCCESS' }).state;
+      showToast('Welcome to the Dollhouse VIP club! 💌');
+    }
+    updateNewsletterUI();
+  }
+
+  // Search handler
+  function handleSearch(e) {
+    e.preventDefault();
+    const input = byId('search-input');
+    const raw = input ? input.value : '';
+    const check = sanitizeSearchQuery(raw);
+    currentSearchQuery = check.value;
+    if (input && !check.valid) {
+      input.value = check.value;
+      showToast(check.error);
+    }
+    renderProducts();
+    const target = byId('new-arrivals');
+    if (target && typeof target.scrollIntoView === 'function') {
+      target.scrollIntoView({ behavior: 'smooth' });
+    }
+    if (currentSearchQuery) {
+      showToast(`Filtering shop for "${currentSearchQuery}"`);
+    }
+  }
+
+  // Wire Event Listeners
+  const on = (elOrId, evt, handler) => {
+    const node = typeof elOrId === 'string' ? byId(elOrId) : elOrId;
+    if (node) node.addEventListener(evt, handler);
+  };
+
+  on('currency-toggle', 'click', toggleCurrency);
+  on('sign-in-btn', 'click', () => showToast('Welcome back babe! Sign in modal coming soon ♡'));
+  on('join-now-btn', 'click', () => {
+    const input = byId('club-email');
+    if (input) input.focus();
+    showToast('Drop ur email in the Join the Club box!');
+  });
+  on('smiley-btn', 'click', () => showToast('Have a cyber-cute day! ^_^'));
+  on('tamagotchi-svg', 'click', () => showToast('Beep boop! ur cyber pet says hi! ♡'));
+  on('msg-ok-btn', 'click', revealPromo);
+  on('taskbar-msg-btn', 'click', revealPromo);
+  on('start-msg-btn', 'click', () => {
+    revealPromo();
+    dispatchStartMenu({ type: 'SELECT_ITEM' });
+  });
+
+  on('search-form', 'submit', handleSearch);
+  on('view-all-btn', 'click', () => {
+    showAllProducts = !showAllProducts;
+    renderProducts();
+  });
+
+  on('club-form', 'submit', handleClubSignup);
+  on('club-email', 'input', (e) => {
+    newsletterFsm = transitionNewsletter(newsletterFsm, {
+      type: 'INPUT_CHANGE',
+      email: e.target.value,
+    }).state;
+    updateNewsletterUI();
+  });
+
+  on('promo-form', 'submit', handlePromoSubmit);
+  on('promo-remove-btn', 'click', handlePromoRemove);
+  on('promo-input', 'input', (e) => {
+    promoFsm = transitionPromoApply(promoFsm, { type: 'INPUT_CHANGE', code: e.target.value }).state;
+    updatePromoUI();
+  });
+
+  on('cart-close-btn', 'click', () => setCartOpen(false));
+  on('taskbar-cart-btn', 'click', (e) => toggleCart(e.currentTarget));
+  on('start-cart-btn', 'click', () => {
+    dispatchStartMenu({ type: 'SELECT_ITEM' });
+    setCartOpen(true, byId('taskbar-cart-btn'));
+  });
+  on('checkout-btn', 'click', handleCheckout);
+
+  on('start-btn', 'click', () => dispatchStartMenu({ type: 'CLICK' }));
+  on('start-restore-btn', 'click', () => {
+    dispatchWindow({ type: 'RESTORE_ALL' });
+    dispatchStartMenu({ type: 'SELECT_ITEM' });
+  });
+  on('taskbar-restore-btn', 'click', () => {
+    dispatchWindow({ type: 'RESTORE_ALL' });
+    dispatchStartMenu({ type: 'SELECT_ITEM' });
+  });
+  on('start-shutdown-btn', 'click', () => {
+    showToast('Shutting down... jk stay online 4ever! ♡');
+    dispatchStartMenu({ type: 'SELECT_ITEM' });
+  });
+
+  on('upload-pics-btn', 'click', () => showToast('Upload modal ready! Tag @dollhouse to get featured 📸'));
+  on('size-guide-btn', 'click', () => showToast('Size Guide: XS(0-2) • S(4-6) • M(8-10) • L(12-14)'));
+
+  on('social-ig', 'click', (e) => { e.preventDefault(); showToast('IG: @dollhouse.y2k'); });
+  on('social-tt', 'click', (e) => { e.preventDefault(); showToast('TikTok: @dollhouse'); });
+  on('social-pin', 'click', (e) => { e.preventDefault(); showToast('Pin: dollhouse.world'); });
+
+  doc.querySelectorAll('[data-blog-toast]').forEach((link) => {
+    link.addEventListener('click', (e) => {
+      e.preventDefault();
+      showToast(link.getAttribute('data-blog-toast'));
+    });
+  });
+
+  doc.querySelectorAll('[data-win-min]').forEach((btn) => {
+    btn.addEventListener('click', () => dispatchWindow({ type: 'CLICK_MINIMIZE', windowId: btn.getAttribute('data-win-min') }));
+  });
+  doc.querySelectorAll('[data-win-max]').forEach((btn) => {
+    btn.addEventListener('click', () => showToast(btn.getAttribute('data-max-toast') || 'Already maximized babe!'));
+  });
+  doc.querySelectorAll('[data-win-close]').forEach((btn) => {
+    btn.addEventListener('click', () => dispatchWindow({ type: 'CLICK_CLOSE', windowId: btn.getAttribute('data-win-close') }));
+  });
+
+  doc.querySelectorAll('[data-action="play-pause"]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const res = transitionPlayer(playerState, { type: 'CLICK' });
+      playerState = res.state;
+      applyPlayerEffects(res.effects);
+      updatePlayerUI();
+    });
+  });
+  doc.querySelectorAll('[data-action="prev-track"]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const res = transitionPlayer(playerState, { type: 'PREV_TRACK' });
+      playerState = res.state;
+      applyPlayerEffects(res.effects);
+      updatePlayerUI();
+    });
+  });
+  doc.querySelectorAll('[data-action="next-track"]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const res = transitionPlayer(playerState, { type: 'NEXT_TRACK' });
+      playerState = res.state;
+      applyPlayerEffects(res.effects);
+      updatePlayerUI();
+    });
+  });
+
+  // Global keyboard & click-outside handlers
+  const handleDocumentClick = (e) => {
+    if (startMenuFsm.status === 'open') {
+      const menu = byId('start-menu');
+      const startBtn = byId('start-btn');
+      if (menu && startBtn && !menu.contains(e.target) && !startBtn.contains(e.target)) {
+        dispatchStartMenu({ type: 'CLICK_OUTSIDE' });
+      }
+    }
+    const cartModal = byId('cart-modal');
+    if (cartOpen && cartModal && e.target === cartModal) {
+      setCartOpen(false);
+    }
+  };
+
+  const handleKeyDown = (e) => {
+    if (e.key === 'Escape') {
+      if (cartOpen) {
+        setCartOpen(false);
+      } else if (startMenuFsm.status === 'open') {
+        dispatchStartMenu({ type: 'ESCAPE' });
+      }
+    }
+  };
+
+  doc.addEventListener('click', handleDocumentClick);
+  doc.addEventListener('keydown', handleKeyDown);
+
+  // Live Clock Controller
+  const clockEl = byId('live-clock');
+  const clock = createClockController((formatted) => {
+    if (clockEl) clockEl.textContent = formatted;
+  }, 1000);
+
+  // Initial Paint
+  updateCurrencyUI();
+  updatePlayerUI();
+  updateStartMenuUI();
+  syncWindowsUI();
+  updateNewsletterUI();
+  clock.start();
+
+  // Teardown for zero timer leaks
+  function teardown() {
+    clock.stop();
+    stopProgress();
+    if (toastTimer !== null) {
+      clearTimeout(toastTimer);
+      toastTimer = null;
+    }
+    addBtnTimers.forEach((handle) => clearTimeout(handle));
+    addBtnTimers.clear();
+    doc.removeEventListener('click', handleDocumentClick);
+    doc.removeEventListener('keydown', handleKeyDown);
+  }
+
+  return { teardown };
+}
+
+if (typeof window !== 'undefined' && typeof document !== 'undefined') {
+  const start = () => {
+    const controller = initDollhouseApp(document);
+    window.__dollhouseCleanup = controller.teardown;
+    window.addEventListener('beforeunload', controller.teardown, { once: true });
+  };
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', start, { once: true });
+  } else {
+    start();
+  }
+}
