@@ -269,6 +269,7 @@ describe('Regression Guard — 5-Ring Blast Radius Protection', () => {
       const palette = [
         '#ff7ec6',
         '#ff4fb3',
+        '#b8106e',
         '#ffe4f2',
         '#9fb4ff',
         '#bce3ff',

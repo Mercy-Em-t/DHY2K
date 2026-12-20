@@ -539,6 +539,13 @@ export function createApiClient(configOverrides = {}, { fetchImpl } = {}) {
         );
       });
     },
+
+    // 13. POST /api/v1/analytics/events (consent-gated telemetry, IMP-06)
+    trackAnalyticsEvent({ eventType, payload = {} } = {}) {
+      return request('POST', '/analytics/events', { eventType, payload }, () =>
+        okEnvelope({ recorded: true, eventType: String(eventType || 'page_view') }, 201)
+      );
+    },
   };
 }
 

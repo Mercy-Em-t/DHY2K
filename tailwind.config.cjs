@@ -12,6 +12,8 @@ module.exports = {
     'bg-babyblue',
     'bg-bubblegum',
     'text-hotpink',
+    'text-pinkink',
+    'bg-pinkink',
     'text-white',
     'text-ink',
     'text-red-700',
@@ -31,6 +33,7 @@ module.exports = {
       colors: {
         bubblegum: '#ff7ec6',
         hotpink: '#ff4fb3',
+        pinkink: '#b8106e',
         babypink: '#ffe4f2',
         periwinkle: '#9fb4ff',
         babyblue: '#bce3ff',

@@ -2,6 +2,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { SECURITY_HEADERS, IMMUTABLE_CACHE_CONTROL } from '../server/securityHeaders.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -56,7 +57,11 @@ const server = http.createServer((req, res) => {
 
     const ext = path.extname(resolvedPath).toLowerCase();
     const contentType = MIME_TYPES[ext] || 'application/octet-stream';
-    res.writeHead(200, { 'Content-Type': contentType });
+    const headers = { ...SECURITY_HEADERS, 'Content-Type': contentType };
+    if (decodedPath.startsWith('/assets/')) {
+      headers['Cache-Control'] = IMMUTABLE_CACHE_CONTROL;
+    }
+    res.writeHead(200, headers);
     const stream = fs.createReadStream(resolvedPath);
     stream.on('error', () => {
       if (!res.headersSent) {

@@ -32,8 +32,8 @@ jobs:
       - name: Run 5-ring regression guard
         run: npm run verify:regression
 
-      - name: Run Vitest unit, DB, API, Comms, Math/MIS & security suites
-        run: npm test
+      - name: Run Vitest unit, DB, API, Comms, Math/MIS & security suites with coverage
+        run: npm run test:coverage
 
   e2e-playwright:
     name: Playwright E2E (1280x720 & 375x812)

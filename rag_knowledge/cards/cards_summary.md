@@ -47,12 +47,12 @@ Total indexed cards: **285** across **27** source files (`dim=256`, L2-normalize
 | `RAG-DOC-0041` | docs | `docs/formal/GAP_ANALYSIS_AND_IMPROVEMENTS.md` | IMP-02` (`P0`, `RSK-06`, $RC = 3.20$) — Live External Payment & Messaging Adapters |
 | `RAG-DOC-0042` | docs | `docs/formal/GAP_ANALYSIS_AND_IMPROVEMENTS.md` | IMP-03` (`P0`, `RSK-02`, $RC = 3.15$) — Multi-Instance State Durability (SQLite, Rate Limiter, Comms |
 | `RAG-DOC-0043` | docs | `docs/formal/GAP_ANALYSIS_AND_IMPROVEMENTS.md` | IMP-04` (`P0`, `RSK-04`, $RC = 1.57$ — Escalated Defense-in-Depth) — Explicit CSRF Enforcement |
-| `RAG-DOC-0044` | docs | `docs/formal/GAP_ANALYSIS_AND_IMPROVEMENTS.md` | IMP-05` (`P1`, `RSK-05`, $RC = 1.75$) — Self-Serve Kenya DPA / GDPR Data Rights Endpoints |
-| `RAG-DOC-0045` | docs | `docs/formal/GAP_ANALYSIS_AND_IMPROVEMENTS.md` | IMP-06` (`P1`, `RSK-07`, $RC = 1.62$) — Consent-Gated Frontend Analytics Telemetry Wiring |
-| `RAG-DOC-0046` | docs | `docs/formal/GAP_ANALYSIS_AND_IMPROVEMENTS.md` | IMP-07` (`P1`, `RSK-08`, $RC = 1.20$) — Strict `style-src 'self'` & Self-Hosted Fonts |
-| `RAG-DOC-0047` | docs | `docs/formal/GAP_ANALYSIS_AND_IMPROVEMENTS.md` | IMP-08` (`P1`, `RSK-09` & `RSK-10`, $RC = 1.65 / 1.50$) — Automated Contrast Audit & Coverage Gate |
-| `RAG-DOC-0048` | docs | `docs/formal/GAP_ANALYSIS_AND_IMPROVEMENTS.md` | IMP-09` (`P2`, `RSK-11`, $RC = 2.12$) — Studio Product Media, Licensed Audio & Immutable CDN Caching |
-| `RAG-DOC-0049` | docs | `docs/formal/GAP_ANALYSIS_AND_IMPROVEMENTS.md` | IMP-10` (`P2`, `RSK-16` & `RSK-14`, $RC = 0.88 / 0.60$) — Unified Security Headers & Local Windows F |
+| `RAG-DOC-0044` | docs | `docs/formal/GAP_ANALYSIS_AND_IMPROVEMENTS.md` | IMP-05` (`P1`, `RSK-05`, $RC = 1.75$) — **DONE** — Self-Serve Kenya DPA / GDPR Data Rights Endpoints |
+| `RAG-DOC-0045` | docs | `docs/formal/GAP_ANALYSIS_AND_IMPROVEMENTS.md` | IMP-06` (`P1`, `RSK-07`, $RC = 1.62$) — **DONE** — Consent-Gated Frontend Analytics Telemetry Wiring |
+| `RAG-DOC-0046` | docs | `docs/formal/GAP_ANALYSIS_AND_IMPROVEMENTS.md` | IMP-07` (`P1`, `RSK-08`, $RC = 1.20$) — **PARTIAL (Inline Styles Done; Self-Hosted Fonts Pending)**  |
+| `RAG-DOC-0047` | docs | `docs/formal/GAP_ANALYSIS_AND_IMPROVEMENTS.md` | IMP-08` (`P1`, `RSK-09` & `RSK-10`, $RC = 1.65 / 1.50$) — **DONE** — Accessible Pink Contrast & v8 C |
+| `RAG-DOC-0048` | docs | `docs/formal/GAP_ANALYSIS_AND_IMPROVEMENTS.md` | IMP-09` (`P2`, `RSK-11`, $RC = 2.12$) — **PARTIAL (Immutable Caching Done; Studio Media Pending)** — |
+| `RAG-DOC-0049` | docs | `docs/formal/GAP_ANALYSIS_AND_IMPROVEMENTS.md` | IMP-10` (`P2`, `RSK-16` & `RSK-14`, $RC = 0.88 / 0.60$) — **DONE (Shared Headers; Windows Smart App  |
 | `RAG-DOC-0050` | docs | `docs/formal/GAP_ANALYSIS_AND_IMPROVEMENTS.md` | Suggested Next Sprint Roadmap |
 | `RAG-DOC-0051` | docs | `docs/formal/SAD_SYSTEM_SPECIFICATION.md` | dollhouse Y2K (`DHY2K`) — Formal Systems Analysis & Design (SAD) Specification |
 | `RAG-DOC-0052` | docs | `docs/formal/SAD_SYSTEM_SPECIFICATION.md` | 1.1 System Request |

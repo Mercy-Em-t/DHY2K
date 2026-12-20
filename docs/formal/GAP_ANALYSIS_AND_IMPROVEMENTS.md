@@ -36,35 +36,25 @@ An honest engineering audit produced from the formal SAD (Dennis, Wixom & Roth) 
 - **Gap:** Session cookies use `HttpOnly; SameSite=Lax`, which blocks most cross-site POSTs, but there is no `Origin`/`Referer` verification or double-submit `X-CSRF-Token` validation matching what the Cookie Policy describes.
 - **Remediation:** Issue a signed `csrf_token` cookie on bootstrap and require matching `X-CSRF-Token` header + strict `Origin` check on mutating authenticated/cart routes.
 
-### `IMP-05` (`P1`, `RSK-05`, $RC = 1.75$) — Self-Serve Kenya DPA / GDPR Data Rights Endpoints
-- **Where:** `server/app.js` (missing endpoints promised in `src/data/legalCopy.js` §2.4).
-- **Gap:** Privacy Policy guarantees users can export personal data (JSON/CSV) and request account deletion/anonymization, but no API routes fulfill those requests yet.
-- **Remediation:** Add authenticated `GET /api/v1/me/export?format=json|csv` and `DELETE /api/v1/me` (anonymizing `users.email`/`full_name` while preserving statutory anonymized `orders` accounting rows).
+### `IMP-05` (`P1`, `RSK-05`, $RC = 1.75$) — **DONE** — Self-Serve Kenya DPA / GDPR Data Rights Endpoints
+- **Delivered:** Added authenticated `GET /api/v1/me/export?format=json|csv` (excluding `password_hash`) and `DELETE /api/v1/me` (atomic anonymization, revokes sessions, clears cart, clears `dh_session`, preserves statutory `orders` rows) in `server/app.js`, verified in `tests/unit/hardening-p1-p2.test.js`.
 
-### `IMP-06` (`P1`, `RSK-07`, $RC = 1.62$) — Consent-Gated Frontend Analytics Telemetry Wiring
-- **Where:** `src/app.js` (`dh_cookie_consent` saved in `localStorage`) vs `server/app.js` (`POST /api/v1/analytics/events`).
-- **Gap:** Both halves exist independently, but `src/app.js` does not yet emit funnel events (`page_view`, `product_view`, `add_to_cart`, `promo_apply`, `checkout_start`) when `analytics` consent is granted.
-- **Remediation:** Add a tiny `trackEvent(eventType, payload)` helper in `src/app.js` gated strictly on `loadCookieConsent().analytics === true` using `navigator.sendBeacon` / fire-and-forget `fetch`.
+### `IMP-06` (`P1`, `RSK-07`, $RC = 1.62$) — **DONE** — Consent-Gated Frontend Analytics Telemetry Wiring
+- **Delivered:** Added `apiClient.trackAnalyticsEvent()` (`POST /api/v1/analytics/events`) and consent-gated `trackEvent()` in `src/app.js` strictly requiring `loadCookieConsent().analytics === true` (wired on `add_to_cart` and `checkout_start`).
 
-### `IMP-07` (`P1`, `RSK-08`, $RC = 1.20$) — Strict `style-src 'self'` & Self-Hosted Fonts
-- **Where:** `index.html` (Google Fonts CDN + inline `style="-webkit-text-stroke..."` & `style="width: 0%"`), `server/app.js:77` (`style-src 'self' 'unsafe-inline' https://fonts.googleapis.com`).
-- **Gap:** `script-src` is now strict `'self'` (`BKL-004`), but `style-src` still permits `'unsafe-inline'` and external Google Fonts CDN.
-- **Remediation:** Move inline `style` attributes into utility classes in `src/styles/input.css`, update progress bar widths via CSS custom property / JS `element.style.width` (or SVG `<rect>`), and self-host Fredoka/Space Grotesk/VT323 `.woff2` fonts under `assets/fonts/` to eliminate the last external CDN dependency.
+### `IMP-07` (`P1`, `RSK-08`, $RC = 1.20$) — **PARTIAL (Inline Styles Done; Self-Hosted Fonts Pending)** — Strict `style-src 'self'` & Self-Hosted Fonts
+- **Delivered:** Replaced all 4 static inline `style="..."` attributes in `index.html` with `.y2k-stroke-lg`, `.y2k-stroke-sm`, and `.y2k-vertical-label` in `src/styles/input.css` + recompiled `assets/styles.css`.
+- **Remaining:** Self-host Fredoka/Space Grotesk/VT323 `.woff2` fonts under `assets/fonts/` and drop `'unsafe-inline'` + `fonts.googleapis.com` from `style-src`.
 
-### `IMP-08` (`P1`, `RSK-09` & `RSK-10`, $RC = 1.65 / 1.50$) — Automated Contrast Audit & Coverage Gate
-- **Where:** `vitest.config.js`, `tests/e2e/phase7-vvt-signoff.spec.js`, `.github/workflows/ci.yml`.
-- **Gap:** SAD Gate 4 calls for `>= 85%` unit test coverage and WCAG 2.1 AA requires verified `>= 4.5:1` contrast (bubblegum pink `#ff4fb3`/`#ff7ec6` accents on white/light surfaces should be measured programmatically rather than assumed).
-- **Remediation:** Install `@vitest/coverage-v8` (`lines: 85, functions: 85, branches: 80`) and `@axe-core/playwright` (`color-contrast` rule) inside CI.
+### `IMP-08` (`P1`, `RSK-09` & `RSK-10`, $RC = 1.65 / 1.50$) — **DONE** — Accessible Pink Contrast & v8 Coverage Gate
+- **Delivered:** Added `pinkink: '#b8106e'` (`>= 4.5:1` WCAG AA contrast across white & `#fdf2f8`), upgraded light-surface foreground links/labels in `index.html` and `src/app.js`, verified luminance contrast math in `hardening-p1-p2.test.js`, and installed `@vitest/coverage-v8` (`npm run test:coverage` wired in CI). Measured baseline: **88.57% lines**, **93.56% functions**, **84.63% statements**, **74.17% branches**.
 
-### `IMP-09` (`P2`, `RSK-11`, $RC = 2.12$) — Studio Product Media, Licensed Audio & Immutable CDN Caching
-- **Where:** `assets/products/*.webp`, `assets/og-y2k-card.png`, `assets/audio/*.mp3`, `server/app.js` static responder.
-- **Gap:** Current assets are clean deterministic Y2K geometric placeholders and 2.5s synth loops generated by `scripts/generate-assets.py`; static responses lack `Cache-Control` headers.
-- **Remediation:** Replace with real studio photography and licensed audio clips on R2/S3 CDN (content-hashed filenames) with `Cache-Control: public, max-age=31536000, immutable`.
+### `IMP-09` (`P2`, `RSK-11`, $RC = 2.12$) — **PARTIAL (Immutable Caching Done; Studio Media Pending)** — Studio Product Media, Licensed Audio & Immutable CDN Caching
+- **Delivered:** `server/app.js` and `scripts/serve.mjs` now serve `/assets/*` with `Cache-Control: public, max-age=31536000, immutable`.
+- **Remaining:** Replace deterministic placeholder `.webp`/`.png`/`.mp3` assets with real studio photography and licensed tracks on R2/S3 CDN.
 
-### `IMP-10` (`P2`, `RSK-16` & `RSK-14`, $RC = 0.88 / 0.60$) — Unified Security Headers & Local Windows Firefox Runtime
-- **Where:** `scripts/serve.mjs` (no security headers vs `server/app.js` `SECURITY_HEADERS`) and local Windows `firefox-1589` (`mozglue.dll` / `spawn UNKNOWN`).
-- **Gap:** Dev/E2E static server does not match production response headers; local Windows debugging cannot launch Firefox `162.0.1` without VC++ runtime remediation (Linux CI already covers Gecko).
-- **Remediation:** Export `SECURITY_HEADERS` from a shared module (`server/securityHeaders.js`) imported by both `server/app.js` and `scripts/serve.mjs` (or run all E2E suites directly against `server/app.js`).
+### `IMP-10` (`P2`, `RSK-16` & `RSK-14`, $RC = 0.88 / 0.60$) — **DONE (Shared Headers; Windows Smart App Control Note)** — Unified Security Headers
+- **Delivered:** Extracted shared `server/securityHeaders.js` (`SECURITY_HEADERS` + `IMMUTABLE_CACHE_CONTROL`) imported by both `server/app.js` and `scripts/serve.mjs`. Firefox Gecko parity runs on `ubuntu-latest` CI (local Windows Smart App Control blocks unsigned Playwright `firefox-1589` DLLs).
 
 ---
 

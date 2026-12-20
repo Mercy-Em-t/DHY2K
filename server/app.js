@@ -40,6 +40,7 @@ import {
 import { createCommsBroker } from '../src/engines/comms/index.js';
 import { recordAnalyticsEvent, buildMisSnapshotFromDb } from '../src/engines/mis/index.js';
 import { createLogger } from './observability/logger.js';
+import { SECURITY_HEADERS, IMMUTABLE_CACHE_CONTROL } from './securityHeaders.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -69,14 +70,6 @@ const CATALOG_UI_META = new Map(
     { shortName: p.shortName, emoji: p.emoji, bg: p.bg, badge: p.badge, featured: p.featured },
   ])
 );
-
-const SECURITY_HEADERS = Object.freeze({
-  'X-Content-Type-Options': 'nosniff',
-  'Referrer-Policy': 'strict-origin-when-cross-origin',
-  'X-Frame-Options': 'DENY',
-  'Content-Security-Policy':
-    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https:; connect-src 'self';",
-});
 
 function genId(prefix) {
   return `${prefix}_${crypto.randomBytes(6).toString('hex')}`;
@@ -484,10 +477,14 @@ export function createAppServer({
         return;
       }
       const ext = path.extname(resolved).toLowerCase();
-      res.writeHead(200, {
+      const headers = {
         ...SECURITY_HEADERS,
         'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
-      });
+      };
+      if (decoded.startsWith('/assets/')) {
+        headers['Cache-Control'] = IMMUTABLE_CACHE_CONTROL;
+      }
+      res.writeHead(200, headers);
       fs.createReadStream(resolved).pipe(res);
     });
   }
@@ -799,6 +796,85 @@ export function createAppServer({
       return sendOk(res, {
         user: { userId: user.userId, email: user.email, fullName: user.fullName, role: user.role },
       });
+    }
+
+    // DPA / GDPR: GET /me/export?format=json|csv (IMP-05)
+    if (method === 'GET' && pathname === '/me/export') {
+      const user = getAuthUser(req);
+      if (!user) return sendErr(res, 401, 'UNAUTHORIZED', 'Authentication required.');
+      const profile = db
+        .prepare('SELECT user_id, email, full_name, role, created_at FROM users WHERE user_id = ?')
+        .get(user.userId);
+      const orders = db
+        .prepare('SELECT order_id, status, currency, subtotal_cents, discount_cents, shipping_cents, tax_cents, total_cents, tax_rate_bps, total_refunded_cents, created_at FROM orders WHERE user_id = ? ORDER BY created_at DESC')
+        .all(user.userId);
+      const sessRow = db
+        .prepare('SELECT COUNT(*) AS cnt FROM user_sessions WHERE user_id = ? AND revoked_at IS NULL')
+        .get(user.userId);
+      const exportedAt = new Date().toISOString();
+      const format = (url.searchParams.get('format') || 'json').toLowerCase();
+
+      if (format === 'csv') {
+        const csvCell = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+        const lines = [
+          'record_type,id,email,full_name,status,currency,total_cents,created_at',
+          ['user', profile.user_id, profile.email, profile.full_name, profile.role, '', '', profile.created_at]
+            .map(csvCell)
+            .join(','),
+          ...orders.map((o) =>
+            ['order', o.order_id, profile.email, profile.full_name, o.status, o.currency, o.total_cents, o.created_at]
+              .map(csvCell)
+              .join(',')
+          ),
+        ];
+        res.writeHead(200, {
+          ...SECURITY_HEADERS,
+          'Content-Type': 'text/csv; charset=utf-8',
+          'Content-Disposition': `attachment; filename="dollhouse-export-${user.userId}.csv"`,
+        });
+        res.end(lines.join('\n') + '\n');
+        return;
+      }
+
+      return sendOk(res, {
+        user: profile,
+        orders,
+        sessionsCount: Number(sessRow?.cnt || 0),
+        exportedAt,
+      });
+    }
+
+    // DPA / GDPR: DELETE /me — anonymize account, revoke sessions, preserve statutory orders (IMP-05)
+    if (method === 'DELETE' && pathname === '/me') {
+      const user = getAuthUser(req);
+      if (!user) return sendErr(res, 401, 'UNAUTHORIZED', 'Authentication required.');
+      const anonEmail = `deleted_${user.userId}@anonymized.local`;
+      const randomPw = hashPassword(crypto.randomBytes(24).toString('hex'));
+
+      db.exec('BEGIN IMMEDIATE;');
+      try {
+        db.prepare('UPDATE users SET email = ?, full_name = ?, password_hash = ? WHERE user_id = ?').run(
+          anonEmail,
+          'Deleted User',
+          randomPw,
+          user.userId
+        );
+        db.prepare(
+          "UPDATE user_sessions SET revoked_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE user_id = ? AND revoked_at IS NULL"
+        ).run(user.userId);
+        const userCart = db.prepare('SELECT cart_id FROM carts WHERE user_id = ?').get(user.userId);
+        if (userCart) {
+          db.prepare('DELETE FROM cart_items WHERE cart_id = ?').run(userCart.cart_id);
+          db.prepare('DELETE FROM carts WHERE cart_id = ?').run(userCart.cart_id);
+        }
+        db.exec('COMMIT;');
+      } catch (err) {
+        db.exec('ROLLBACK;');
+        return sendErr(res, 500, 'SERVER_ERROR', err.message);
+      }
+
+      pendingCookies.push(buildSetCookie(SESSION_COOKIE, '', { maxAge: 0 }));
+      return sendOk(res, { anonymized: true, userId: user.userId }, 200, cookieHeaders());
     }
 
     // ADMIN: Create Product (RBAC protected)

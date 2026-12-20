@@ -159,6 +159,13 @@ export function initDollhouseApp(doc = document) {
     }
   }
 
+  function trackEvent(eventType, payload = {}) {
+    if (!loadCookieConsent().analytics) return;
+    if (typeof apiClient.trackAnalyticsEvent === 'function') {
+      apiClient.trackAnalyticsEvent({ eventType, payload }).catch(() => {});
+    }
+  }
+
   function renderInfoModal(docKey) {
     const docEntry = LEGAL_DOCS[docKey] || LEGAL_DOCS.faq;
     activeInfoDoc = docEntry.id;
@@ -401,6 +408,7 @@ export function initDollhouseApp(doc = document) {
       const okRes = transitionAddToCart(clickRes.state, { type: 'SUCCESS' });
       addBtnStates.set(product.id, okRes.state);
       updateCartUI();
+      trackEvent('add_to_cart', { productId: product.id, currency: currentCurrency });
       showToast(`Added ${product.shortName} to cart! ♡`);
       scheduleAddBtnReset(product.id, okRes.effects);
     } else {
@@ -449,7 +457,7 @@ export function initDollhouseApp(doc = document) {
       const msg = el('span', '', labelText);
       const clearBtn = el(
         'button',
-        'ml-2 underline font-bold text-hotpink hover:text-ink cursor-pointer',
+        'ml-2 underline font-bold text-pinkink hover:text-ink cursor-pointer',
         'clear search'
       );
       clearBtn.type = 'button';
@@ -800,6 +808,7 @@ export function initDollhouseApp(doc = document) {
       if (input) input.value = '';
       await refreshCart();
       setCartOpen(false);
+      trackEvent('checkout_start', { orderId: res.data.orderId, currency: currentCurrency });
       showToast(`Order ${res.data.orderId} placed (${res.data.formattedTotal})! xoxo dollhouse ♡`);
     } else {
       showToast(formatApiError(res.error));
@@ -1071,7 +1080,7 @@ export function initDollhouseApp(doc = document) {
         feedback.className = 'text-[11px] font-bold text-red-700';
       } else if (newsletterFsm.message) {
         feedback.textContent = newsletterFsm.message;
-        feedback.className = 'text-[11px] font-bold text-hotpink';
+        feedback.className = 'text-[11px] font-bold text-pinkink';
       } else {
         feedback.textContent = '';
         feedback.className = 'hidden';
