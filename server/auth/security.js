@@ -1,0 +1,141 @@
+import crypto from 'node:crypto';
+
+const ARGON2_MEMORY = 16384; // 16 MiB
+const ARGON2_PASSES = 2;
+const ARGON2_PARALLELISM = 1;
+const ARGON2_TAG_LENGTH = 32;
+
+export function hashPassword(password) {
+  if (typeof password !== 'string' || password.length < 6) {
+    throw new RangeError('Password must be at least 6 characters');
+  }
+  const salt = crypto.randomBytes(16);
+  const key = crypto.argon2Sync('argon2id', {
+    message: password,
+    nonce: salt,
+    parallelism: ARGON2_PARALLELISM,
+    tagLength: ARGON2_TAG_LENGTH,
+    memory: ARGON2_MEMORY,
+    passes: ARGON2_PASSES,
+  });
+  return `$argon2id$m=${ARGON2_MEMORY},t=${ARGON2_PASSES},p=${ARGON2_PARALLELISM}$${salt.toString('base64')}$${key.toString('base64')}`;
+}
+
+export function verifyPassword(password, storedHash) {
+  if (typeof password !== 'string' || typeof storedHash !== 'string') return false;
+  const match = storedHash.match(/^\$argon2id\$m=(\d+),t=(\d+),p=(\d+)\$([^$]+)\$([^$]+)$/);
+  if (!match) return false;
+
+  const memory = Number(match[1]);
+  const passes = Number(match[2]);
+  const parallelism = Number(match[3]);
+  const salt = Buffer.from(match[4], 'base64');
+  const expected = Buffer.from(match[5], 'base64');
+
+  const derived = crypto.argon2Sync('argon2id', {
+    message: password,
+    nonce: salt,
+    parallelism,
+    tagLength: expected.length,
+    memory,
+    passes,
+  });
+  if (derived.length !== expected.length) return false;
+  return crypto.timingSafeEqual(derived, expected);
+}
+
+export function hashSessionToken(rawToken) {
+  return crypto.createHash('sha256').update(String(rawToken), 'utf8').digest('hex');
+}
+
+export function signToken(value, secret) {
+  const sig = crypto.createHmac('sha256', secret).update(String(value), 'utf8').digest('base64url');
+  return `${value}.${sig}`;
+}
+
+export function verifySignedToken(signed, secret) {
+  if (typeof signed !== 'string' || !secret) return null;
+  const idx = signed.lastIndexOf('.');
+  if (idx <= 0) return null;
+  const value = signed.slice(0, idx);
+  const sig = signed.slice(idx + 1);
+  const expected = crypto.createHmac('sha256', secret).update(value, 'utf8').digest('base64url');
+  const a = Buffer.from(sig, 'utf8');
+  const b = Buffer.from(expected, 'utf8');
+  if (a.length !== b.length) return null;
+  return crypto.timingSafeEqual(a, b) ? value : null;
+}
+
+export function parseCookies(cookieHeader) {
+  const out = {};
+  if (!cookieHeader || typeof cookieHeader !== 'string') return out;
+  for (const part of cookieHeader.split(';')) {
+    const eq = part.indexOf('=');
+    if (eq <= 0) continue;
+    const key = part.slice(0, eq).trim();
+    const val = part.slice(eq + 1).trim();
+    try {
+      out[key] = decodeURIComponent(val);
+    } catch {
+      out[key] = val;
+    }
+  }
+  return out;
+}
+
+export function buildSetCookie(name, value, { maxAge, httpOnly = true, sameSite = 'Lax', path = '/', secure = false } = {}) {
+  const parts = [`${name}=${encodeURIComponent(value)}`, `Path=${path}`, `SameSite=${sameSite}`];
+  if (httpOnly) parts.push('HttpOnly');
+  if (secure) parts.push('Secure');
+  if (typeof maxAge === 'number') parts.push(`Max-Age=${maxAge}`);
+  return parts.join('; ');
+}
+
+export const RBAC_PERMISSIONS = Object.freeze({
+  guest: new Set(['catalog:read', 'cart:manage']),
+  customer: new Set(['catalog:read', 'cart:manage', 'orders:read_own']),
+  support: new Set(['catalog:read', 'cart:manage', 'orders:read_own', 'orders:refund', 'support:manage']),
+  admin: new Set([
+    'catalog:read',
+    'cart:manage',
+    'orders:read_own',
+    'orders:refund',
+    'support:manage',
+    'products:write',
+    'mis:read',
+    'dlq:replay',
+  ]),
+});
+
+export function hasPermission(role, permission) {
+  const set = RBAC_PERMISSIONS[role] || RBAC_PERMISSIONS.guest;
+  return set.has(permission);
+}
+
+export function createRateLimiter(overrides = {}) {
+  const limits = {
+    auth: { max: 20, windowMs: 60_000 },
+    promo: { max: 15, windowMs: 60_000 },
+    newsletter: { max: 10, windowMs: 60_000 },
+    api: { max: 120, windowMs: 60_000 },
+    ...overrides,
+  };
+  const buckets = new Map();
+
+  return {
+    check(bucketName, key) {
+      const rule = limits[bucketName] || limits.api;
+      const now = Date.now();
+      const mapKey = `${bucketName}:${key}`;
+      const existing = buckets.get(mapKey);
+      const timestamps = existing ? existing.filter((t) => now - t < rule.windowMs) : [];
+      if (timestamps.length >= rule.max) {
+        buckets.set(mapKey, timestamps);
+        return false;
+      }
+      timestamps.push(now);
+      buckets.set(mapKey, timestamps);
+      return true;
+    },
+  };
+}

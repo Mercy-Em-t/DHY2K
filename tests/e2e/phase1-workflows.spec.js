@@ -19,8 +19,8 @@ test.describe('Phase 1 E2E workflows (T1, T2, T4, T5)', () => {
   test('TC-01 & TC-03: KES default cart add/remove and USD currency toggle', async ({ page }) => {
     const { consoleErrors, pageErrors } = trackErrors(page);
     await page.setViewportSize({ width: 1280, height: 720 });
-    await page.goto('/', { waitUntil: 'load' });
-    await page.waitForLoadState('networkidle').catch(() => {});
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await page.waitForLoadState('networkidle', { timeout: 4000 }).catch(() => {});
 
     // Default KES pricing
     await expect(page.locator('#currency-toggle')).toHaveText('KES');

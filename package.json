@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "serve": "node scripts/serve.mjs",
+    "start:api": "node server/index.js",
     "db:seed": "node db/seed.js",
     "test": "vitest run",
     "test:watch": "vitest",

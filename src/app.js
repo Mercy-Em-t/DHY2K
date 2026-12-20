@@ -1115,6 +1115,16 @@ export function initDollhouseApp(doc = document) {
     }
     if (cartRes.ok && cartRes.data) {
       cartSnapshot = cartRes.data;
+      if (cartSnapshot.promo && cartSnapshot.promo.code) {
+        promoFsm = transitionPromoApply(
+          transitionPromoApply(promoFsm, { type: 'CLICK', code: cartSnapshot.promo.code }).state,
+          {
+            type: 'VALID',
+            code: cartSnapshot.promo.code,
+            discountRate: cartSnapshot.promo.discountRate || 0.1,
+          }
+        ).state;
+      }
       updateCartUI();
     }
     if (plRes.ok && plRes.data && Array.isArray(plRes.data.tracks) && plRes.data.tracks.length > 0) {

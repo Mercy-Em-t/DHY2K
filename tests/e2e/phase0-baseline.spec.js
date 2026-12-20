@@ -20,8 +20,8 @@ test.describe('Phase 0 baseline capture', () => {
     });
 
     await page.setViewportSize({ width: 1280, height: 720 });
-    await page.goto('/', { waitUntil: 'load' });
-    await page.waitForLoadState('networkidle').catch(() => {});
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await page.waitForLoadState('networkidle', { timeout: 4000 }).catch(() => {});
 
     await expect(page).toHaveTitle('dollhouse :: made 4 the internet');
     await expect(page.locator('#live-clock')).not.toHaveText('');
@@ -53,8 +53,8 @@ test.describe('Phase 0 baseline capture', () => {
     });
 
     await page.setViewportSize({ width: 375, height: 812 });
-    await page.goto('/', { waitUntil: 'load' });
-    await page.waitForLoadState('networkidle').catch(() => {});
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await page.waitForLoadState('networkidle', { timeout: 4000 }).catch(() => {});
 
     await expect(page).toHaveTitle('dollhouse :: made 4 the internet');
     await expect(page.locator('#live-clock')).not.toHaveText('');
