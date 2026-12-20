@@ -380,13 +380,13 @@
           </div>
           <div class="win-body p-2 bg-white">
             <ul class="space-y-1 text-sm font-semibold">
-              <li><a href="#new-arrivals" class="flex items-center justify-between px-2 py-1.5 rounded hover:bg-pink-100 group"><span>★ new arrivals</span><span class="group-hover:translate-x-1 transition-transform">›</span></a></li>
-              <li><a href="#new-arrivals" class="flex items-center justify-between px-2 py-1.5 rounded hover:bg-sky-100 group"><span>♡ best sellers</span><span class="group-hover:translate-x-1 transition-transform">›</span></a></li>
-              <li><a href="#new-arrivals" class="flex items-center justify-between px-2 py-1.5 rounded hover:bg-purple-100 group"><span>👕 clothing</span><span class="group-hover:translate-x-1 transition-transform">›</span></a></li>
-              <li><a href="#new-arrivals" class="flex items-center justify-between px-2 py-1.5 rounded hover:bg-cyan-100 group"><span>💍 accessories</span><span class="group-hover:translate-x-1 transition-transform">›</span></a></li>
-              <li><a href="#new-arrivals" class="flex items-center justify-between px-2 py-1.5 rounded hover:bg-pink-100 group"><span>💄 beauty</span><span class="group-hover:translate-x-1 transition-transform">›</span></a></li>
-              <li><a href="#new-arrivals" class="flex items-center justify-between px-2 py-1.5 rounded hover:bg-yellow-100 group"><span>🏷️ sale</span><span class="group-hover:translate-x-1 transition-transform">›</span></a></li>
-              <li><a href="#new-arrivals" class="flex items-center justify-between px-2 py-1.5 rounded hover:bg-lavender/40 group"><span>🎁 gift cards</span><span class="group-hover:translate-x-1 transition-transform">›</span></a></li>
+              <li><a href="#new-arrivals" data-category="new-arrivals" class="flex items-center justify-between px-2 py-1.5 rounded hover:bg-pink-100 group"><span>★ new arrivals</span><span class="group-hover:translate-x-1 transition-transform">›</span></a></li>
+              <li><a href="#new-arrivals" data-category="best-sellers" class="flex items-center justify-between px-2 py-1.5 rounded hover:bg-sky-100 group"><span>♡ best sellers</span><span class="group-hover:translate-x-1 transition-transform">›</span></a></li>
+              <li><a href="#new-arrivals" data-category="clothing" class="flex items-center justify-between px-2 py-1.5 rounded hover:bg-purple-100 group"><span>👕 clothing</span><span class="group-hover:translate-x-1 transition-transform">›</span></a></li>
+              <li><a href="#new-arrivals" data-category="accessories" class="flex items-center justify-between px-2 py-1.5 rounded hover:bg-cyan-100 group"><span>💍 accessories</span><span class="group-hover:translate-x-1 transition-transform">›</span></a></li>
+              <li><a href="#new-arrivals" data-category="beauty" class="flex items-center justify-between px-2 py-1.5 rounded hover:bg-pink-100 group"><span>💄 beauty</span><span class="group-hover:translate-x-1 transition-transform">›</span></a></li>
+              <li><a href="#new-arrivals" data-category="sale" class="flex items-center justify-between px-2 py-1.5 rounded hover:bg-yellow-100 group"><span>🏷️ sale</span><span class="group-hover:translate-x-1 transition-transform">›</span></a></li>
+              <li><a href="#new-arrivals" data-category="gift cards" class="flex items-center justify-between px-2 py-1.5 rounded hover:bg-lavender/40 group"><span>🎁 gift cards</span><span class="group-hover:translate-x-1 transition-transform">›</span></a></li>
             </ul>
           </div>
         </div>
@@ -810,11 +810,11 @@
       <div class="checker-border border-b-2 border-ink"></div>
       <div class="grad-topbar py-1.5 text-xs font-bold uppercase tracking-wider marquee-wrap">
         <div class="marquee-track">
-          <span>★ FREE GIFTS OVER $75</span><span>✦</span>
+          <span data-gift-banner>★ FREE GIFTS OVER KSh 3,750</span><span>✦</span>
           <span>NEW DROP EVERY FRIDAY</span><span>🦋</span>
           <span>EXPRESS YOURSELF</span><span>💗</span>
           <span>STAY Y2K</span><span>✦</span>
-          <span>★ FREE GIFTS OVER $75</span><span>✦</span>
+          <span data-gift-banner>★ FREE GIFTS OVER KSh 3,750</span><span>✦</span>
           <span>NEW DROP EVERY FRIDAY</span><span>🦋</span>
           <span>EXPRESS YOURSELF</span><span>💗</span>
           <span>STAY Y2K</span>
@@ -898,6 +898,13 @@
             <button id="promo-remove-btn" type="button" class="hidden text-hotpink underline font-bold cursor-pointer" aria-label="Remove promo code">REMOVE</button>
           </div>
           <p id="promo-error" class="hidden text-[11px] font-bold text-red-700" role="alert"></p>
+        </div>
+
+        <div id="cart-shipping-banner" class="space-y-1 text-[11px]" aria-live="polite">
+          <p id="cart-shipping-label" class="font-bold text-ink"></p>
+          <div class="w-full h-2 bg-white border border-ink rounded-full overflow-hidden">
+            <div id="cart-shipping-bar" class="h-full bg-gradient-to-r from-hotpink to-lavender transition-all duration-300" style="width: 0%;"></div>
+          </div>
         </div>
 
         <div class="space-y-1 text-xs border-t border-ink/15 pt-2">

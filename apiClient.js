@@ -1,0 +1,545 @@
+import { SEED_CATALOG, ACTIVE_PROMOS, filterProducts } from './src/data/catalog.js';
+import { PLAYLIST_TRACKS } from './src/data/playlist.js';
+import {
+  CURRENCY_CONFIG,
+  DEFAULT_CURRENCY,
+  resolveCurrency,
+  getProductPriceCents,
+} from './src/utils/currency.js';
+import {
+  stripInvisibleChars,
+  sanitizePromoCode,
+  sanitizeEmail,
+  sanitizeQuantity,
+} from './src/utils/sanitize.js';
+import {
+  createCartState,
+  addCartItem as addCartItemState,
+  updateCartItemQty,
+  removeCartItem as removeCartItemState,
+  applyCartPromo,
+  removeCartPromo,
+  clearCart,
+  setCartCurrency,
+  selectCartSummary,
+} from './src/state/cart.js';
+
+export const DEFAULT_DOLLHOUSE_CONFIG = Object.freeze({
+  apiBaseUrl: '/api/v1',
+  useMockApi: true,
+  timeoutMs: 8000,
+});
+
+export const API_ERROR_MESSAGES = Object.freeze({
+  BAD_REQUEST: 'hmm, that request looked a bit off. check ur input & try again!',
+  INVALID_PROMO: 'invalid or expired code',
+  EMPTY_PROMO: 'enter a code',
+  OUT_OF_STOCK: 'oops! not enough left in stock babe.',
+  INVALID_QUANTITY: 'quantity must be a whole number between 0 and 99.',
+  EMPTY_CART: 'Add something cute first!',
+  RATE_LIMITED: 'whoa slow down! too many tries, wait a sec & retry.',
+  INVALID_EMAIL: 'please enter a valid email',
+  ALREADY_SUBSCRIBED: 'already subscribed',
+  UNAUTHORIZED: 'please sign in to continue ♡',
+  NOT_FOUND: 'we couldn’t find that item.',
+  REQUEST_TIMEOUT: 'connection timed out — ur cart is safe!',
+  SERVER_ERROR: 'oops! our server hiccuped. ur cart is safe, try again!',
+  NETWORK_ERROR: 'network hiccup! check ur connection — ur cart is safe.',
+});
+
+export function formatApiError(errorObj) {
+  if (!errorObj) return API_ERROR_MESSAGES.SERVER_ERROR;
+  if (errorObj.code && API_ERROR_MESSAGES[errorObj.code]) {
+    return errorObj.code === 'OUT_OF_STOCK' && errorObj.message
+      ? errorObj.message
+      : API_ERROR_MESSAGES[errorObj.code];
+  }
+  return errorObj.message || API_ERROR_MESSAGES.SERVER_ERROR;
+}
+
+export function getDollhouseConfig(overrides = {}) {
+  const globalCfg =
+    typeof globalThis !== 'undefined' && globalThis.window && globalThis.window.DOLLHOUSE_CONFIG
+      ? globalThis.window.DOLLHOUSE_CONFIG
+      : {};
+  return {
+    ...DEFAULT_DOLLHOUSE_CONFIG,
+    ...globalCfg,
+    ...overrides,
+  };
+}
+
+let reqCounter = 1;
+function nextRequestId() {
+  reqCounter += 1;
+  return `req_${Date.now().toString(36)}_${reqCounter.toString(36)}`;
+}
+
+function okEnvelope(data, status = 200) {
+  return {
+    ok: true,
+    status,
+    data,
+    meta: { requestId: nextRequestId() },
+  };
+}
+
+function errorEnvelope(status, code, message, details = []) {
+  return {
+    ok: false,
+    status,
+    error: {
+      code,
+      message: message || API_ERROR_MESSAGES[code] || API_ERROR_MESSAGES.SERVER_ERROR,
+      details,
+    },
+    meta: { requestId: nextRequestId() },
+  };
+}
+
+function statusToDefaultCode(status) {
+  if (status === 400) return 'BAD_REQUEST';
+  if (status === 401) return 'UNAUTHORIZED';
+  if (status === 404) return 'NOT_FOUND';
+  if (status === 408) return 'REQUEST_TIMEOUT';
+  if (status === 409) return 'OUT_OF_STOCK';
+  if (status === 422) return 'INVALID_PROMO';
+  if (status === 429) return 'RATE_LIMITED';
+  return 'SERVER_ERROR';
+}
+
+function serializeProduct(product, currency) {
+  const code = resolveCurrency(currency);
+  const priceCents = getProductPriceCents(product, code);
+  return {
+    id: product.id,
+    sku: product.sku,
+    title: product.shortName || product.name,
+    name: product.name,
+    shortName: product.shortName,
+    description: product.description,
+    priceCents,
+    priceCentsKes: product.priceCentsKes,
+    priceCentsUsd: product.priceCentsUsd,
+    currency: code,
+    category: product.category,
+    stock: product.stock,
+    featured: product.featured,
+    active: product.active,
+    emoji: product.emoji,
+    bg: product.bg,
+    badge: product.badge,
+    imageUrl: `/assets/products/${product.id}.webp`,
+  };
+}
+
+function serializeCart(cartState, cartId = 'c_local_mock') {
+  const summary = selectCartSummary(cartState);
+  const cfg = CURRENCY_CONFIG[summary.currency];
+  const remaining = Math.max(0, cfg.freeShippingThresholdCents - summary.subtotalCents);
+  return {
+    cartId,
+    currency: summary.currency,
+    itemCount: summary.itemCount,
+    items: summary.items.map((item) => ({
+      productId: item.id,
+      id: item.id,
+      sku: item.sku,
+      title: item.name,
+      name: item.name,
+      fullName: item.fullName,
+      emoji: item.emoji,
+      stock: item.stock,
+      unitPriceCents: item.unitPriceCents,
+      priceCentsKes: item.priceCentsKes,
+      priceCentsUsd: item.priceCentsUsd,
+      quantity: item.quantity,
+      lineTotalCents: item.lineTotalCents,
+      formattedUnitPrice: item.formattedUnitPrice,
+      formattedLineTotal: item.formattedLineTotal,
+    })),
+    promo: summary.promo
+      ? {
+          code: summary.promo.code,
+          discountRate: summary.promo.discountRate,
+          label: summary.promo.label,
+          discountCents: summary.discountCents,
+        }
+      : null,
+    subtotalCents: summary.subtotalCents,
+    discountCents: summary.discountCents,
+    shippingCents: summary.shippingCents,
+    taxCents: summary.taxCents,
+    totalCents: summary.totalCents,
+    freeShippingEligible: summary.freeShippingEligible,
+    freeShippingThresholdCents: cfg.freeShippingThresholdCents,
+    freeShippingRemainingCents: remaining,
+    formattedSubtotal: summary.formattedSubtotal,
+    formattedDiscount: summary.formattedDiscount,
+    formattedTotal: summary.formattedTotal,
+  };
+}
+
+function matchesCategory(product, rawCategory) {
+  if (!rawCategory) return true;
+  const cat = String(rawCategory).trim().toLowerCase();
+  if (!cat || cat === 'all') return true;
+  if (cat === 'new-arrivals') return Boolean(product.featured || product.badge === 'NEW');
+  if (cat === 'best-sellers') return product.badge === 'HOT' || product.featured;
+  if (cat === 'sale') return product.priceCentsUsd <= 2400 || product.badge === 'Y2K';
+  if (cat === 'accessories') {
+    return product.category === 'accessories' || product.category === 'jewelry' || product.category === 'bags';
+  }
+  return product.category.toLowerCase() === cat;
+}
+
+export function createApiClient(configOverrides = {}, { fetchImpl } = {}) {
+  const config = getDollhouseConfig(configOverrides);
+  let mockCart = createCartState(DEFAULT_CURRENCY);
+  const mockSubscribers = new Set();
+  const mockFaults = new Map();
+  let orderCounter = 1000;
+
+  if (config.mockFaults && typeof config.mockFaults === 'object') {
+    for (const [key, fault] of Object.entries(config.mockFaults)) {
+      mockFaults.set(key, fault);
+    }
+  }
+
+  function setMockFault(key, fault) {
+    mockFaults.set(key, fault);
+  }
+
+  function clearMockFaults() {
+    mockFaults.clear();
+  }
+
+  function findFault(method, path) {
+    const exactKey = `${method.toUpperCase()} ${path}`;
+    if (mockFaults.has(exactKey)) return mockFaults.get(exactKey);
+    if (mockFaults.has(path)) return mockFaults.get(path);
+    const wildcardMatch = [...mockFaults.keys()].find((k) => {
+      if (!k.endsWith('*')) return false;
+      const prefix = k.slice(0, -1);
+      return exactKey.startsWith(prefix) || path.startsWith(prefix);
+    });
+    if (wildcardMatch) return mockFaults.get(wildcardMatch);
+    if (mockFaults.has('*')) return mockFaults.get('*');
+    return null;
+  }
+
+  async function maybeDelay() {
+    const ms = Number(config.mockDelayMs || 0);
+    if (ms > 0) {
+      await new Promise((resolve) => setTimeout(resolve, ms));
+    }
+  }
+
+  async function liveRequest(method, path, body = undefined) {
+    const fetcher = fetchImpl || globalThis.fetch;
+    if (typeof fetcher !== 'function') {
+      return errorEnvelope(500, 'NETWORK_ERROR', 'fetch is unavailable in this environment');
+    }
+
+    const base = String(config.apiBaseUrl || '/api/v1').replace(/\/+$/, '');
+    const url = `${base}${path}`;
+    const controller = new AbortController();
+    const timeoutMs = Number(config.timeoutMs) > 0 ? Number(config.timeoutMs) : 8000;
+    const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+
+    try {
+      const opts = {
+        method,
+        credentials: 'include',
+        headers: {
+          Accept: 'application/json',
+        },
+        signal: controller.signal,
+      };
+      if (body !== undefined) {
+        opts.headers['Content-Type'] = 'application/json';
+        opts.body = JSON.stringify(body);
+      }
+
+      const response = await fetcher(url, opts);
+      if (response.status === 204) {
+        return okEnvelope(null, 204);
+      }
+
+      let payload = null;
+      try {
+        payload = await response.json();
+      } catch {
+        payload = null;
+      }
+
+      if (response.ok) {
+        if (payload && typeof payload === 'object' && 'ok' in payload) {
+          return {
+            ok: Boolean(payload.ok),
+            status: response.status,
+            data: payload.data ?? null,
+            error: payload.error,
+            meta: payload.meta || { requestId: nextRequestId() },
+          };
+        }
+        return okEnvelope(payload, response.status);
+      }
+
+      const errPayload = payload && payload.error ? payload.error : null;
+      const code = errPayload?.code || statusToDefaultCode(response.status);
+      const message = errPayload?.message || API_ERROR_MESSAGES[code] || API_ERROR_MESSAGES.SERVER_ERROR;
+      return errorEnvelope(response.status, code, message, errPayload?.details || []);
+    } catch (err) {
+      if (err && err.name === 'AbortError') {
+        return errorEnvelope(408, 'REQUEST_TIMEOUT', API_ERROR_MESSAGES.REQUEST_TIMEOUT);
+      }
+      return errorEnvelope(0, 'NETWORK_ERROR', API_ERROR_MESSAGES.NETWORK_ERROR);
+    } finally {
+      clearTimeout(timeoutId);
+    }
+  }
+
+  async function request(method, path, body = undefined, mockHandler) {
+    if (!config.useMockApi) {
+      return liveRequest(method, path, body);
+    }
+    await maybeDelay();
+    const fault = findFault(method, path);
+    if (fault) {
+      if (fault.status === 204) {
+        return okEnvelope(null, 204);
+      }
+      const status = fault.status || 500;
+      const code = fault.code || statusToDefaultCode(status);
+      return errorEnvelope(status, code, fault.message || API_ERROR_MESSAGES[code], fault.details || []);
+    }
+    return mockHandler();
+  }
+
+  function syncCurrency(currency) {
+    if (currency) {
+      mockCart = setCartCurrency(mockCart, currency);
+    }
+    return mockCart.currency;
+  }
+
+  function buildQueryString(params) {
+    const search = new URLSearchParams();
+    for (const [k, v] of Object.entries(params || {})) {
+      if (v !== undefined && v !== null && String(v).length > 0) {
+        search.set(k, String(v));
+      }
+    }
+    const qs = search.toString();
+    return qs ? `?${qs}` : '';
+  }
+
+  return {
+    config,
+    setMockFault,
+    clearMockFaults,
+    setCurrency(currency) {
+      return syncCurrency(currency);
+    },
+
+    // 1. GET /api/v1/products
+    getProducts({ category, q, sort, currency } = {}) {
+      const qs = buildQueryString({ category, q, sort, currency });
+      return request('GET', `/products${qs}`, undefined, () => {
+        const cur = resolveCurrency(currency || mockCart.currency);
+        let items = filterProducts(SEED_CATALOG, q || '').filter((p) => matchesCategory(p, category));
+        if (sort === 'price-asc') {
+          items = [...items].sort((a, b) => getProductPriceCents(a, cur) - getProductPriceCents(b, cur));
+        } else if (sort === 'price-desc') {
+          items = [...items].sort((a, b) => getProductPriceCents(b, cur) - getProductPriceCents(a, cur));
+        }
+        return okEnvelope({
+          items: items.map((p) => serializeProduct(p, cur)),
+          total: items.length,
+          currency: cur,
+        });
+      });
+    },
+
+    // 2. GET /api/v1/products/:id
+    getProduct(productId, { currency } = {}) {
+      const qs = buildQueryString({ currency });
+      return request('GET', `/products/${encodeURIComponent(productId)}${qs}`, undefined, () => {
+        const cur = resolveCurrency(currency || mockCart.currency);
+        const product = SEED_CATALOG.find((p) => p.id === productId || p.sku === productId);
+        if (!product) {
+          return errorEnvelope(404, 'NOT_FOUND', `Product "${productId}" not found.`);
+        }
+        return okEnvelope(serializeProduct(product, cur));
+      });
+    },
+
+    // 3. GET /api/v1/cart
+    getCart({ currency } = {}) {
+      const qs = buildQueryString({ currency });
+      return request('GET', `/cart${qs}`, undefined, () => {
+        syncCurrency(currency);
+        return okEnvelope(serializeCart(mockCart));
+      });
+    },
+
+    // 4. POST /api/v1/cart/items
+    addCartItem({ productId, quantity = 1, currency } = {}) {
+      return request('POST', '/cart/items', { productId, quantity, currency }, () => {
+        syncCurrency(currency);
+        const product = SEED_CATALOG.find((p) => p.id === productId || p.sku === productId);
+        if (!product) {
+          return errorEnvelope(404, 'NOT_FOUND', 'Product not found.');
+        }
+        const qtyCheck = sanitizeQuantity(quantity, product.stock);
+        if (!qtyCheck.valid || qtyCheck.remove) {
+          const code = qtyCheck.error && qtyCheck.error.includes('stock') ? 'OUT_OF_STOCK' : 'INVALID_QUANTITY';
+          const status = code === 'OUT_OF_STOCK' ? 409 : 400;
+          return errorEnvelope(status, code, qtyCheck.error);
+        }
+        const existing = mockCart.items.find((i) => i.id === product.id);
+        const combinedQty = (existing ? existing.quantity : 0) + qtyCheck.value;
+        if (combinedQty > product.stock) {
+          return errorEnvelope(409, 'OUT_OF_STOCK', `Only ${product.stock} left in stock.`);
+        }
+        mockCart = addCartItemState(mockCart, product, qtyCheck.value);
+        return okEnvelope(serializeCart(mockCart));
+      });
+    },
+
+    // 5. PATCH /api/v1/cart/items/:productId
+    updateCartItem(productId, { quantity, currency } = {}) {
+      return request('PATCH', `/cart/items/${encodeURIComponent(productId)}`, { quantity, currency }, () => {
+        syncCurrency(currency);
+        const existing = mockCart.items.find((i) => i.id === productId);
+        if (!existing) {
+          return errorEnvelope(404, 'NOT_FOUND', 'Item is not in your cart.');
+        }
+        const qtyCheck = sanitizeQuantity(quantity, existing.stock);
+        if (!qtyCheck.valid) {
+          const code = qtyCheck.error && qtyCheck.error.includes('stock') ? 'OUT_OF_STOCK' : 'INVALID_QUANTITY';
+          const status = code === 'OUT_OF_STOCK' ? 409 : 400;
+          return errorEnvelope(status, code, qtyCheck.error);
+        }
+        mockCart = updateCartItemQty(mockCart, productId, qtyCheck.value);
+        return okEnvelope(serializeCart(mockCart));
+      });
+    },
+
+    // 6. DELETE /api/v1/cart/items/:productId
+    removeCartItem(productId, { currency } = {}) {
+      return request('DELETE', `/cart/items/${encodeURIComponent(productId)}`, undefined, () => {
+        syncCurrency(currency);
+        const existing = mockCart.items.find((i) => i.id === productId);
+        if (!existing) {
+          return errorEnvelope(404, 'NOT_FOUND', 'Item is not in your cart.');
+        }
+        mockCart = removeCartItemState(mockCart, productId);
+        return okEnvelope(serializeCart(mockCart));
+      });
+    },
+
+    // 7. POST /api/v1/cart/promo
+    applyPromo({ code, currency } = {}) {
+      return request('POST', '/cart/promo', { code, currency }, () => {
+        syncCurrency(currency);
+        const raw = typeof code === 'string' ? stripInvisibleChars(code).trim() : '';
+        if (!raw.length) {
+          return errorEnvelope(400, 'EMPTY_PROMO', 'enter a code');
+        }
+        const check = sanitizePromoCode(code);
+        if (!check.valid) {
+          return errorEnvelope(422, 'INVALID_PROMO', 'invalid or expired code');
+        }
+        const res = applyCartPromo(mockCart, check.value, ACTIVE_PROMOS);
+        if (!res.ok) {
+          return errorEnvelope(422, 'INVALID_PROMO', res.error || 'invalid or expired code');
+        }
+        mockCart = res.state;
+        return okEnvelope(serializeCart(mockCart));
+      });
+    },
+
+    // 8. DELETE /api/v1/cart/promo
+    removePromo({ currency } = {}) {
+      return request('DELETE', '/cart/promo', undefined, () => {
+        syncCurrency(currency);
+        mockCart = removeCartPromo(mockCart);
+        return okEnvelope(serializeCart(mockCart));
+      });
+    },
+
+    // 9. POST /api/v1/newsletter/subscribe
+    subscribeNewsletter({ email } = {}) {
+      return request('POST', '/newsletter/subscribe', { email }, () => {
+        const check = sanitizeEmail(email);
+        if (!check.valid) {
+          return errorEnvelope(400, 'INVALID_EMAIL', check.error);
+        }
+        if (mockSubscribers.has(check.value)) {
+          return errorEnvelope(409, 'ALREADY_SUBSCRIBED', 'already subscribed');
+        }
+        mockSubscribers.add(check.value);
+        return okEnvelope({ email: check.value, message: 'welcome 2 the club!' }, 201);
+      });
+    },
+
+    // 10. GET /api/v1/playlist
+    getPlaylist() {
+      return request('GET', '/playlist', undefined, () =>
+        okEnvelope({
+          tracks: PLAYLIST_TRACKS.map((t) => ({
+            ...t,
+            audioUrl: `/assets/audio/${t.num}-${t.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}.mp3`,
+          })),
+        })
+      );
+    },
+
+    // 11. GET /api/v1/messages/latest
+    getLatestMessage() {
+      return request('GET', '/messages/latest', undefined, () =>
+        okEnvelope({
+          id: 'msg_y2k_drop',
+          title: 'new message!',
+          body: 'you have (1) new message',
+          promoCode: 'Y2KBABE10',
+          promoLabel: '10% off ur whole cart ♡',
+        })
+      );
+    },
+
+    // 12. POST /api/v1/checkout/session
+    createCheckoutSession({ currency } = {}) {
+      return request('POST', '/checkout/session', { currency }, () => {
+        syncCurrency(currency);
+        const summary = selectCartSummary(mockCart);
+        if (!summary.itemCount) {
+          return errorEnvelope(400, 'EMPTY_CART', 'Add something cute first!');
+        }
+        orderCounter += 1;
+        const orderId = `ord_${orderCounter}`;
+        const snapshot = serializeCart(mockCart, orderId);
+        mockCart = clearCart(mockCart);
+        return okEnvelope(
+          {
+            orderId,
+            status: 'pending_payment',
+            currency: snapshot.currency,
+            subtotalCents: snapshot.subtotalCents,
+            discountCents: snapshot.discountCents,
+            shippingCents: snapshot.shippingCents,
+            taxCents: snapshot.taxCents,
+            totalCents: snapshot.totalCents,
+            formattedTotal: snapshot.formattedTotal,
+            itemCount: snapshot.itemCount,
+          },
+          201
+        );
+      });
+    },
+  };
+}
+
+export const apiClient = createApiClient();

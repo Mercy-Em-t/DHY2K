@@ -1,23 +1,11 @@
-import { SEED_CATALOG, ACTIVE_PROMOS, filterProducts } from './data/catalog.js';
-import { PLAYLIST_TRACKS } from './data/playlist.js';
+import { createApiClient, formatApiError } from '../apiClient.js';
+import { PLAYLIST_TRACKS as FALLBACK_PLAYLIST } from './data/playlist.js';
 import {
   CURRENCY_CONFIG,
   DEFAULT_CURRENCY,
-  getProductPriceCents,
   formatMoney,
 } from './utils/currency.js';
 import { sanitizeSearchQuery } from './utils/sanitize.js';
-import {
-  createCartState,
-  addCartItem,
-  updateCartItemQty,
-  removeCartItem,
-  applyCartPromo,
-  removeCartPromo,
-  clearCart,
-  setCartCurrency,
-  selectCartSummary,
-} from './state/cart.js';
 import { createClockController } from './state/clock.js';
 import {
   createAddToCartState,
@@ -53,6 +41,11 @@ const WINDOW_DOM_MAP = Object.freeze({
   welcome: { elId: 'welcome-banner', label: 'welcome' },
 });
 
+const FREE_GIFT_LABELS = Object.freeze({
+  KES: 'KSh 3,750',
+  USD: '$75',
+});
+
 function el(tag, className = '', text = null) {
   const node = document.createElement(tag);
   if (className) node.className = className;
@@ -67,12 +60,48 @@ function clearChildren(node) {
 }
 
 export function initDollhouseApp(doc = document) {
-  // Application State
-  let cartState = createCartState(DEFAULT_CURRENCY);
+  const win = typeof window !== 'undefined' ? window : null;
+  const runtimeConfig = {
+    apiBaseUrl: '/api/v1',
+    useMockApi: true,
+    timeoutMs: 8000,
+    ...(win && win.DOLLHOUSE_CONFIG ? win.DOLLHOUSE_CONFIG : {}),
+  };
+  if (win) {
+    win.DOLLHOUSE_CONFIG = runtimeConfig;
+  }
+
+  const apiClient = createApiClient(runtimeConfig);
+  if (win) {
+    win.__dollhouseApi = apiClient;
+  }
+
+  // Application State (hydrated via apiClient)
+  let currentCurrency = DEFAULT_CURRENCY;
+  let catalogItems = [];
+  let cartSnapshot = {
+    cartId: 'c_local_mock',
+    currency: currentCurrency,
+    itemCount: 0,
+    items: [],
+    promo: null,
+    subtotalCents: 0,
+    discountCents: 0,
+    shippingCents: 0,
+    taxCents: 0,
+    totalCents: 0,
+    freeShippingEligible: false,
+    freeShippingThresholdCents: CURRENCY_CONFIG[currentCurrency].freeShippingThresholdCents,
+    freeShippingRemainingCents: CURRENCY_CONFIG[currentCurrency].freeShippingThresholdCents,
+    formattedSubtotal: formatMoney(0, currentCurrency),
+    formattedDiscount: formatMoney(0, currentCurrency),
+    formattedTotal: formatMoney(0, currentCurrency),
+  };
+  let playlistTracks = [...FALLBACK_PLAYLIST];
   let playerState = createPlayerState({
     status: 'paused',
     trackIndex: 1, // 02 vida digital default
-    trackCount: PLAYLIST_TRACKS.length,
+    trackCount: playlistTracks.length,
     progressPct: 33,
   });
   let promoFsm = createPromoApplyState();
@@ -83,15 +112,16 @@ export function initDollhouseApp(doc = document) {
   const addBtnTimers = new Map();
 
   let currentSearchQuery = '';
+  let activeCategory = '';
   let showAllProducts = false;
   let toastTimer = null;
+  let searchDebounceTimer = null;
   let progressInterval = null;
   let cartOpen = false;
   let lastCartTrigger = null;
 
   const byId = (id) => doc.getElementById(id);
 
-  // Live announcements
   function announceSr(message) {
     const region = byId('sr-live-region');
     if (region) region.textContent = message;
@@ -111,27 +141,51 @@ export function initDollhouseApp(doc = document) {
     }, 2800);
   }
 
-  // Currency Toggle
-  function updateCurrencyUI() {
-    const code = cartState.currency;
-    const cfg = CURRENCY_CONFIG[code];
+  function updateCurrencyBanners() {
+    const cfg = CURRENCY_CONFIG[currentCurrency];
     const toggleBtn = byId('currency-toggle');
     if (toggleBtn) {
-      toggleBtn.textContent = code;
-      toggleBtn.setAttribute('aria-label', `Switch currency (current: ${code})`);
+      toggleBtn.textContent = currentCurrency;
+      toggleBtn.setAttribute('aria-label', `Switch currency (current: ${currentCurrency})`);
     }
     doc.querySelectorAll('[data-shipping-banner]').forEach((node) => {
       node.textContent = `✦ FREE SHIPPING ON ORDERS OVER ${cfg.freeShippingLabel}`;
     });
-    renderProducts();
-    updateCartUI();
+    doc.querySelectorAll('[data-gift-banner]').forEach((node) => {
+      node.textContent = `★ FREE GIFTS OVER ${FREE_GIFT_LABELS[currentCurrency]}`;
+    });
   }
 
-  function toggleCurrency() {
-    const nextCurrency = cartState.currency === 'KES' ? 'USD' : 'KES';
-    cartState = setCartCurrency(cartState, nextCurrency);
-    updateCurrencyUI();
-    showToast(`Currency switched to ${nextCurrency}`);
+  async function refreshProducts() {
+    const res = await apiClient.getProducts({
+      q: currentSearchQuery || undefined,
+      category: activeCategory || undefined,
+      currency: currentCurrency,
+    });
+    if (res.ok && res.data && Array.isArray(res.data.items)) {
+      catalogItems = res.data.items;
+      renderProducts();
+    } else if (!res.ok) {
+      showToast(formatApiError(res.error));
+    }
+  }
+
+  async function refreshCart() {
+    const res = await apiClient.getCart({ currency: currentCurrency });
+    if (res.ok && res.data) {
+      cartSnapshot = res.data;
+      updateCartUI();
+    } else if (!res.ok) {
+      showToast(formatApiError(res.error));
+    }
+  }
+
+  async function toggleCurrency() {
+    currentCurrency = currentCurrency === 'KES' ? 'USD' : 'KES';
+    apiClient.setCurrency(currentCurrency);
+    updateCurrencyBanners();
+    await Promise.all([refreshProducts(), refreshCart()]);
+    showToast(`Currency switched to ${currentCurrency}`);
   }
 
   // Add-to-cart FSM helpers
@@ -142,42 +196,8 @@ export function initDollhouseApp(doc = document) {
     return addBtnStates.get(productId);
   }
 
-  function handleAddToCart(product) {
-    const current = getAddState(product.id);
-    const clickRes = transitionAddToCart(current, {
-      type: 'CLICK',
-      inStock: product.stock > 0,
-    });
-    addBtnStates.set(product.id, clickRes.state);
-
-    if (clickRes.state.status === 'sold_out') {
-      renderProducts();
-      announceSr(`${product.shortName} is sold out`);
-      return;
-    }
-    if (!clickRes.effects.some((e) => e.type === 'ADD_ITEM')) {
-      return; // double-click guard
-    }
-
-    renderProducts();
-    try {
-      cartState = addCartItem(cartState, product, 1);
-      const okRes = transitionAddToCart(clickRes.state, { type: 'SUCCESS' });
-      addBtnStates.set(product.id, okRes.state);
-      updateCartUI();
-      showToast(`Added ${product.shortName} to cart! ♡`);
-      scheduleAddBtnReset(product.id, okRes.effects);
-    } catch {
-      const failRes = transitionAddToCart(clickRes.state, { type: 'FAIL' });
-      addBtnStates.set(product.id, failRes.state);
-      showToast(`Could not add ${product.shortName}. Try again.`);
-      scheduleAddBtnReset(product.id, failRes.effects);
-    }
-    renderProducts();
-  }
-
   function scheduleAddBtnReset(productId, effects) {
-    const timerEffect = effects.find((e) => e.type === 'SCHEDULE_RESET');
+    const timerEffect = effects.find((ef) => ef.type === 'SCHEDULE_RESET');
     if (!timerEffect) return;
     if (addBtnTimers.has(productId)) {
       clearTimeout(addBtnTimers.get(productId));
@@ -192,6 +212,46 @@ export function initDollhouseApp(doc = document) {
     addBtnTimers.set(productId, handle);
   }
 
+  async function handleAddToCart(product) {
+    const current = getAddState(product.id);
+    const clickRes = transitionAddToCart(current, {
+      type: 'CLICK',
+      inStock: product.stock > 0,
+    });
+    addBtnStates.set(product.id, clickRes.state);
+
+    if (clickRes.state.status === 'sold_out') {
+      renderProducts();
+      announceSr(`${product.shortName} is sold out`);
+      return;
+    }
+    if (!clickRes.effects.some((ef) => ef.type === 'ADD_ITEM')) {
+      return; // double-click guard
+    }
+
+    renderProducts();
+    const res = await apiClient.addCartItem({
+      productId: product.id,
+      quantity: 1,
+      currency: currentCurrency,
+    });
+
+    if (res.ok && res.data) {
+      cartSnapshot = res.data;
+      const okRes = transitionAddToCart(clickRes.state, { type: 'SUCCESS' });
+      addBtnStates.set(product.id, okRes.state);
+      updateCartUI();
+      showToast(`Added ${product.shortName} to cart! ♡`);
+      scheduleAddBtnReset(product.id, okRes.effects);
+    } else {
+      const failRes = transitionAddToCart(clickRes.state, { type: 'FAIL' });
+      addBtnStates.set(product.id, failRes.state);
+      showToast(formatApiError(res.error));
+      scheduleAddBtnReset(product.id, failRes.effects);
+    }
+    renderProducts();
+  }
+
   // Product Grid
   function renderProducts() {
     const grid = byId('product-grid');
@@ -202,44 +262,47 @@ export function initDollhouseApp(doc = document) {
     clearChildren(grid);
     if (statusEl) clearChildren(statusEl);
 
-    const hasQuery = currentSearchQuery.length > 0;
-    const matched = filterProducts(SEED_CATALOG, currentSearchQuery);
-    const displayed = hasQuery || showAllProducts ? matched : matched.slice(0, 3);
+    const hasFilter = currentSearchQuery.length > 0 || activeCategory.length > 0;
+    const displayed = hasFilter || showAllProducts ? catalogItems : catalogItems.slice(0, 3);
 
     if (viewAllBtn) {
-      if (hasQuery) {
+      if (hasFilter) {
         viewAllBtn.classList.add('hidden');
       } else {
         viewAllBtn.classList.remove('hidden');
         viewAllBtn.textContent = showAllProducts
           ? '« show featured drops'
-          : `» view all new arrivals (${SEED_CATALOG.length})`;
+          : `» view all new arrivals (${catalogItems.length})`;
       }
     }
 
-    if (statusEl && hasQuery) {
-      if (matched.length === 0) {
-        statusEl.classList.remove('hidden');
-        const msg = el('span', '', `no cute matches found for "${currentSearchQuery}"`);
-        const clearBtn = el(
-          'button',
-          'ml-2 underline font-bold text-hotpink hover:text-ink cursor-pointer',
-          'clear search'
-        );
-        clearBtn.type = 'button';
-        clearBtn.id = 'clear-search-btn';
-        clearBtn.addEventListener('click', () => {
-          currentSearchQuery = '';
-          const input = byId('search-input');
-          if (input) input.value = '';
-          renderProducts();
-        });
-        statusEl.appendChild(msg);
-        statusEl.appendChild(clearBtn);
-      } else {
-        statusEl.classList.remove('hidden');
-        statusEl.textContent = `${matched.length} cute item${matched.length === 1 ? '' : 's'} found`;
-      }
+    if (statusEl && hasFilter) {
+      statusEl.classList.remove('hidden');
+      const labelText =
+        catalogItems.length === 0
+          ? currentSearchQuery
+            ? `no cute matches found for "${currentSearchQuery}"`
+            : `no items found in "${activeCategory}"`
+          : `${catalogItems.length} cute item${catalogItems.length === 1 ? '' : 's'} found${
+              activeCategory ? ` in ${activeCategory}` : ''
+            }`;
+      const msg = el('span', '', labelText);
+      const clearBtn = el(
+        'button',
+        'ml-2 underline font-bold text-hotpink hover:text-ink cursor-pointer',
+        'clear search'
+      );
+      clearBtn.type = 'button';
+      clearBtn.id = 'clear-search-btn';
+      clearBtn.addEventListener('click', () => {
+        currentSearchQuery = '';
+        activeCategory = '';
+        const input = byId('search-input');
+        if (input) input.value = '';
+        refreshProducts();
+      });
+      statusEl.appendChild(msg);
+      statusEl.appendChild(clearBtn);
     } else if (statusEl) {
       statusEl.classList.add('hidden');
     }
@@ -248,7 +311,9 @@ export function initDollhouseApp(doc = document) {
       const empty = el(
         'p',
         'col-span-full text-center text-xs py-6 font-mono',
-        `no cute matches found for "${currentSearchQuery}" :(`
+        currentSearchQuery
+          ? `no cute matches found for "${currentSearchQuery}" :(`
+          : 'no cute items found :('
       );
       grid.appendChild(empty);
       return;
@@ -276,8 +341,11 @@ export function initDollhouseApp(doc = document) {
       thumb.appendChild(badge);
 
       const title = el('p', 'font-bold text-xs leading-tight', product.shortName);
-      const priceCents = getProductPriceCents(product, cartState.currency);
-      const price = el('p', 'font-mono text-sm text-ink/80 mb-2', formatMoney(priceCents, cartState.currency));
+      const price = el(
+        'p',
+        'font-mono text-sm text-ink/80 mb-2',
+        formatMoney(product.priceCents, product.currency)
+      );
       top.appendChild(thumb);
       top.appendChild(title);
       top.appendChild(price);
@@ -349,8 +417,27 @@ export function initDollhouseApp(doc = document) {
     }
   }
 
+  function updateShippingProgressUI() {
+    const labelEl = byId('cart-shipping-label');
+    const barEl = byId('cart-shipping-bar');
+    if (!labelEl || !barEl) return;
+
+    const threshold =
+      cartSnapshot.freeShippingThresholdCents ||
+      CURRENCY_CONFIG[cartSnapshot.currency].freeShippingThresholdCents;
+    const subtotal = cartSnapshot.subtotalCents || 0;
+    const remaining = Math.max(0, threshold - subtotal);
+    const pct = Math.min(100, Math.round((subtotal / threshold) * 100));
+
+    barEl.style.width = `${pct}%`;
+    if (cartSnapshot.freeShippingEligible) {
+      labelEl.textContent = '✨ Free shipping unlocked!';
+    } else {
+      labelEl.textContent = `Add ${formatMoney(remaining, cartSnapshot.currency)} more for free shipping`;
+    }
+  }
+
   function updateCartUI() {
-    const summary = selectCartSummary(cartState);
     const countEl = byId('taskbar-cart-count');
     const subtotalEl = byId('cart-subtotal');
     const discountRow = byId('cart-discount-row');
@@ -358,26 +445,28 @@ export function initDollhouseApp(doc = document) {
     const totalEl = byId('cart-total');
     const list = byId('cart-items');
 
-    if (countEl) countEl.textContent = String(summary.itemCount);
-    if (subtotalEl) subtotalEl.textContent = summary.formattedSubtotal;
+    if (countEl) countEl.textContent = String(cartSnapshot.itemCount || 0);
+    if (subtotalEl) subtotalEl.textContent = cartSnapshot.formattedSubtotal;
     if (discountRow && discountEl) {
-      if (summary.discountCents > 0 && summary.promo) {
+      if (cartSnapshot.discountCents > 0 && cartSnapshot.promo) {
         discountRow.classList.remove('hidden');
-        discountEl.textContent = summary.formattedDiscount;
+        discountEl.textContent = cartSnapshot.formattedDiscount;
       } else {
         discountRow.classList.add('hidden');
-        discountEl.textContent = formatMoney(0, summary.currency);
+        discountEl.textContent = formatMoney(0, cartSnapshot.currency);
       }
     }
-    if (totalEl) totalEl.textContent = summary.formattedTotal;
+    if (totalEl) totalEl.textContent = cartSnapshot.formattedTotal;
+
+    updateShippingProgressUI();
 
     if (list) {
       clearChildren(list);
-      if (!summary.items.length) {
+      if (!cartSnapshot.items.length) {
         const empty = el('p', 'text-center font-mono text-base text-ink/60 py-8', 'your bag is empty!');
         list.appendChild(empty);
       } else {
-        summary.items.forEach((item) => {
+        cartSnapshot.items.forEach((item) => {
           const row = el(
             'div',
             'flex items-center justify-between border-2 border-ink rounded p-2 bg-pink-50/40 gap-2'
@@ -401,23 +490,46 @@ export function initDollhouseApp(doc = document) {
           const decBtn = el('button', 'win-btn text-xs', '−');
           decBtn.type = 'button';
           decBtn.setAttribute('aria-label', `Decrease quantity of ${item.name}`);
-          decBtn.addEventListener('click', () => {
-            cartState = updateCartItemQty(cartState, item.id, item.quantity - 1);
-            updateCartUI();
+          decBtn.addEventListener('click', async () => {
+            const res = await apiClient.updateCartItem(item.productId, {
+              quantity: item.quantity - 1,
+              currency: currentCurrency,
+            });
+            if (res.ok && res.data) {
+              cartSnapshot = res.data;
+              updateCartUI();
+            } else {
+              showToast(formatApiError(res.error));
+            }
           });
           const incBtn = el('button', 'win-btn text-xs', '+');
           incBtn.type = 'button';
           incBtn.setAttribute('aria-label', `Increase quantity of ${item.name}`);
-          incBtn.addEventListener('click', () => {
-            cartState = updateCartItemQty(cartState, item.id, item.quantity + 1);
-            updateCartUI();
+          incBtn.addEventListener('click', async () => {
+            const res = await apiClient.updateCartItem(item.productId, {
+              quantity: item.quantity + 1,
+              currency: currentCurrency,
+            });
+            if (res.ok && res.data) {
+              cartSnapshot = res.data;
+              updateCartUI();
+            } else {
+              showToast(formatApiError(res.error));
+            }
           });
           const rmBtn = el('button', 'win-btn text-xs', '×');
           rmBtn.type = 'button';
           rmBtn.setAttribute('aria-label', `Remove ${item.name} from cart`);
-          rmBtn.addEventListener('click', () => {
-            cartState = removeCartItem(cartState, item.id);
-            updateCartUI();
+          rmBtn.addEventListener('click', async () => {
+            const res = await apiClient.removeCartItem(item.productId, {
+              currency: currentCurrency,
+            });
+            if (res.ok && res.data) {
+              cartSnapshot = res.data;
+              updateCartUI();
+            } else {
+              showToast(formatApiError(res.error));
+            }
           });
           actions.appendChild(decBtn);
           actions.appendChild(incBtn);
@@ -456,7 +568,7 @@ export function initDollhouseApp(doc = document) {
     setCartOpen(!cartOpen, triggerEl);
   }
 
-  function handlePromoSubmit(e) {
+  async function handlePromoSubmit(e) {
     e.preventDefault();
     const input = byId('promo-input');
     const rawCode = input ? input.value : '';
@@ -470,47 +582,54 @@ export function initDollhouseApp(doc = document) {
     }
 
     updatePromoUI();
-    const result = applyCartPromo(cartState, rawCode, ACTIVE_PROMOS);
-    if (result.ok) {
-      cartState = result.state;
+    const res = await apiClient.applyPromo({ code: rawCode, currency: currentCurrency });
+    if (res.ok && res.data && res.data.promo) {
+      cartSnapshot = res.data;
       promoFsm = transitionPromoApply(promoFsm, {
         type: 'VALID',
-        code: result.promo.code,
-        discountRate: result.promo.discountRate,
+        code: res.data.promo.code,
+        discountRate: res.data.promo.discountRate,
       }).state;
-      showToast(`Code ${result.promo.code} applied! -10% ♡`);
+      showToast(`Code ${res.data.promo.code} applied! -10% ♡`);
     } else {
+      const errMsg = formatApiError(res.error);
       promoFsm = transitionPromoApply(promoFsm, {
         type: 'INVALID',
-        error: result.error,
+        error: errMsg,
       }).state;
+      if (res.status >= 500 || res.status === 0 || res.status === 408) {
+        showToast(errMsg);
+      }
     }
     updateCartUI();
   }
 
-  function handlePromoRemove() {
-    const res = transitionPromoApply(promoFsm, { type: 'REMOVE' });
-    promoFsm = res.state;
-    cartState = removeCartPromo(cartState);
-    const input = byId('promo-input');
-    if (input) input.value = '';
-    updateCartUI();
-    showToast('Promo code removed.');
+  async function handlePromoRemove() {
+    const res = await apiClient.removePromo({ currency: currentCurrency });
+    if (res.ok && res.data) {
+      promoFsm = transitionPromoApply(promoFsm, { type: 'REMOVE' }).state;
+      cartSnapshot = res.data;
+      const input = byId('promo-input');
+      if (input) input.value = '';
+      updateCartUI();
+      showToast('Promo code removed.');
+    } else {
+      showToast(formatApiError(res.error));
+    }
   }
 
-  function handleCheckout() {
-    const summary = selectCartSummary(cartState);
-    if (!summary.itemCount) {
-      showToast('Add something cute first!');
-      return;
+  async function handleCheckout() {
+    const res = await apiClient.createCheckoutSession({ currency: currentCurrency });
+    if (res.ok && res.data) {
+      promoFsm = createPromoApplyState();
+      const input = byId('promo-input');
+      if (input) input.value = '';
+      await refreshCart();
+      setCartOpen(false);
+      showToast(`Order ${res.data.orderId} placed (${res.data.formattedTotal})! xoxo dollhouse ♡`);
+    } else {
+      showToast(formatApiError(res.error));
     }
-    cartState = clearCart(cartState);
-    promoFsm = createPromoApplyState();
-    const input = byId('promo-input');
-    if (input) input.value = '';
-    updateCartUI();
-    setCartOpen(false);
-    showToast(`Order placed (${summary.formattedTotal})! xoxo dollhouse ♡`);
   }
 
   // Audio Player & Playlist
@@ -543,7 +662,7 @@ export function initDollhouseApp(doc = document) {
     if (!ul) return;
     clearChildren(ul);
 
-    PLAYLIST_TRACKS.forEach((track, idx) => {
+    playlistTracks.forEach((track, idx) => {
       const isActive = idx === playerState.trackIndex;
       const li = el('li');
       const btn = el(
@@ -575,7 +694,7 @@ export function initDollhouseApp(doc = document) {
   }
 
   function updatePlayerUI() {
-    const track = PLAYLIST_TRACKS[playerState.trackIndex] || PLAYLIST_TRACKS[0];
+    const track = playlistTracks[playerState.trackIndex] || playlistTracks[0];
     const view = getPlayerButtonView(playerState);
     const titleEl = byId('np-title');
     const artistEl = byId('np-artist');
@@ -668,7 +787,6 @@ export function initDollhouseApp(doc = document) {
     });
   }
 
-  // Promo Reveal popup
   function revealPromo() {
     const reveal = byId('promo-reveal');
     const okBtn = byId('msg-ok-btn');
@@ -709,40 +827,71 @@ export function initDollhouseApp(doc = document) {
     }
   }
 
-  function handleClubSignup(e) {
+  async function handleClubSignup(e) {
     e.preventDefault();
     const input = byId('club-email');
     const rawEmail = input ? input.value : '';
-    const res = transitionNewsletter(newsletterFsm, { type: 'SUBMIT', email: rawEmail });
-    newsletterFsm = res.state;
+    const subRes = transitionNewsletter(newsletterFsm, { type: 'SUBMIT', email: rawEmail });
+    newsletterFsm = subRes.state;
 
-    if (res.effects.some((ef) => ef.type === 'SUBSCRIBE_EMAIL')) {
+    if (!subRes.effects.some((ef) => ef.type === 'SUBSCRIBE_EMAIL')) {
       updateNewsletterUI();
+      return;
+    }
+
+    updateNewsletterUI();
+    const res = await apiClient.subscribeNewsletter({ email: subRes.state.email });
+    if (res.ok) {
       newsletterFsm = transitionNewsletter(newsletterFsm, { type: 'SUCCESS' }).state;
       showToast('Welcome to the Dollhouse VIP club! 💌');
+    } else {
+      const errMsg = formatApiError(res.error);
+      newsletterFsm = transitionNewsletter(newsletterFsm, { type: 'FAIL', error: errMsg }).state;
+      if (res.status === 429 || res.status >= 500) {
+        showToast(errMsg);
+      }
     }
     updateNewsletterUI();
   }
 
-  // Search handler
-  function handleSearch(e) {
-    e.preventDefault();
+  // Search handler (250ms debounce on input + immediate on submit)
+  async function runSearch(rawValue, { scroll = false, announce = false } = {}) {
     const input = byId('search-input');
-    const raw = input ? input.value : '';
-    const check = sanitizeSearchQuery(raw);
+    const check = sanitizeSearchQuery(rawValue);
     currentSearchQuery = check.value;
     if (input && !check.valid) {
       input.value = check.value;
       showToast(check.error);
     }
-    renderProducts();
-    const target = byId('new-arrivals');
-    if (target && typeof target.scrollIntoView === 'function') {
-      target.scrollIntoView({ behavior: 'smooth' });
+    await refreshProducts();
+    if (scroll) {
+      const target = byId('new-arrivals');
+      if (target && typeof target.scrollIntoView === 'function') {
+        target.scrollIntoView({ behavior: 'smooth' });
+      }
     }
-    if (currentSearchQuery) {
+    if (announce && currentSearchQuery) {
       showToast(`Filtering shop for "${currentSearchQuery}"`);
     }
+  }
+
+  function handleSearchSubmit(e) {
+    e.preventDefault();
+    if (searchDebounceTimer !== null) {
+      clearTimeout(searchDebounceTimer);
+      searchDebounceTimer = null;
+    }
+    const input = byId('search-input');
+    runSearch(input ? input.value : '', { scroll: true, announce: true });
+  }
+
+  function handleSearchInput(e) {
+    const val = e.target.value;
+    if (searchDebounceTimer !== null) clearTimeout(searchDebounceTimer);
+    searchDebounceTimer = setTimeout(() => {
+      searchDebounceTimer = null;
+      runSearch(val, { scroll: false, announce: false });
+    }, 250);
   }
 
   // Wire Event Listeners
@@ -759,7 +908,16 @@ export function initDollhouseApp(doc = document) {
     showToast('Drop ur email in the Join the Club box!');
   });
   on('smiley-btn', 'click', () => showToast('Have a cyber-cute day! ^_^'));
+
+  // BKL-003: Keyboard Enter/Space on #tamagotchi-svg
   on('tamagotchi-svg', 'click', () => showToast('Beep boop! ur cyber pet says hi! ♡'));
+  on('tamagotchi-svg', 'keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      showToast('Beep boop! ur cyber pet says hi! ♡');
+    }
+  });
+
   on('msg-ok-btn', 'click', revealPromo);
   on('taskbar-msg-btn', 'click', revealPromo);
   on('start-msg-btn', 'click', () => {
@@ -767,10 +925,30 @@ export function initDollhouseApp(doc = document) {
     dispatchStartMenu({ type: 'SELECT_ITEM' });
   });
 
-  on('search-form', 'submit', handleSearch);
+  on('search-form', 'submit', handleSearchSubmit);
+  on('search-input', 'input', handleSearchInput);
   on('view-all-btn', 'click', () => {
     showAllProducts = !showAllProducts;
     renderProducts();
+  });
+
+  // BKL-001: Quick Links category filtering via apiClient
+  doc.querySelectorAll('[data-category]').forEach((link) => {
+    link.addEventListener('click', async (e) => {
+      e.preventDefault();
+      activeCategory = link.getAttribute('data-category') || '';
+      currentSearchQuery = '';
+      const input = byId('search-input');
+      if (input) input.value = '';
+      await refreshProducts();
+      const target = byId('new-arrivals');
+      if (target && typeof target.scrollIntoView === 'function') {
+        target.scrollIntoView({ behavior: 'smooth' });
+      }
+      if (activeCategory) {
+        showToast(`Showing ${activeCategory}`);
+      }
+    });
   });
 
   on('club-form', 'submit', handleClubSignup);
@@ -860,7 +1038,7 @@ export function initDollhouseApp(doc = document) {
     });
   });
 
-  // Global keyboard & click-outside handlers
+  // Global keyboard (Escape + BKL-003 Cart Focus Trap) & click-outside handlers
   const handleDocumentClick = (e) => {
     if (startMenuFsm.status === 'open') {
       const menu = byId('start-menu');
@@ -882,6 +1060,26 @@ export function initDollhouseApp(doc = document) {
       } else if (startMenuFsm.status === 'open') {
         dispatchStartMenu({ type: 'ESCAPE' });
       }
+      return;
+    }
+
+    // BKL-003: Focus trap inside open #cart-modal
+    if (e.key === 'Tab' && cartOpen) {
+      const modal = byId('cart-modal');
+      if (!modal) return;
+      const focusable = Array.from(
+        modal.querySelectorAll('button:not([disabled]):not(.hidden), input:not([disabled]):not([readonly]), a[href], [tabindex]:not([tabindex="-1"])')
+      ).filter((node) => node.offsetParent !== null);
+      if (!focusable.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (e.shiftKey && doc.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && doc.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
     }
   };
 
@@ -894,15 +1092,52 @@ export function initDollhouseApp(doc = document) {
     if (clockEl) clockEl.textContent = formatted;
   }, 1000);
 
-  // Initial Paint
-  updateCurrencyUI();
-  updatePlayerUI();
-  updateStartMenuUI();
-  syncWindowsUI();
-  updateNewsletterUI();
-  clock.start();
+  // Bootstrap from apiClient
+  async function bootstrap() {
+    updateCurrencyBanners();
+    updateStartMenuUI();
+    syncWindowsUI();
+    updateNewsletterUI();
+    updateCartUI();
+    updatePlayerUI();
+    clock.start();
 
-  // Teardown for zero timer leaks
+    const [prodRes, cartRes, plRes, msgRes] = await Promise.all([
+      apiClient.getProducts({ currency: currentCurrency }),
+      apiClient.getCart({ currency: currentCurrency }),
+      apiClient.getPlaylist(),
+      apiClient.getLatestMessage(),
+    ]);
+
+    if (prodRes.ok && prodRes.data && Array.isArray(prodRes.data.items)) {
+      catalogItems = prodRes.data.items;
+      renderProducts();
+    }
+    if (cartRes.ok && cartRes.data) {
+      cartSnapshot = cartRes.data;
+      updateCartUI();
+    }
+    if (plRes.ok && plRes.data && Array.isArray(plRes.data.tracks) && plRes.data.tracks.length > 0) {
+      playlistTracks = plRes.data.tracks;
+      playerState = createPlayerState({
+        status: playerState.status,
+        trackIndex: playerState.trackIndex,
+        trackCount: playlistTracks.length,
+        progressPct: playerState.progressPct,
+      });
+      updatePlayerUI();
+    } else if (!plRes.ok) {
+      // T3 §4: Fallback to local tracks silently + non-blocking toast
+      playlistTracks = [...FALLBACK_PLAYLIST];
+      updatePlayerUI();
+      showToast('Using offline playlist backup ♪');
+    }
+    if (!msgRes.ok || msgRes.status === 204 || !msgRes.data) {
+      // T3 §4: Suppress announcement popup on HTTP 204 or failure
+      dispatchWindow({ type: 'CLICK_CLOSE', windowId: 'new-message' });
+    }
+  }
+
   function teardown() {
     clock.stop();
     stopProgress();
@@ -910,13 +1145,18 @@ export function initDollhouseApp(doc = document) {
       clearTimeout(toastTimer);
       toastTimer = null;
     }
+    if (searchDebounceTimer !== null) {
+      clearTimeout(searchDebounceTimer);
+      searchDebounceTimer = null;
+    }
     addBtnTimers.forEach((handle) => clearTimeout(handle));
     addBtnTimers.clear();
     doc.removeEventListener('click', handleDocumentClick);
     doc.removeEventListener('keydown', handleKeyDown);
   }
 
-  return { teardown };
+  const ready = bootstrap();
+  return { teardown, ready, apiClient };
 }
 
 if (typeof window !== 'undefined' && typeof document !== 'undefined') {

@@ -23,6 +23,7 @@ Living orchestrator backlog for transitioning **dollhouse Y2K** from single-file
 | :--- | :--- | :--- | :--- |
 | **Phase 0** | `b012e30` | Local git init on `main`, `.gitignore`, byte-for-byte `index.html` (`7a7387cd1f32cee01bc3374571fd61b15547c210f067585654d0f5479319d14b`), zero-dependency `scripts/serve.mjs`, `vitest@5.1.2`, `jsdom@31.3.0`, `@playwright/test@1.66.1`, baseline PNGs (`1280x720`, `375x812`). | **PASS** — 2/2 Vitest, 2/2 Playwright, 0 console/page errors, `375 === 375`. |
 | **Phase 1** | `0c97433` | Strict Red→Green→Refactor extraction: 6 pure FSM reducers (`T5`), `T4` sanitization & integer-cent currency guard, 12-SKU KES/USD Seed Catalog + `Y2KBABE10` + 8-track playlist, zero-`innerHTML` `src/app.js`, refactored `index.html` with `#currency-toggle`, promo drawer, `#minimized-tray`, ARIA & `prefers-reduced-motion`, fixed 1px mobile overflow on `#tamagotchi-svg`. | **PASS** — 46/46 Vitest (incl. static XSS/sink audit), 9/9 Playwright E2E (`TC-01`–`TC-16`), 0 S1/S2 defects. |
+| **Phase 2** | *(HEAD)* | Decoupled all reads/writes through root `apiClient.js` (`window.DOLLHOUSE_CONFIG`, 12 `T3` endpoints, `{ ok, data, meta }` / `{ ok, error }` envelopes, 8,000ms `AbortController`, fault injection `400`/`401`/`404`/`409`/`429`/`500` + `204` suppression + playlist `5xx` fallback), 250ms debounced search, plus `BKL-001`, `BKL-002`, and `BKL-003`. | **PASS** — 56/56 Vitest (incl. `apiClient.js` security audit), 13/13 Playwright E2E, 0 S1/S2 defects. |
 
 ---
 
@@ -30,9 +31,9 @@ Living orchestrator backlog for transitioning **dollhouse Y2K** from single-file
 
 | ID | Priority | Sev | Role | Target Phase | Item & Acceptance Criteria | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `BKL-001` | `P1` | `S3` | Frontend & FSM | Phase 2 | **Wire Quick Links category navigation** (`clothing`, `accessories`, `beauty`, `sale`, `gift cards`, `best sellers`, `new arrivals`) to filter the catalog via `apiClient.getProducts({ category })` instead of anchor-scrolling only. | Open |
-| `BKL-002` | `P1` | `S3` | Frontend & FSM | Phase 2 | **Currency-aware bottom marquee & cart free-shipping meter**: Make bottom marquee (`FREE GIFTS OVER $75`) react to `KES`/`USD` toggle alongside the top banner (`KSh 2,500` / `$50`), and display a live progress bar inside `shopping_cart.exe` using `selectCartSummary().freeShippingEligible`. | Open |
-| `BKL-003` | `P1` | `S3` | Test & QA / Frontend | Phase 2 | **Keyboard accessibility polish**: Add `Enter`/`Space` key handler on `#tamagotchi-svg` (`role="button" tabindex="0"`) and add a `Tab`/`Shift+Tab` focus trap inside open `#cart-modal`. | Open |
+| `BKL-001` | `P1` | `S3` | Frontend & FSM | Phase 2 | **Wire Quick Links category navigation** (`clothing`, `accessories`, `beauty`, `sale`, `gift cards`, `best sellers`, `new arrivals`) to filter the catalog via `apiClient.getProducts({ category })` instead of anchor-scrolling only. | **Done (Phase 2)** |
+| `BKL-002` | `P1` | `S3` | Frontend & FSM | Phase 2 | **Currency-aware bottom marquee & cart free-shipping meter**: Make bottom marquee (`FREE GIFTS OVER $75`) react to `KES`/`USD` toggle alongside the top banner (`KSh 2,500` / `$50`), and display a live progress bar inside `shopping_cart.exe` using `selectCartSummary().freeShippingEligible`. | **Done (Phase 2)** |
+| `BKL-003` | `P1` | `S3` | Test & QA / Frontend | Phase 2 | **Keyboard accessibility polish**: Add `Enter`/`Space` key handler on `#tamagotchi-svg` (`role="button" tabindex="0"`) and add a `Tab`/`Shift+Tab` focus trap inside open `#cart-modal`. | **Done (Phase 2)** |
 | `BKL-004` | `P2` | `S3` | Frontend & Ops | Phase 2 / 7 | **Replace Tailwind Play CDN** (`cdn.tailwindcss.com`) with a locally compiled CSS bundle to eliminate the production console warning, enable offline rendering, and support strict CSP headers (`09`, `10`). | Open |
 | `BKL-005` | `P2` | `S3` | Frontend & Media | Phase 2 / 4 | **Real asset slots & async audio fallback**: Populate `assets/products/` (WebP/AVIF + `alt_text`), `assets/svg/`, and `assets/audio/01..08` per Doc `11`; verify `playerButtonFSM` `loading` → `AUDIO_ERROR` (`"track unavailable"`) in E2E. | Open |
 | `BKL-006` | `P2` | `S3` | Frontend & Legal | Phase 4 / 7 | **In-app Help & Legal Win98 reader windows**: Wire footer links (`faq`, `shipping`, `returns`, `terms & conditions`, `privacy policy`, `cookie policy`) to modal windows populated from Docs `12` & `13`. | Open |
@@ -42,12 +43,12 @@ Living orchestrator backlog for transitioning **dollhouse Y2K** from single-file
 
 ## 4. Phases 2–7 Execution Roadmap & Epic Backlog
 
-### Phase 2 — API Adapter Decoupling (`apiClient.js`, Spec `T3`)
-- `P2-01` (`P0`, Frontend & FSM): Define `window.DOLLHOUSE_CONFIG = { apiBaseUrl: '/api/v1', useMockApi: true, timeoutMs: 8000 }`.
-- `P2-02` (`P0`, Frontend & FSM): Implement `src/api/apiClient.js` enforcing universal JSON envelopes (`{ ok: true, data, meta }` / `{ ok: false, error: { code, message, details } }`), `credentials: 'include'`, and `AbortController` 8,000ms timeout.
-- `P2-03` (`P0`, Frontend & FSM): Implement mock handlers for all 12 `/api/v1` endpoints (`GET /products`, `GET /products/:id`, `GET /cart`, `POST /cart/items`, `PATCH /cart/items/:id`, `DELETE /cart/items/:id`, `POST /cart/promo`, `DELETE /cart/promo`, `POST /newsletter/subscribe`, `GET /playlist`, `GET /messages/latest`, `POST /checkout/session`) — plus alias support for `/search?q=` and `/promo/validate` documented in `07`.
-- `P2-04` (`P0`, Test & QA): Add unit & E2E fault-injection tests for `400`, `401`, `404`, `409`, `429`, `500`, and timeout abort — verifying graceful Y2K toast/inline errors with **zero cart state loss**.
-- `P2-05` (`P1`, Frontend & FSM): Rewire `src/app.js` exclusively through `apiClient.js` (including 250ms debounced search, `BKL-001`–`BKL-003`).
+### Phase 2 — API Adapter Decoupling (`apiClient.js`, Spec `T3`) — **DONE**
+- `P2-01` (`P0`, Frontend & FSM): **Done** — `window.DOLLHOUSE_CONFIG = { apiBaseUrl: '/api/v1', useMockApi: true, timeoutMs: 8000 }`.
+- `P2-02` (`P0`, Frontend & FSM): **Done** — Root `apiClient.js` enforcing universal `{ ok, data, meta }` / `{ ok, error }` envelopes, `credentials: 'include'`, and `AbortController` 8,000ms timeout.
+- `P2-03` (`P0`, Frontend & FSM): **Done** — Mock handlers for all 12 canonical `T3` `/api/v1` endpoints.
+- `P2-04` (`P0`, Test & QA): **Done** — Unit & E2E fault-injection (`400`/`401`/`404`/`409`/`429`/`500`) + `204` modal suppression + `500` playlist fallback with zero cart loss.
+- `P2-05` (`P1`, Frontend & FSM): **Done** — `src/app.js` rewired exclusively through `apiClient.js` (250ms debounced search + `BKL-001`–`BKL-003`).
 
 ### Phase 3 — Database Provisioning & Core DSA (`03`, `04`, Seed Catalog)
 - `P3-01` (`P0`, Backend & Data): Author 3NF DDL migrations for all 13 tables (`PRODUCT`, `VARIANT`, `CATEGORY`, `PRODUCT_CATEGORY`, `CUSTOMER`, `CUSTOMER_SESSION`, `CART`, `CART_ITEM`, `ORDER`, `ORDER_ITEM`, `PROMO_CODE`, `PROMO_REDEMPTION`, `PLAYLIST_TRACK`) with integer-cent columns.
