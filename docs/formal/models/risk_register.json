@@ -1,0 +1,162 @@
+[
+  {
+    "id": "RSK-01",
+    "category": "Frontend / Revenue",
+    "name": "Missing Frontend Auth & Payment Checkout Modal UI",
+    "probability": 0.90,
+    "impact": 5.0,
+    "weight": 2.0,
+    "affected_ucs": ["UC-05", "UC-06", "UC-08"],
+    "mitigation": "Build Win98 Sign-In/Register modal and multi-step Checkout modal (shipping zone, M-PESA phone input, Stripe redirect) wired to existing /api/v1 routes."
+  },
+  {
+    "id": "RSK-02",
+    "category": "Architecture / Scale",
+    "name": "Single-Writer SQLite & In-Memory Rate Limiter / Comms Queue",
+    "probability": 0.70,
+    "impact": 4.5,
+    "weight": 1.8,
+    "affected_ucs": ["UC-05", "UC-11", "UC-12"],
+    "mitigation": "Migrate DB to Managed Postgres and back rate limiter + comms priority queue/circuit breaker with Redis or durable worker table before horizontal scaling."
+  },
+  {
+    "id": "RSK-03",
+    "category": "Financial / Payment",
+    "name": "M-PESA Daraja API Downtime or Callback Delay",
+    "probability": 0.45,
+    "impact": 5.0,
+    "weight": 2.0,
+    "affected_ucs": ["UC-06", "UC-07"],
+    "mitigation": "Idempotent payment_events dedup, failed-callback stock restock, P0 admin alerts, and reconciliation polling job."
+  },
+  {
+    "id": "RSK-04",
+    "category": "Security / Compliance",
+    "name": "Missing Explicit CSRF Token Enforcement on Mutating Routes",
+    "probability": 0.35,
+    "impact": 4.5,
+    "weight": 1.8,
+    "affected_ucs": ["UC-03", "UC-05", "UC-08"],
+    "mitigation": "Enforce Origin/Referer check plus double-submit X-CSRF-Token cookie/header alongside SameSite=Lax."
+  },
+  {
+    "id": "RSK-05",
+    "category": "Security / Legal",
+    "name": "Missing Self-Serve Kenya DPA / GDPR Export & Delete APIs",
+    "probability": 0.50,
+    "impact": 3.5,
+    "weight": 1.5,
+    "affected_ucs": ["UC-15"],
+    "mitigation": "Implement GET /api/v1/me/export (JSON/CSV) and DELETE /api/v1/me (account anonymization retaining statutory order records)."
+  },
+  {
+    "id": "RSK-06",
+    "category": "Financial / Payment",
+    "name": "Live External Payment & Messaging Adapters Not Yet Connected",
+    "probability": 0.80,
+    "impact": 4.0,
+    "weight": 1.7,
+    "affected_ucs": ["UC-06", "UC-07", "UC-11"],
+    "mitigation": "Swap stub adapters for live Daraja OAuth/STK, Stripe Checkout API, Resend/SES, and WhatsApp Cloud API behind env-gated credentials + sandbox E2E."
+  },
+  {
+    "id": "RSK-07",
+    "category": "Analytics / Growth",
+    "name": "Unwired Consent-Gated Frontend Analytics Telemetry",
+    "probability": 0.65,
+    "impact": 2.5,
+    "weight": 1.2,
+    "affected_ucs": ["UC-13", "UC-14"],
+    "mitigation": "Wire src/app.js to emit funnel events to POST /api/v1/analytics/events only when dh_cookie_consent.analytics === true."
+  },
+  {
+    "id": "RSK-08",
+    "category": "Security / CSP",
+    "name": "Inline style Attributes & External Google Fonts CDN",
+    "probability": 0.40,
+    "impact": 3.0,
+    "weight": 1.2,
+    "affected_ucs": ["UC-01", "UC-02"],
+    "mitigation": "Replace inline style attributes with CSS classes/custom properties and self-host Fredoka/Space Grotesk/VT323 WOFF2 fonts for strict style-src 'self'."
+  },
+  {
+    "id": "RSK-09",
+    "category": "Accessibility / UX",
+    "name": "Unverified Color Contrast on Bubblegum Pink Text Accents",
+    "probability": 0.55,
+    "impact": 3.0,
+    "weight": 1.3,
+    "affected_ucs": ["UC-01", "UC-02", "UC-03"],
+    "mitigation": "Add @axe-core/playwright contrast audit in CI and darken pink text shades where ratio < 4.5:1."
+  },
+  {
+    "id": "RSK-10",
+    "category": "Quality / Testing",
+    "name": "No Automated Code Coverage Gate Enforcing >= 85%",
+    "probability": 0.60,
+    "impact": 2.5,
+    "weight": 1.2,
+    "affected_ucs": ["UC-01", "UC-05", "UC-12"],
+    "mitigation": "Add @vitest/coverage-v8 with lines/functions/branches thresholds in vitest.config.js and CI."
+  },
+  {
+    "id": "RSK-11",
+    "category": "Media / Brand",
+    "name": "Placeholder Generated Product/OG/MP3 Assets",
+    "probability": 0.85,
+    "impact": 2.5,
+    "weight": 1.1,
+    "affected_ucs": ["UC-01", "UC-10"],
+    "mitigation": "Replace generated WebP/PNG/MP3 files with studio photography and licensed tracks hosted on R2/S3 CDN with immutable Cache-Control."
+  },
+  {
+    "id": "RSK-12",
+    "category": "Financial / Security",
+    "name": "Floating-Point Rounding Drift in Price/Tax/Discount Math",
+    "probability": 0.10,
+    "impact": 5.0,
+    "weight": 2.0,
+    "affected_ucs": ["UC-03", "UC-04", "UC-05"],
+    "mitigation": "Strictly enforced integer-cent currency invariant + Ring 3 exhaustive sweep in regression-guard.test.js."
+  },
+  {
+    "id": "RSK-13",
+    "category": "Security / Injection",
+    "name": "DOM-Based XSS via Search, Promo, or Newsletter Input",
+    "probability": 0.10,
+    "impact": 5.0,
+    "weight": 2.0,
+    "affected_ucs": ["UC-02", "UC-04", "UC-09"],
+    "mitigation": "Zero-innerHTML static audit across all runtime JS/HTML + T4 sanitization + strict script-src 'self' CSP."
+  },
+  {
+    "id": "RSK-14",
+    "category": "Ops / Cross-Browser",
+    "name": "Local Windows Firefox Binary Missing OS Runtime (mozglue.dll)",
+    "probability": 0.30,
+    "impact": 2.0,
+    "weight": 1.0,
+    "affected_ucs": ["UC-01", "UC-15"],
+    "mitigation": "Automated Firefox 162 VVT gate enabled on ubuntu-latest GitHub Actions CI; optional VC++ redistributable fix for local Windows."
+  },
+  {
+    "id": "RSK-15",
+    "category": "Ops / Reliability",
+    "name": "Comms Webhook Delivery Failure & Silent Alert Drop",
+    "probability": 0.25,
+    "impact": 4.0,
+    "weight": 1.5,
+    "affected_ucs": ["UC-11", "UC-12"],
+    "mitigation": "Exponential backoff with full jitter, circuit breaker (5 fails/30s) with WHATSAPP->EMAIL fallback, DLQ + P0 ADMIN_ALERT escalation."
+  },
+  {
+    "id": "RSK-16",
+    "category": "Ops / Security",
+    "name": "Static Dev Server (scripts/serve.mjs) Lacks Production Security Headers",
+    "probability": 0.35,
+    "impact": 2.5,
+    "weight": 1.1,
+    "affected_ucs": ["UC-01"],
+    "mitigation": "Share SECURITY_HEADERS module between scripts/serve.mjs and server/app.js or target E2E directly at server/app.js."
+  }
+]

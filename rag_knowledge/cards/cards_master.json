@@ -103,7 +103,7 @@
   {
     "card_id": "RAG-DOC-0006",
     "category": "docs",
-    "topic": "3B. Phase 0\u20131 QA Observations & Tech-Debt Backlog",
+    "topic": "3B. Phase 0\u20131 QA Observations & Tech-Debt Backlog (Part 1)",
     "source_file": "docs/backlog.md",
     "page_number": 6,
     "summary": "## 3B. Phase 0\u20131 QA Observations & Tech-Debt Backlog | ID | Priority | Sev | Role | Target Phase | Item & Acceptance Criteria | Status | | :--- | :--- | :--- | :--- | :--- | :--- | :--- | | `BKL-001` | `P1` | `S3` | Fron",
@@ -116,10 +116,11 @@
       "BKL-006",
       "BKL-007",
       "CSP",
+      "JSON-LD",
       "KES",
       "USD"
     ],
-    "content": "## 3B. Phase 0\u20131 QA Observations & Tech-Debt Backlog\n\n| ID | Priority | Sev | Role | Target Phase | Item & Acceptance Criteria | Status |\n| :--- | :--- | :--- | :--- | :--- | :--- | :--- |\n| `BKL-001` | `P1` | `S3` | Frontend & FSM | Phase 2 | **Wire Quick Links category navigation** (`clothing`, `accessories`, `beauty`, `sale`, `gift cards`, `best sellers`, `new arrivals`) to filter the catalog via `apiClient.getProducts({ category })` instead of anchor-scrolling only. | **Done (Phase 2)** |\n| `BKL-002` | `P1` | `S3` | Frontend & FSM | Phase 2 | **Currency-aware bottom marquee & cart free-shipping meter**: Make bottom marquee (`FREE GIFTS OVER $75`) react to `KES`/`USD` toggle alongside the top banner (`KSh 2,500` / `$50`), and display a live progress bar inside `shopping_cart.exe` using `selectCartSummary().freeShippingEligible`. | **Done (Phase 2)** |\n| `BKL-003` | `P1` | `S3` | Test & QA / Frontend | Phase 2 | **Keyboard accessibility polish**: Add `Enter`/`Space` key handler on `#tamagotchi-svg` (`role=\"button\" tabindex=\"0\"`) and add a `Tab`/`Shift+Tab` focus trap inside open `#cart-modal`. | **Done (Phase 2)** |\n| `BKL-004` | `P2` | `S3` | Frontend & Ops | Phase 2 / 7 | **Replace Tailwind Play CDN** (`cdn.tailwindcss.com`) with a locally compiled CSS bundle to eliminate the production console warning, enable offline rendering, and support strict CSP headers (`09`, `10`). | Open |\n| `BKL-005` | `P2` | `S3` | Frontend & Media | Phase 2 / 4 | **Real asset slots & async audio fallback**: Populate `assets/products/` (WebP/AVIF + `alt_text`), `assets/svg/`, and `assets/audio/01..08` per Doc `11`; verify `playerButtonFSM` `loading` \u2192 `AUDIO_ERROR` (`\"track unavailable\"`) in E2E. | Open |\n| `BKL-006` | `P2` | `S3` | Frontend & Legal | Phase 7 | **In-app Help & Legal Win98 reader windows**: Wired footer links (`faq`, `shipping`, `returns`, `terms & conditions`, `privacy policy`, `cookie policy`, `cookie preferences`) to `#info-modal` populated from `src/data/legalCopy.js` (Docs `12` & `13`) with safe DOM creation, Focus Trap, `Escape` dismissal, and `localStorage` Cookie Preferences persistence. | **Done (Phase 7)** |\n| `BKL-007` | `P3` | `S4` | Orchestrator | Phase 2 | **Spec prefetch & local RAG index**: Export remaining Drive docs (`01`\u2013`06`, `08`\u2013`10`, `12`\u2013`13`) into scratch and run the `ragerizing` skill to index them locally, avoiding Drive API rate limits and lowering context overhead during Phases 3\u20137. | Open |\n\n---",
+    "content": "## 3B. Phase 0\u20131 QA Observations & Tech-Debt Backlog\n\n| ID | Priority | Sev | Role | Target Phase | Item & Acceptance Criteria | Status |\n| :--- | :--- | :--- | :--- | :--- | :--- | :--- |\n| `BKL-001` | `P1` | `S3` | Frontend & FSM | Phase 2 | **Wire Quick Links category navigation** (`clothing`, `accessories`, `beauty`, `sale`, `gift cards`, `best sellers`, `new arrivals`) to filter the catalog via `apiClient.getProducts({ category })` instead of anchor-scrolling only. | **Done (Phase 2)** |\n| `BKL-002` | `P1` | `S3` | Frontend & FSM | Phase 2 | **Currency-aware bottom marquee & cart free-shipping meter**: Make bottom marquee (`FREE GIFTS OVER $75`) react to `KES`/`USD` toggle alongside the top banner (`KSh 2,500` / `$50`), and display a live progress bar inside `shopping_cart.exe` using `selectCartSummary().freeShippingEligible`. | **Done (Phase 2)** |\n| `BKL-003` | `P1` | `S3` | Test & QA / Frontend | Phase 2 | **Keyboard accessibility polish**: Add `Enter`/`Space` key handler on `#tamagotchi-svg` (`role=\"button\" tabindex=\"0\"`) and add a `Tab`/`Shift+Tab` focus trap inside open `#cart-modal`. | **Done (Phase 2)** |\n| `BKL-004` | `P2` | `S3` | Frontend & Ops | Post-Phase 7 | **Replace Tailwind Play CDN** (`cdn.tailwindcss.com`) with locally compiled CSS (`assets/styles.css`, 31 KB via `npm run build:css`), remove inline config/style from `index.html`, and tighten CSP to `script-src 'self'` (commit `cdf7f16`). | **Done (`cdf7f16`)** |\n| `BKL-005` | `P2` | `S3` | Frontend & Media | Post-Phase 7 | **Real asset slots & async audio fallback**: Generated 12 product WebPs, `assets/og-y2k-card.png`, 4 `assets/svg/*.svg`, and 8 MP3 clips (`scripts/generate-assets.py`), unified JSON-LD image URLs, added `.avif` MIME type, wired `<img loading=\"lazy\">` with emoji fallback and `HTMLAudioElement` `AUDIO_READY`/`AUDIO_ERROR` recovery (commit `c2f9b4d`). | **Done (`c2f9b4d`)** |\n| `BKL-006` | `P2` | `S3` | Frontend & Legal | Phase 7 | **In-app Help & Legal Win98 reader windows**: Wired footer links (`faq`, `shipping`, `returns`, `terms & conditions`, `privacy policy`, `cookie policy`, `cookie preferences`) to `#info-modal` populated from `src/data/legalCopy.js` (Docs `12` & `13`) with safe DOM creation, Focus Trap, `Escape` dismissal, and `localStorage` Cookie Preferences persistence. | **Done (Phase 7)** |\n| `BKL-007` | `P3` | `S4` | Orchestrator | Post-Phase 7 | **Spec prefetch & local RAG index**: Indexed `docs/*.md` + cached Drive specs via `scripts/build-rag.py` (`ragerizing` skill) into `rag_knowledge/` (`cards_master.json`, `cards_summary.md`, `vector_index.json`, `rag_retriever.py`). | **Done (Post-Phase 7)** |\n| `QA-FFX` | `P2` | `S3` | Test & QA | Post-Phase 7 | **Firefox Gecko cross-browser parity**: Downloaded `firefox-1589` (`162.0.1`) and enabled automatic `ubuntu-latest` CI gate (`--with-deps chromium firefox`, `PW_ENABLE_FIREFOX=1`); local Windows host hit `mozglue.dll` / `spawn UNKNOWN` OS error (documented in `docs/qa-signoff-manifest.md`, co",
     "grounded_rules": [],
     "tags": [
       "#docs",
@@ -129,9 +130,24 @@
   {
     "card_id": "RAG-DOC-0007",
     "category": "docs",
-    "topic": "Phase 2 \u2014 API Adapter Decoupling (`apiClient.js`, Spec `T3`) \u2014 **DONE",
+    "topic": "3B. Phase 0\u20131 QA Observations & Tech-Debt Backlog (Part 2)",
     "source_file": "docs/backlog.md",
     "page_number": 7,
+    "summary": "aster.json`, `cards_summary.md`, `vector_index.json`, `rag_retriever.py`). | **Done (Post-Phase 7)** | | `QA-FFX` | `P2` | `S3` | Test & QA | Post-Phase 7 | **Firefox Gecko cross-browser parity**: Downloaded `firefox-158",
+    "key_entities": [],
+    "content": "aster.json`, `cards_summary.md`, `vector_index.json`, `rag_retriever.py`). | **Done (Post-Phase 7)** |\n| `QA-FFX` | `P2` | `S3` | Test & QA | Post-Phase 7 | **Firefox Gecko cross-browser parity**: Downloaded `firefox-1589` (`162.0.1`) and enabled automatic `ubuntu-latest` CI gate (`--with-deps chromium firefox`, `PW_ENABLE_FIREFOX=1`); local Windows host hit `mozglue.dll` / `spawn UNKNOWN` OS error (documented in `docs/qa-signoff-manifest.md`, commit `bb4df97`). | **Done \u2014 CI Gate Active (`bb4df97`)** |\n\n---",
+    "grounded_rules": [],
+    "tags": [
+      "#docs",
+      "#backlog"
+    ]
+  },
+  {
+    "card_id": "RAG-DOC-0008",
+    "category": "docs",
+    "topic": "Phase 2 \u2014 API Adapter Decoupling (`apiClient.js`, Spec `T3`) \u2014 **DONE",
+    "source_file": "docs/backlog.md",
+    "page_number": 8,
     "summary": "### Phase 2 \u2014 API Adapter Decoupling (`apiClient.js`, Spec `T3`) \u2014 **DONE** - `P2-01` (`P0`, Frontend & FSM): **Done** \u2014 `window.DOLLHOUSE_CONFIG = { apiBaseUrl: '/api/v1', useMockApi: true, timeoutMs: 8000 }`. - `P2-02`",
     "key_entities": [
       "BKL-001",
@@ -150,11 +166,11 @@
     ]
   },
   {
-    "card_id": "RAG-DOC-0008",
+    "card_id": "RAG-DOC-0009",
     "category": "docs",
     "topic": "Phase 3 \u2014 Database Provisioning & Core DSA (`03`, `04`, Seed Catalog) \u2014 **DONE",
     "source_file": "docs/backlog.md",
-    "page_number": 8,
+    "page_number": 9,
     "summary": "### Phase 3 \u2014 Database Provisioning & Core DSA (`03`, `04`, Seed Catalog) \u2014 **DONE** - `P3-01` (`P0`, Backend & Data): **Done** \u2014 3NF DDL migration `db/migrations/001_initial_schema.sql` for all 13 tables (`users`, `cate",
     "key_entities": [
       "KES",
@@ -175,11 +191,11 @@
     ]
   },
   {
-    "card_id": "RAG-DOC-0009",
+    "card_id": "RAG-DOC-0010",
     "category": "docs",
     "topic": "Phase 4 \u2014 Backend REST API, Payments & Auth (`T3`, `08`, `09`) \u2014 **DONE",
     "source_file": "docs/backlog.md",
-    "page_number": 9,
+    "page_number": 10,
     "summary": "### Phase 4 \u2014 Backend REST API, Payments & Auth (`T3`, `08`, `09`) \u2014 **DONE** - `P4-01` (`P0`, Backend & Data): **Done** \u2014 Live `/api/v1` REST endpoints in `server/app.js` conforming strictly to `T3` JSON envelopes and `",
     "key_entities": [
       "BKL-006",
@@ -204,11 +220,11 @@
     ]
   },
   {
-    "card_id": "RAG-DOC-0010",
+    "card_id": "RAG-DOC-0011",
     "category": "docs",
     "topic": "Phase 5 \u2014 Networking & Communication Engine (`02`) \u2014 **DONE",
     "source_file": "docs/backlog.md",
-    "page_number": 10,
+    "page_number": 11,
     "summary": "### Phase 5 \u2014 Networking & Communication Engine (`02`) \u2014 **DONE** - `P5-01` (`P0`, Comms & Reliability): **Done** \u2014 Unified message envelope (`eventId`, `messageId`, `correlationId`, `eventType`, `priority`, `channel`, `",
     "key_entities": [
       "DLQ",
@@ -228,11 +244,11 @@
     ]
   },
   {
-    "card_id": "RAG-DOC-0011",
+    "card_id": "RAG-DOC-0012",
     "category": "docs",
     "topic": "Phase 6 \u2014 Mathematical, Analytical & MIS Layer (`01`, `05`) \u2014 **DONE",
     "source_file": "docs/backlog.md",
-    "page_number": 11,
+    "page_number": 12,
     "summary": "### Phase 6 \u2014 Mathematical, Analytical & MIS Layer (`01`, `05`) \u2014 **DONE** - `P6-01` (`P0`, Engines & DSA): **Done** \u2014 `src/engines/math/` (`statistics.js`, `discrete.js`, `calculus.js`) implementing reorder point, 2-pro",
     "key_entities": [
       "RBAC"
@@ -249,11 +265,11 @@
     ]
   },
   {
-    "card_id": "RAG-DOC-0012",
+    "card_id": "RAG-DOC-0013",
     "category": "docs",
     "topic": "Phase 7 \u2014 VVT, Security Audit, SEO, DevOps & Cutover (`06`, `10`, `12`, `13`, `T2`) \u2014 **DONE",
     "source_file": "docs/backlog.md",
-    "page_number": 12,
+    "page_number": 13,
     "summary": "### Phase 7 \u2014 VVT, Security Audit, SEO, DevOps & Cutover (`06`, `10`, `12`, `13`, `T2`) \u2014 **DONE** - `P7-01` (`P0`, Test & QA): **Done** \u2014 Chromium (`18/18` E2E across `360\u00d7800`\u2013`1440\u00d7900`) & WebKit `27.2` smoke PASS; lo",
     "key_entities": [
       "BKL-004",
@@ -275,11 +291,11 @@
     ]
   },
   {
-    "card_id": "RAG-DOC-0013",
+    "card_id": "RAG-DOC-0014",
     "category": "docs",
     "topic": "5. Risk & Dependency Register",
     "source_file": "docs/backlog.md",
-    "page_number": 13,
+    "page_number": 14,
     "summary": "## 5. Risk & Dependency Register | Risk | Impact | Mitigation | | :--- | :--- | :--- | | **Drive API shared-project rate limit (1/min)** | Slow spec exports | Prefer `gdocs` CLI for Docs reads, space `gdrive` exports, an",
     "key_entities": [
       "BKL-007",
@@ -294,7 +310,7 @@
     ]
   },
   {
-    "card_id": "RAG-DOC-0014",
+    "card_id": "RAG-DOC-0015",
     "category": "docs",
     "topic": "dollhouse Y2K \u2014 Backlog Change Impact Analysis (CIA) & 5-Ring Blast Radius",
     "source_file": "docs/blast-radius-backlog-cia.md",
@@ -311,7 +327,7 @@
     ]
   },
   {
-    "card_id": "RAG-DOC-0015",
+    "card_id": "RAG-DOC-0016",
     "category": "docs",
     "topic": "1. Open Backlog Inventory",
     "source_file": "docs/blast-radius-backlog-cia.md",
@@ -333,7 +349,7 @@
     ]
   },
   {
-    "card_id": "RAG-DOC-0016",
+    "card_id": "RAG-DOC-0017",
     "category": "docs",
     "topic": "2. Pre-Existing Path Drift Surfaced During Discovery",
     "source_file": "docs/blast-radius-backlog-cia.md",
@@ -351,7 +367,7 @@
     ]
   },
   {
-    "card_id": "RAG-DOC-0017",
+    "card_id": "RAG-DOC-0018",
     "category": "docs",
     "topic": "3. 5-Ring Blast Radius Mapping & Cascading Update Ledgers",
     "source_file": "docs/blast-radius-backlog-cia.md",
@@ -366,7 +382,7 @@
     ]
   },
   {
-    "card_id": "RAG-DOC-0018",
+    "card_id": "RAG-DOC-0019",
     "category": "docs",
     "topic": "3.1 `BKL-004` \u2014 Local Compiled Tailwind CSS Bundle & Strict CSP",
     "source_file": "docs/blast-radius-backlog-cia.md",
@@ -386,7 +402,7 @@
     ]
   },
   {
-    "card_id": "RAG-DOC-0019",
+    "card_id": "RAG-DOC-0020",
     "category": "docs",
     "topic": "3.2 `BKL-005` \u2014 Real Media Asset Slots & Async `HTMLAudioElement` Fallback",
     "source_file": "docs/blast-radius-backlog-cia.md",
@@ -404,7 +420,7 @@
     ]
   },
   {
-    "card_id": "RAG-DOC-0020",
+    "card_id": "RAG-DOC-0021",
     "category": "docs",
     "topic": "3.3 `QA-FFX` \u2014 Firefox Binary Sync (`firefox-1589`)",
     "source_file": "docs/blast-radius-backlog-cia.md",
@@ -421,7 +437,7 @@
     ]
   },
   {
-    "card_id": "RAG-DOC-0021",
+    "card_id": "RAG-DOC-0022",
     "category": "docs",
     "topic": "4. Automated Regression Guard Coverage (`tests/unit/regression-guard.test.js`)",
     "source_file": "docs/blast-radius-backlog-cia.md",
@@ -436,7 +452,7 @@
     ]
   },
   {
-    "card_id": "RAG-DOC-0022",
+    "card_id": "RAG-DOC-0023",
     "category": "docs",
     "topic": "or full combined gate:",
     "source_file": "docs/blast-radius-backlog-cia.md",
@@ -459,7 +475,7 @@
     ]
   },
   {
-    "card_id": "RAG-DOC-0023",
+    "card_id": "RAG-DOC-0024",
     "category": "docs",
     "topic": "1. Source of Truth & Prototype Integrity",
     "source_file": "docs/phase0-baseline.md",
@@ -476,7 +492,7 @@
     ]
   },
   {
-    "card_id": "RAG-DOC-0024",
+    "card_id": "RAG-DOC-0025",
     "category": "docs",
     "topic": "2. Toolchain Versions",
     "source_file": "docs/phase0-baseline.md",
@@ -491,7 +507,7 @@
     ]
   },
   {
-    "card_id": "RAG-DOC-0025",
+    "card_id": "RAG-DOC-0026",
     "category": "docs",
     "topic": "3. Verification Results",
     "source_file": "docs/phase0-baseline.md",
@@ -509,7 +525,7 @@
     ]
   },
   {
-    "card_id": "RAG-DOC-0026",
+    "card_id": "RAG-DOC-0027",
     "category": "docs",
     "topic": "4. Visual Baseline Snapshots",
     "source_file": "docs/phase0-baseline.md",
@@ -524,7 +540,7 @@
     ]
   },
   {
-    "card_id": "RAG-DOC-0027",
+    "card_id": "RAG-DOC-0028",
     "category": "docs",
     "topic": "5. Phase 0 Exit-Gate Status",
     "source_file": "docs/phase0-baseline.md",
@@ -539,7 +555,7 @@
     ]
   },
   {
-    "card_id": "RAG-DOC-0028",
+    "card_id": "RAG-DOC-0029",
     "category": "docs",
     "topic": "dollhouse Y2K \u2014 Phase 7 QA Sign-Off Manifest & Operations Runbook",
     "source_file": "docs/qa-signoff-manifest.md",
@@ -557,7 +573,7 @@
     ]
   },
   {
-    "card_id": "RAG-DOC-0029",
+    "card_id": "RAG-DOC-0030",
     "category": "docs",
     "topic": "1. QA Sign-Off Table (`T2` \u00a76)",
     "source_file": "docs/qa-signoff-manifest.md",
@@ -582,7 +598,7 @@
     ]
   },
   {
-    "card_id": "RAG-DOC-0030",
+    "card_id": "RAG-DOC-0031",
     "category": "docs",
     "topic": "2. Cross-Browser & Viewport Matrix (`T2` \u00a72)",
     "source_file": "docs/qa-signoff-manifest.md",
@@ -602,7 +618,7 @@
     ]
   },
   {
-    "card_id": "RAG-DOC-0031",
+    "card_id": "RAG-DOC-0032",
     "category": "docs",
     "topic": "3. SEO, Social & Crawl Verification (`Doc 12` \u00a71)",
     "source_file": "docs/qa-signoff-manifest.md",
@@ -620,7 +636,7 @@
     ]
   },
   {
-    "card_id": "RAG-DOC-0032",
+    "card_id": "RAG-DOC-0033",
     "category": "docs",
     "topic": "4. Observability, Alerts, Backups & Rollback Runbook (`Doc 10` \u00a7\u00a74\u20135)",
     "source_file": "docs/qa-signoff-manifest.md",
@@ -635,7 +651,7 @@
     ]
   },
   {
-    "card_id": "RAG-DOC-0033",
+    "card_id": "RAG-DOC-0034",
     "category": "docs",
     "topic": "4.1 Probes & Structured Logging",
     "source_file": "docs/qa-signoff-manifest.md",
@@ -656,7 +672,7 @@
     ]
   },
   {
-    "card_id": "RAG-DOC-0034",
+    "card_id": "RAG-DOC-0035",
     "category": "docs",
     "topic": "4.2 Alert Thresholds",
     "source_file": "docs/qa-signoff-manifest.md",
@@ -673,7 +689,7 @@
     ]
   },
   {
-    "card_id": "RAG-DOC-0035",
+    "card_id": "RAG-DOC-0036",
     "category": "docs",
     "topic": "4.3 Backups, Disaster Recovery & Instant Rollback",
     "source_file": "docs/qa-signoff-manifest.md",
@@ -690,7 +706,7 @@
     ]
   },
   {
-    "card_id": "RAG-DOC-0036",
+    "card_id": "RAG-DOC-0037",
     "category": "docs",
     "topic": "5. Customer Support SLA Matrix (`Doc 12` \u00a73.2)",
     "source_file": "docs/qa-signoff-manifest.md",
@@ -705,7 +721,749 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0037",
+    "card_id": "RAG-DOC-0038",
+    "category": "docs",
+    "topic": "dollhouse Y2K (`DHY2K`) \u2014 Codebase-Grounded Gap Analysis & Improvement Register",
+    "source_file": "docs/formal/GAP_ANALYSIS_AND_IMPROVEMENTS.md",
+    "page_number": 1,
+    "summary": "# dollhouse Y2K (`DHY2K`) \u2014 Codebase-Grounded Gap Analysis & Improvement Register An honest engineering audit produced from the formal SAD (Dennis, Wixom & Roth) and ISO/IEC/IEEE 29148 SRE review of `DHY2K` (`main` @ `03",
+    "key_entities": [],
+    "content": "# dollhouse Y2K (`DHY2K`) \u2014 Codebase-Grounded Gap Analysis & Improvement Register\n\nAn honest engineering audit produced from the formal SAD (Dennis, Wixom & Roth) and ISO/IEC/IEEE 29148 SRE review of `DHY2K` (`main` @ `0302d97`). Every item cites real code locations, quantified Risk Criticality ($RC = P \\times I$), and concrete remediation steps.\n\n---",
+    "grounded_rules": [],
+    "tags": [
+      "#docs",
+      "#GAP_ANALYSIS_AND_IMPROVEMENTS"
+    ]
+  },
+  {
+    "card_id": "RAG-DOC-0039",
+    "category": "docs",
+    "topic": "Executive Priority Summary",
+    "source_file": "docs/formal/GAP_ANALYSIS_AND_IMPROVEMENTS.md",
+    "page_number": 2,
+    "summary": "## Executive Priority Summary | Priority | Count | Meaning | | :--- | :---: | :--- | | **`P0` (Launch Blockers for Real Money)** | **4** | Must resolve before opening storefront to paying customers. | | **`P1` (Security,",
+    "key_entities": [],
+    "content": "## Executive Priority Summary\n\n| Priority | Count | Meaning |\n| :--- | :---: | :--- |\n| **`P0` (Launch Blockers for Real Money)** | **4** | Must resolve before opening storefront to paying customers. |\n| **`P1` (Security, Legal & Quality Hardening)** | **4** | Complete before scaling traffic or running paid campaigns. |\n| **`P2` (Polish, Brand & DX)** | **2** | High-value polish post-soft-launch. |\n\n---",
+    "grounded_rules": [],
+    "tags": [
+      "#docs",
+      "#GAP_ANALYSIS_AND_IMPROVEMENTS"
+    ]
+  },
+  {
+    "card_id": "RAG-DOC-0040",
+    "category": "docs",
+    "topic": "IMP-01` (`P0`, `RSK-01`, $RC = 4.50$) \u2014 Missing Frontend Auth & Checkout Payment UI",
+    "source_file": "docs/formal/GAP_ANALYSIS_AND_IMPROVEMENTS.md",
+    "page_number": 3,
+    "summary": "### `IMP-01` (`P0`, `RSK-01`, $RC = 4.50$) \u2014 Missing Frontend Auth & Checkout Payment UI - **Where:** `src/app.js` (`#sign-in-btn` displays toast `\"Sign in modal coming soon \u2661\"`; `handleCheckout` calls `POST /api/v1/chec",
+    "key_entities": [
+      "Argon2id",
+      "M-PESA",
+      "Stripe",
+      "USD"
+    ],
+    "content": "### `IMP-01` (`P0`, `RSK-01`, $RC = 4.50$) \u2014 Missing Frontend Auth & Checkout Payment UI\n- **Where:** `src/app.js` (`#sign-in-btn` displays toast `\"Sign in modal coming soon \u2661\"`; `handleCheckout` calls `POST /api/v1/checkout/session` directly with no shipping zone, M-PESA phone input, or Stripe redirect modal).\n- **Gap:** The backend (`server/app.js`) already implements Argon2id registration/login, guest cart merge, shipping zones, M-PESA STK Push, and Stripe sessions, but shoppers cannot reach those flows from the Win98 UI.\n- **Remediation:** Add two zero-`innerHTML` Win98 modals (`#auth-modal` and `#checkout-modal`) reusing the focus-trap/Escape pattern from `#info-modal`: shipping zone selector, normalized Kenya phone (`+2547...`) for M-PESA STK polling, and Stripe redirect button for `USD`.",
+    "grounded_rules": [],
+    "tags": [
+      "#docs",
+      "#GAP_ANALYSIS_AND_IMPROVEMENTS"
+    ]
+  },
+  {
+    "card_id": "RAG-DOC-0041",
+    "category": "docs",
+    "topic": "IMP-02` (`P0`, `RSK-06`, $RC = 3.20$) \u2014 Live External Payment & Messaging Adapters",
+    "source_file": "docs/formal/GAP_ANALYSIS_AND_IMPROVEMENTS.md",
+    "page_number": 4,
+    "summary": "### `IMP-02` (`P0`, `RSK-06`, $RC = 3.20$) \u2014 Live External Payment & Messaging Adapters - **Where:** `server/app.js` (`/payments/mpesa/stk-push`, `/payments/stripe/session`) & `src/engines/comms/adapters.js`. - **Gap:** ",
+    "key_entities": [],
+    "content": "### `IMP-02` (`P0`, `RSK-06`, $RC = 3.20$) \u2014 Live External Payment & Messaging Adapters\n- **Where:** `server/app.js` (`/payments/mpesa/stk-push`, `/payments/stripe/session`) & `src/engines/comms/adapters.js`.\n- **Gap:** Provider calls are deterministic local stubs (`https://checkout.stripe.test/pay/...`, mock `ws_CO_*` IDs, local in-memory channel delivery logs).\n- **Remediation:** Implement real HTTP adapter modules behind environment flags (`MPESA_MODE=sandbox|live`, `STRIPE_SECRET_KEY`, `RESEND_API_KEY`, `WHATSAPP_TOKEN`, `AFRICASTALKING_API_KEY`) with strict timeouts, retry-safe idempotency keys, and sandbox integration tests.",
+    "grounded_rules": [],
+    "tags": [
+      "#docs",
+      "#GAP_ANALYSIS_AND_IMPROVEMENTS"
+    ]
+  },
+  {
+    "card_id": "RAG-DOC-0042",
+    "category": "docs",
+    "topic": "IMP-03` (`P0`, `RSK-02`, $RC = 3.15$) \u2014 Multi-Instance State Durability (SQLite, Rate Limiter, Comms",
+    "source_file": "docs/formal/GAP_ANALYSIS_AND_IMPROVEMENTS.md",
+    "page_number": 5,
+    "summary": "### `IMP-03` (`P0`, `RSK-02`, $RC = 3.15$) \u2014 Multi-Instance State Durability (SQLite, Rate Limiter, Comms Queue) - **Where:** `db/index.js` (`node:sqlite` single-file DB), `server/auth/security.js` (`createRateLimiter` i",
+    "key_entities": [
+      "DLQ",
+      "SQLite"
+    ],
+    "content": "### `IMP-03` (`P0`, `RSK-02`, $RC = 3.15$) \u2014 Multi-Instance State Durability (SQLite, Rate Limiter, Comms Queue)\n- **Where:** `db/index.js` (`node:sqlite` single-file DB), `server/auth/security.js` (`createRateLimiter` in-memory `Map`), `src/engines/comms/broker.js` (in-memory priority queue, 24h dedup `Map`, circuit breaker state, DLQ).\n- **Gap:** Horizontal scaling across multiple containers or process restarts drops in-flight comms queue items, resets rate-limit counters, loses circuit-breaker state, and hits single-writer SQLite lock contention.\n- **Remediation:** Target Managed Postgres (reusing existing 3NF DDL with minimal dialect adjustments) + Redis (rate limits & dedup TTLs) or a durable SQL `comms_jobs` outbox table polled by worker processes.",
+    "grounded_rules": [],
+    "tags": [
+      "#docs",
+      "#GAP_ANALYSIS_AND_IMPROVEMENTS"
+    ]
+  },
+  {
+    "card_id": "RAG-DOC-0043",
+    "category": "docs",
+    "topic": "IMP-04` (`P0`, `RSK-04`, $RC = 1.57$ \u2014 Escalated Defense-in-Depth) \u2014 Explicit CSRF Enforcement",
+    "source_file": "docs/formal/GAP_ANALYSIS_AND_IMPROVEMENTS.md",
+    "page_number": 6,
+    "summary": "### `IMP-04` (`P0`, `RSK-04`, $RC = 1.57$ \u2014 Escalated Defense-in-Depth) \u2014 Explicit CSRF Enforcement - **Where:** `server/app.js` state-mutating routes (`POST`/`PATCH`/`DELETE`) & `src/data/legalCopy.js` (`COOKIE_CATEGORI",
+    "key_entities": [],
+    "content": "### `IMP-04` (`P0`, `RSK-04`, $RC = 1.57$ \u2014 Escalated Defense-in-Depth) \u2014 Explicit CSRF Enforcement\n- **Where:** `server/app.js` state-mutating routes (`POST`/`PATCH`/`DELETE`) & `src/data/legalCopy.js` (`COOKIE_CATEGORIES` mentions `csrf_token`).\n- **Gap:** Session cookies use `HttpOnly; SameSite=Lax`, which blocks most cross-site POSTs, but there is no `Origin`/`Referer` verification or double-submit `X-CSRF-Token` validation matching what the Cookie Policy describes.\n- **Remediation:** Issue a signed `csrf_token` cookie on bootstrap and require matching `X-CSRF-Token` header + strict `Origin` check on mutating authenticated/cart routes.",
+    "grounded_rules": [],
+    "tags": [
+      "#docs",
+      "#GAP_ANALYSIS_AND_IMPROVEMENTS"
+    ]
+  },
+  {
+    "card_id": "RAG-DOC-0044",
+    "category": "docs",
+    "topic": "IMP-05` (`P1`, `RSK-05`, $RC = 1.75$) \u2014 Self-Serve Kenya DPA / GDPR Data Rights Endpoints",
+    "source_file": "docs/formal/GAP_ANALYSIS_AND_IMPROVEMENTS.md",
+    "page_number": 7,
+    "summary": "### `IMP-05` (`P1`, `RSK-05`, $RC = 1.75$) \u2014 Self-Serve Kenya DPA / GDPR Data Rights Endpoints - **Where:** `server/app.js` (missing endpoints promised in `src/data/legalCopy.js` \u00a72.4). - **Gap:** Privacy Policy guarante",
+    "key_entities": [],
+    "content": "### `IMP-05` (`P1`, `RSK-05`, $RC = 1.75$) \u2014 Self-Serve Kenya DPA / GDPR Data Rights Endpoints\n- **Where:** `server/app.js` (missing endpoints promised in `src/data/legalCopy.js` \u00a72.4).\n- **Gap:** Privacy Policy guarantees users can export personal data (JSON/CSV) and request account deletion/anonymization, but no API routes fulfill those requests yet.\n- **Remediation:** Add authenticated `GET /api/v1/me/export?format=json|csv` and `DELETE /api/v1/me` (anonymizing `users.email`/`full_name` while preserving statutory anonymized `orders` accounting rows).",
+    "grounded_rules": [],
+    "tags": [
+      "#docs",
+      "#GAP_ANALYSIS_AND_IMPROVEMENTS"
+    ]
+  },
+  {
+    "card_id": "RAG-DOC-0045",
+    "category": "docs",
+    "topic": "IMP-06` (`P1`, `RSK-07`, $RC = 1.62$) \u2014 Consent-Gated Frontend Analytics Telemetry Wiring",
+    "source_file": "docs/formal/GAP_ANALYSIS_AND_IMPROVEMENTS.md",
+    "page_number": 8,
+    "summary": "### `IMP-06` (`P1`, `RSK-07`, $RC = 1.62$) \u2014 Consent-Gated Frontend Analytics Telemetry Wiring - **Where:** `src/app.js` (`dh_cookie_consent` saved in `localStorage`) vs `server/app.js` (`POST /api/v1/analytics/events`).",
+    "key_entities": [],
+    "content": "### `IMP-06` (`P1`, `RSK-07`, $RC = 1.62$) \u2014 Consent-Gated Frontend Analytics Telemetry Wiring\n- **Where:** `src/app.js` (`dh_cookie_consent` saved in `localStorage`) vs `server/app.js` (`POST /api/v1/analytics/events`).\n- **Gap:** Both halves exist independently, but `src/app.js` does not yet emit funnel events (`page_view`, `product_view`, `add_to_cart`, `promo_apply`, `checkout_start`) when `analytics` consent is granted.\n- **Remediation:** Add a tiny `trackEvent(eventType, payload)` helper in `src/app.js` gated strictly on `loadCookieConsent().analytics === true` using `navigator.sendBeacon` / fire-and-forget `fetch`.",
+    "grounded_rules": [],
+    "tags": [
+      "#docs",
+      "#GAP_ANALYSIS_AND_IMPROVEMENTS"
+    ]
+  },
+  {
+    "card_id": "RAG-DOC-0046",
+    "category": "docs",
+    "topic": "IMP-07` (`P1`, `RSK-08`, $RC = 1.20$) \u2014 Strict `style-src 'self'` & Self-Hosted Fonts",
+    "source_file": "docs/formal/GAP_ANALYSIS_AND_IMPROVEMENTS.md",
+    "page_number": 9,
+    "summary": "### `IMP-07` (`P1`, `RSK-08`, $RC = 1.20$) \u2014 Strict `style-src 'self'` & Self-Hosted Fonts - **Where:** `index.html` (Google Fonts CDN + inline `style=\"-webkit-text-stroke...\"` & `style=\"width: 0%\"`), `server/app.js:77` ",
+    "key_entities": [
+      "BKL-004"
+    ],
+    "content": "### `IMP-07` (`P1`, `RSK-08`, $RC = 1.20$) \u2014 Strict `style-src 'self'` & Self-Hosted Fonts\n- **Where:** `index.html` (Google Fonts CDN + inline `style=\"-webkit-text-stroke...\"` & `style=\"width: 0%\"`), `server/app.js:77` (`style-src 'self' 'unsafe-inline' https://fonts.googleapis.com`).\n- **Gap:** `script-src` is now strict `'self'` (`BKL-004`), but `style-src` still permits `'unsafe-inline'` and external Google Fonts CDN.\n- **Remediation:** Move inline `style` attributes into utility classes in `src/styles/input.css`, update progress bar widths via CSS custom property / JS `element.style.width` (or SVG `<rect>`), and self-host Fredoka/Space Grotesk/VT323 `.woff2` fonts under `assets/fonts/` to eliminate the last external CDN dependency.",
+    "grounded_rules": [],
+    "tags": [
+      "#docs",
+      "#GAP_ANALYSIS_AND_IMPROVEMENTS"
+    ]
+  },
+  {
+    "card_id": "RAG-DOC-0047",
+    "category": "docs",
+    "topic": "IMP-08` (`P1`, `RSK-09` & `RSK-10`, $RC = 1.65 / 1.50$) \u2014 Automated Contrast Audit & Coverage Gate",
+    "source_file": "docs/formal/GAP_ANALYSIS_AND_IMPROVEMENTS.md",
+    "page_number": 10,
+    "summary": "### `IMP-08` (`P1`, `RSK-09` & `RSK-10`, $RC = 1.65 / 1.50$) \u2014 Automated Contrast Audit & Coverage Gate - **Where:** `vitest.config.js`, `tests/e2e/phase7-vvt-signoff.spec.js`, `.github/workflows/ci.yml`. - **Gap:** SAD ",
+    "key_entities": [
+      "WCAG"
+    ],
+    "content": "### `IMP-08` (`P1`, `RSK-09` & `RSK-10`, $RC = 1.65 / 1.50$) \u2014 Automated Contrast Audit & Coverage Gate\n- **Where:** `vitest.config.js`, `tests/e2e/phase7-vvt-signoff.spec.js`, `.github/workflows/ci.yml`.\n- **Gap:** SAD Gate 4 calls for `>= 85%` unit test coverage and WCAG 2.1 AA requires verified `>= 4.5:1` contrast (bubblegum pink `#ff4fb3`/`#ff7ec6` accents on white/light surfaces should be measured programmatically rather than assumed).\n- **Remediation:** Install `@vitest/coverage-v8` (`lines: 85, functions: 85, branches: 80`) and `@axe-core/playwright` (`color-contrast` rule) inside CI.",
+    "grounded_rules": [],
+    "tags": [
+      "#docs",
+      "#GAP_ANALYSIS_AND_IMPROVEMENTS"
+    ]
+  },
+  {
+    "card_id": "RAG-DOC-0048",
+    "category": "docs",
+    "topic": "IMP-09` (`P2`, `RSK-11`, $RC = 2.12$) \u2014 Studio Product Media, Licensed Audio & Immutable CDN Caching",
+    "source_file": "docs/formal/GAP_ANALYSIS_AND_IMPROVEMENTS.md",
+    "page_number": 11,
+    "summary": "### `IMP-09` (`P2`, `RSK-11`, $RC = 2.12$) \u2014 Studio Product Media, Licensed Audio & Immutable CDN Caching - **Where:** `assets/products/*.webp`, `assets/og-y2k-card.png`, `assets/audio/*.mp3`, `server/app.js` static resp",
+    "key_entities": [],
+    "content": "### `IMP-09` (`P2`, `RSK-11`, $RC = 2.12$) \u2014 Studio Product Media, Licensed Audio & Immutable CDN Caching\n- **Where:** `assets/products/*.webp`, `assets/og-y2k-card.png`, `assets/audio/*.mp3`, `server/app.js` static responder.\n- **Gap:** Current assets are clean deterministic Y2K geometric placeholders and 2.5s synth loops generated by `scripts/generate-assets.py`; static responses lack `Cache-Control` headers.\n- **Remediation:** Replace with real studio photography and licensed audio clips on R2/S3 CDN (content-hashed filenames) with `Cache-Control: public, max-age=31536000, immutable`.",
+    "grounded_rules": [],
+    "tags": [
+      "#docs",
+      "#GAP_ANALYSIS_AND_IMPROVEMENTS"
+    ]
+  },
+  {
+    "card_id": "RAG-DOC-0049",
+    "category": "docs",
+    "topic": "IMP-10` (`P2`, `RSK-16` & `RSK-14`, $RC = 0.88 / 0.60$) \u2014 Unified Security Headers & Local Windows F",
+    "source_file": "docs/formal/GAP_ANALYSIS_AND_IMPROVEMENTS.md",
+    "page_number": 12,
+    "summary": "### `IMP-10` (`P2`, `RSK-16` & `RSK-14`, $RC = 0.88 / 0.60$) \u2014 Unified Security Headers & Local Windows Firefox Runtime - **Where:** `scripts/serve.mjs` (no security headers vs `server/app.js` `SECURITY_HEADERS`) and loc",
+    "key_entities": [],
+    "content": "### `IMP-10` (`P2`, `RSK-16` & `RSK-14`, $RC = 0.88 / 0.60$) \u2014 Unified Security Headers & Local Windows Firefox Runtime\n- **Where:** `scripts/serve.mjs` (no security headers vs `server/app.js` `SECURITY_HEADERS`) and local Windows `firefox-1589` (`mozglue.dll` / `spawn UNKNOWN`).\n- **Gap:** Dev/E2E static server does not match production response headers; local Windows debugging cannot launch Firefox `162.0.1` without VC++ runtime remediation (Linux CI already covers Gecko).\n- **Remediation:** Export `SECURITY_HEADERS` from a shared module (`server/securityHeaders.js`) imported by both `server/app.js` and `scripts/serve.mjs` (or run all E2E suites directly against `server/app.js`).\n\n---",
+    "grounded_rules": [],
+    "tags": [
+      "#docs",
+      "#GAP_ANALYSIS_AND_IMPROVEMENTS"
+    ]
+  },
+  {
+    "card_id": "RAG-DOC-0050",
+    "category": "docs",
+    "topic": "Suggested Next Sprint Roadmap",
+    "source_file": "docs/formal/GAP_ANALYSIS_AND_IMPROVEMENTS.md",
+    "page_number": 13,
+    "summary": "## Suggested Next Sprint Roadmap 1. **Sprint A (Commercial Launch Readiness \u2014 `P0`):** `IMP-01` (Auth + Checkout UI modals) \u2192 `IMP-04` (CSRF double-submit) \u2192 `IMP-02` (Live Daraja/Stripe/Email/WhatsApp adapters). 2. **Sp",
+    "key_entities": [
+      "Stripe"
+    ],
+    "content": "## Suggested Next Sprint Roadmap\n1. **Sprint A (Commercial Launch Readiness \u2014 `P0`):** `IMP-01` (Auth + Checkout UI modals) \u2192 `IMP-04` (CSRF double-submit) \u2192 `IMP-02` (Live Daraja/Stripe/Email/WhatsApp adapters).\n2. **Sprint B (Production Hardening \u2014 `P1`):** `IMP-03` (Postgres + Redis/outbox) \u2192 `IMP-05` (DPA export/delete APIs) \u2192 `IMP-06` (Consent-gated telemetry) \u2192 `IMP-08` (Coverage & Axe contrast gates).\n3. **Sprint C (Brand & Zero-CDN Polish \u2014 `P1/P2`):** `IMP-07` (Self-hosted fonts + `style-src 'self'`) \u2192 `IMP-09` (Studio media + immutable CDN caching) \u2192 `IMP-10` (Shared security headers).",
+    "grounded_rules": [],
+    "tags": [
+      "#docs",
+      "#GAP_ANALYSIS_AND_IMPROVEMENTS"
+    ]
+  },
+  {
+    "card_id": "RAG-DOC-0051",
+    "category": "docs",
+    "topic": "dollhouse Y2K (`DHY2K`) \u2014 Formal Systems Analysis & Design (SAD) Specification",
+    "source_file": "docs/formal/SAD_SYSTEM_SPECIFICATION.md",
+    "page_number": 1,
+    "summary": "# dollhouse Y2K (`DHY2K`) \u2014 Formal Systems Analysis & Design (SAD) Specification **Methodology:** Dennis, Wixom & Roth \u2014 *Systems Analysis and Design (5th Edition)* (`systems-analysis-and-design-protocol`) **Repository B",
+    "key_entities": [
+      "BKL-004",
+      "BKL-005",
+      "BKL-006",
+      "BKL-007",
+      "USR-001"
+    ],
+    "content": "# dollhouse Y2K (`DHY2K`) \u2014 Formal Systems Analysis & Design (SAD) Specification\n\n**Methodology:** Dennis, Wixom & Roth \u2014 *Systems Analysis and Design (5th Edition)* (`systems-analysis-and-design-protocol`)  \n**Repository Baseline:** `https://github.com/Mercy-Em-t/DHY2K.git` (`main` @ `0302d97`)  \n**Date:** December 20, 2026  \n**Status:** Phases 0\u20137 + Backlog (`BKL-004`, `BKL-005`, `BKL-006`, `BKL-007`, `USR-001`, `QA-FFX`) Implemented & Verified\n\n---",
+    "grounded_rules": [],
+    "tags": [
+      "#docs",
+      "#SAD_SYSTEM_SPECIFICATION"
+    ]
+  },
+  {
+    "card_id": "RAG-DOC-0052",
+    "category": "docs",
+    "topic": "1.1 System Request",
+    "source_file": "docs/formal/SAD_SYSTEM_SPECIFICATION.md",
+    "page_number": 2,
+    "summary": "### 1.1 System Request - **Project Sponsor:** Mercy Emurugat / dollhouse Y2K Storefront Operations (Nairobi, Kenya & International) - **Business Need:** Convert a static single-file Y2K / Windows 98 e-commerce prototype ",
+    "key_entities": [
+      "KES",
+      "M-PESA",
+      "Stripe",
+      "USD",
+      "WCAG"
+    ],
+    "content": "### 1.1 System Request\n- **Project Sponsor:** Mercy Emurugat / dollhouse Y2K Storefront Operations (Nairobi, Kenya & International)\n- **Business Need:** Convert a static single-file Y2K / Windows 98 e-commerce prototype (`index.html`, SHA-256 `7a7387cd1f32cee01bc3374571fd61b15547c210f067585654d0f5479319d14b`) into a production-ready, dual-currency (`KES` default / `USD` toggle), test-driven storefront supporting domestic M-PESA Daraja STK Push, international Stripe Checkout, atomic inventory reservation, reliable multi-channel communications, and executive MIS telemetry.\n- **Tangible Value:** Eliminates overselling and floating-point pricing errors via integer-cent accounting; unlocks domestic Kenya mobile-money conversion (KSh 450\u20133,800, free standard shipping at KSh 2,500+) alongside USD international sales ($14\u2013$68, free standard shipping at $50.00+); automates order alerts and anomaly/reorder KPIs.\n- **Intangible Value:** Distinctive Y2K Windows 98 brand identity, WCAG 2.1 AA accessibility, Kenya DPA/GDPR-aligned transparency, and repeatable zero-regression TDD/CI discipline.\n- **Special Constraints:**\n  - Preserve authentic Y2K aesthetic (bubblegum pink, baby blue, lavender, Win98 chrome, fixed taskbar, zero horizontal overflow on `360\u00d7800` & `375\u00d7812`).\n  - Strict integer minor-unit currency invariant: `subtotalCents - discountCents + shippingCents + taxCents === totalCents`.\n  - Zero raw `innerHTML` / `outerHTML` / `document.write` / `eval` / inline JS event handlers anywhere.\n  - Zero native C++ npm dependencies on Node 24 (`node:sqlite`, `crypto.argon2Sync`).",
+    "grounded_rules": [
+      "Business Need:** Convert a static single-file Y2K / Windows 98 e-commerce prototype (`index.html`, SHA-256 `7a7387cd1f32cee01bc3374571fd61b15547c210f067585654d0f5479319d14b`) into ",
+      "Tangible Value:** Eliminates overselling and floating-point pricing errors via integer-cent accounting; unlocks domestic Kenya mobile-money conversion (KSh 450\u20133,800, free standard",
+      "Strict integer minor-unit currency invariant: `subtotalCents - discountCents + shippingCents + taxCents === totalCents`."
+    ],
+    "tags": [
+      "#docs",
+      "#SAD_SYSTEM_SPECIFICATION"
+    ]
+  },
+  {
+    "card_id": "RAG-DOC-0053",
+    "category": "docs",
+    "topic": "1.2 Feasibility Analysis",
+    "source_file": "docs/formal/SAD_SYSTEM_SPECIFICATION.md",
+    "page_number": 3,
+    "summary": "### 1.2 Feasibility Analysis - **Technical Feasibility:** **High (Validated).** Built entirely on Node `v24.20.0` built-ins (`node:sqlite`, `node:crypto` Argon2id, `node:http`), vanilla ES modules, Tailwind CSS v3 compil",
+    "key_entities": [
+      "Argon2id",
+      "BKL-006",
+      "KES",
+      "Playwright",
+      "SQLite",
+      "USD",
+      "Vitest"
+    ],
+    "content": "### 1.2 Feasibility Analysis\n- **Technical Feasibility:** **High (Validated).** Built entirely on Node `v24.20.0` built-ins (`node:sqlite`, `node:crypto` Argon2id, `node:http`), vanilla ES modules, Tailwind CSS v3 compiled locally (`31 KB`), Vitest `5.1.2`, and Playwright `1.66.1`. Remaining technical risks (single-writer SQLite scaling, live external gateway adapters) are tracked explicitly in `GAP_ANALYSIS_AND_IMPROVEMENTS.md`.\n- **Organizational Feasibility:** **High.** Aligned with 7-role agentic execution governance, `P0`\u2013`P2` customer support SLA matrix, and self-serve Win98 Help/Legal center (`BKL-006`).\n- **Economic Feasibility (`feasibility_calc.py`, 3-year USD projection @ 12% discount rate):**\n  *(KES equivalent at ~130 KES/USD shown for planning reference: Dev \u2248 KSh 5.85M, NPV \u2248 KSh 9.80M.)*\n\n| Financial Metric | Year 0 (Dev) | Year 1 | Year 2 | Year 3 | Total (PV) |\n|---| ---: | ---: | ---: | ---: | ---: |\n| **Total Benefits (Nominal)** | $0.00 | $38,000.00 | $68,000.00 | $105,000.00 | - |\n| **PV of Benefits (12%)** | $0.00 | $33,928.57 | $54,209.18 | $74,736.93 | **$162,874.68** |\n| **Total Costs (Nominal)** | $45,000.00 | $14,000.00 | $18,000.00 | $22,000.00 | - |\n| **PV of Costs (12%)** | $45,000.00 | $12,500.00 | $14,349.49 | $15,659.17 | **$87,508.66** |\n| **Net Present Value (Annual)** | $-45,000.00 | $21,428.57 | $39,859.69 | $59,077.76 | **$75,366.03** |\n| **Cumulative Net Cash Flow (NPV)** | $-45,000.00 | $-23,571.43 | $16,288.27 | $75,366.03 | - |\n\n- **Required Rate of Return (Discount Rate):** `12%`\n- **Cumulative Net Present Value (NPV):** **`$75,366.03`**\n- **Return on Investment (ROI):** **`86.12%`**\n- **Break-Even Point (Payback Period):** **Year 2 (`1.59 years` / ~19 months)**\n- **Financial Recommendation:** **Viable (ACCEPT)**",
+    "grounded_rules": [
+      "Organizational Feasibility:** **High.** Aligned with 7-role agentic execution governance, `P0`\u2013`P2` customer support SLA matrix, and self-serve Win98 Help/Legal center (`BKL-006`)."
+    ],
+    "tags": [
+      "#docs",
+      "#SAD_SYSTEM_SPECIFICATION"
+    ]
+  },
+  {
+    "card_id": "RAG-DOC-0054",
+    "category": "docs",
+    "topic": "1.3 Work Breakdown Structure (WBS) & Execution Ledger",
+    "source_file": "docs/formal/SAD_SYSTEM_SPECIFICATION.md",
+    "page_number": 4,
+    "summary": "### 1.3 Work Breakdown Structure (WBS) & Execution Ledger | Phase | Commit | Scope | Gate Status | | :--- | :--- | :--- | :--- | | **Phase 0** | `b012e30` | Baseline prototype, SHA-256 lock, Vitest/Playwright harness, sc",
+    "key_entities": [
+      "Argon2id",
+      "BKL-001",
+      "BKL-003",
+      "BKL-004",
+      "BKL-005",
+      "BKL-006",
+      "BKL-007",
+      "CSP",
+      "DLQ",
+      "JSON-LD",
+      "M-PESA",
+      "Playwright"
+    ],
+    "content": "### 1.3 Work Breakdown Structure (WBS) & Execution Ledger\n| Phase | Commit | Scope | Gate Status |\n| :--- | :--- | :--- | :--- |\n| **Phase 0** | `b012e30` | Baseline prototype, SHA-256 lock, Vitest/Playwright harness, screenshots | PASS |\n| **Phase 1** | `0c97433` | 6 pure FSM reducers (`T5`), `T4` sanitization, integer-cent math, `src/app.js` | PASS |\n| **Phase 2** | `453537e` | `apiClient.js`, 12 `T3` endpoints, fault injection, `BKL-001`\u2013`BKL-003` | PASS |\n| **Phase 3** | `d44bf82` | 13-table 3NF schema (`001`), seeder (12 SKUs / 1,629 stock), 7 DSA modules | PASS |\n| **Phase 4** | `7345605` | Migration `002`, live REST API, atomic checkout, M-PESA/Stripe, Argon2id/RBAC | PASS |\n| **Phase 5** | `a345964` | `P0`\u2013`P3` comms broker, 6 adapters, circuit breaker, backoff/jitter, DLQ | PASS |\n| **Phase 6** | `b1f866e` | Math/Stats/Discrete/Calculus engines, `TPS \u2192 MIS \u2192 DSS` KPI endpoint | PASS |\n| **Phase 7** | `8dc2b7c` | `USR-001`, `BKL-006`, SEO/JSON-LD, logger, health probes, CI/CD, QA manifest | PASS |\n| **Hardening** | `80822e6`..`0302d97` | 5-ring regression guard, `BKL-004` local CSS/CSP, `BKL-005` assets/audio, `QA-FFX`, `BKL-007` RAG | PASS |\n\n**Gate 1 Sign-Off:** **APPROVED** \u2014 `NPV = $75,366.03 > 0`, technical feasibility proven on Node 24, WBS complete.\n\n---",
+    "grounded_rules": [],
+    "tags": [
+      "#docs",
+      "#SAD_SYSTEM_SPECIFICATION"
+    ]
+  },
+  {
+    "card_id": "RAG-DOC-0055",
+    "category": "docs",
+    "topic": "2.1 Functional & Non-Functional Requirements Traceability Matrix (RTM) (Part 1)",
+    "source_file": "docs/formal/SAD_SYSTEM_SPECIFICATION.md",
+    "page_number": 5,
+    "summary": "### 2.1 Functional & Non-Functional Requirements Traceability Matrix (RTM) | Req ID | Requirement Summary | Primary Module(s) | Automated Verification | | :--- | :--- | :--- | :--- | | `FR-01` | Browse, filter by Quick L",
+    "key_entities": [
+      "Argon2id",
+      "DLQ",
+      "JSON-LD",
+      "KES",
+      "M-PESA",
+      "RBAC",
+      "Stripe",
+      "USD",
+      "Y2KBABE10"
+    ],
+    "content": "### 2.1 Functional & Non-Functional Requirements Traceability Matrix (RTM)\n\n| Req ID | Requirement Summary | Primary Module(s) | Automated Verification |\n| :--- | :--- | :--- | :--- |\n| `FR-01` | Browse, filter by Quick Links category, sort, and debounce-search 12-SKU catalog | `apiClient.js`, `src/data/catalog.js`, `src/dsa/prefixTrie.js`, `server/app.js` | `api-client.test.js`, `dsa.test.js`, `phase2-api-integration.spec.js` |\n| `FR-02` | Toggle dual currency (`KES` default / `USD`) updating banners, catalog, and cart | `src/utils/currency.js`, `src/app.js`, `server/app.js` | `cart-and-promo.test.js`, `regression-guard.test.js`, `phase1-workflows.spec.js` |\n| `FR-03` | Deterministic cart add/update/remove & promo (`Y2KBABE10`, case-insensitive, single-code) | `src/state/cart.js`, `src/fsm/addToCartFSM.js`, `src/fsm/promoApplyFSM.js` | `fsm.test.js`, `cart-and-promo.test.js`, `phase1-workflows.spec.js` |\n| `FR-04` | Atomic checkout with live stock validation, decrement, and immutable price snapshot | `server/app.js` (`BEGIN IMMEDIATE`), `db/migrations/001_initial_schema.sql` | `backend-api.test.js`, `phase4-live-api.spec.js` |\n| `FR-05` | M-PESA STK Push, Stripe sessions, idempotent webhooks, restock on fail, refunds | `server/payments/paymentFSM.js`, `server/app.js`, `002_payments_auth_sessions.sql` | `backend-api.test.js` |\n| `FR-06` | Argon2id auth, signed `HttpOnly` sessions, guest-to-user cart merge, 4-role RBAC | `server/auth/security.js`, `server/app.js` | `backend-api.test.js`, `phase4-live-api.spec.js` |\n| `FR-07` | Win98 desktop windows (min/max/close/restore), Start Menu, live clock, tray chips | `src/fsm/windowFSM.js`, `src/fsm/startMenuFSM.js`, `src/state/clock.js` | `player-clock-window.test.js`, `phase1-workflows.spec.js` |\n| `FR-08` | 8-track playlist player with async `HTMLAudioElement` loading & `AUDIO_ERROR` recovery | `src/fsm/playerButtonFSM.js`, `src/app.js`, `assets/audio/*.mp3` | `fsm.test.js`, `phase7-vvt-signoff.spec.js` |\n| `FR-09` | Newsletter club signup with `T4` email BVA & duplicate `409` handling | `src/fsm/newsletterFSM.js`, `src/utils/sanitize.js`, `server/app.js` | `io-domain.test.js`, `phase1-workflows.spec.js`, `phase4-live-api.spec.js` |\n| `FR-10` | Priority comms broker (`P0`\u2013`P3`), 6 adapters, circuit breaker, backoff/jitter, DLQ | `src/engines/comms/*`, `server/app.js` | `comms-engine.test.js` |\n| `FR-11` | Math/Stats/Discrete/Calculus engines + `TPS \u2192 MIS \u2192 DSS` KPI API | `src/engines/math/*`, `src/engines/mis/*`, `server/app.js` | `math-mis.test.js` |\n| `FR-12` | Win98 Legal & Help Center modal + persisted Cookie Preferences (`dh_cookie_consent`) | `src/data/legalCopy.js`, `src/app.js`, `index.html` | `phase7-production-readiness.test.js`, `phase7-vvt-signoff.spec.js` |\n| `FR-13` | SEO head, OG/Twitter cards, JSON-LD `Store`/`BreadcrumbList`/`ItemList`, crawl files | `index.html`, `robots.txt`, `sitemap.xml`, `server/app.js` | `phase7-production-readiness.test.js`, `regression-guard.test.js` |\n| `FR-14",
+    "grounded_rules": [],
+    "tags": [
+      "#docs",
+      "#SAD_SYSTEM_SPECIFICATION"
+    ]
+  },
+  {
+    "card_id": "RAG-DOC-0056",
+    "category": "docs",
+    "topic": "2.1 Functional & Non-Functional Requirements Traceability Matrix (RTM) (Part 2)",
+    "source_file": "docs/formal/SAD_SYSTEM_SPECIFICATION.md",
+    "page_number": 6,
+    "summary": "| Win98 Legal & Help Center modal + persisted Cookie Preferences (`dh_cookie_consent`) | `src/data/legalCopy.js`, `src/app.js`, `index.html` | `phase7-production-readiness.test.js`, `phase7-vvt-signoff.spec.js` | | `FR-1",
+    "key_entities": [
+      "CSP",
+      "JSON-LD",
+      "KES",
+      "USD",
+      "VAT"
+    ],
+    "content": "| Win98 Legal & Help Center modal + persisted Cookie Preferences (`dh_cookie_consent`) | `src/data/legalCopy.js`, `src/app.js`, `index.html` | `phase7-production-readiness.test.js`, `phase7-vvt-signoff.spec.js` |\n| `FR-13` | SEO head, OG/Twitter cards, JSON-LD `Store`/`BreadcrumbList`/`ItemList`, crawl files | `index.html`, `robots.txt`, `sitemap.xml`, `server/app.js` | `phase7-production-readiness.test.js`, `regression-guard.test.js` |\n| `FR-14` | Liveness/Readiness probes + structured JSON logging with PII/secret redaction | `server/observability/logger.js`, `server/app.js` | `phase7-production-readiness.test.js` |\n| `NFR-OP` | Cross-browser parity (Chromium, WebKit smoke, Linux CI Firefox gate); zero mobile overflow | `index.html`, `assets/styles.css`, `playwright.config.js` | `phase7-vvt-signoff.spec.js` (`360\u00d7800`..`1440\u00d7900`) |\n| `NFR-PF` | Minified local CSS (`31 KB`), lazy-loaded product WebPs, `8s` `AbortController` timeout | `assets/styles.css`, `apiClient.js`, `src/app.js` | `regression-guard.test.js`, `api-client.test.js` |\n| `NFR-SEC` | Zero `innerHTML`/unsafe sinks, strict `script-src 'self'` CSP, HMAC-SHA256, rate limit | `server/app.js`, `server/auth/security.js` | `phase0-baseline.test.js`, `phase7-production-readiness.test.js` |\n| `NFR-CU` | Dual Kenya/International culture (`KES` inclusive 16% VAT / `USD` 0% export, EAT SLAs) | `src/utils/currency.js`, `server/payments/paymentFSM.js`, `src/data/legalCopy.js` | `regression-guard.test.js` (Ring 3 exhaustive sweep) |",
+    "grounded_rules": [],
+    "tags": [
+      "#docs",
+      "#SAD_SYSTEM_SPECIFICATION"
+    ]
+  },
+  {
+    "card_id": "RAG-DOC-0057",
+    "category": "docs",
+    "topic": "2.2 Fully Dressed Core Use Cases (`UC-01`..`UC-06`)",
+    "source_file": "docs/formal/SAD_SYSTEM_SPECIFICATION.md",
+    "page_number": 7,
+    "summary": "### 2.2 Fully Dressed Core Use Cases (`UC-01`..`UC-06`) - **`UC-01` Browse & Filter Catalog:** *Trigger:* Page load / search input / Quick Links click. *Normal:* Debounced 250ms query \u2192 `GET /api/v1/products` \u2192 renders l",
+    "key_entities": [
+      "Argon2id",
+      "DLQ",
+      "KES",
+      "M-PESA",
+      "Stripe",
+      "VAT",
+      "Y2KBABE10"
+    ],
+    "content": "### 2.2 Fully Dressed Core Use Cases (`UC-01`..`UC-06`)\n- **`UC-01` Browse & Filter Catalog:** *Trigger:* Page load / search input / Quick Links click. *Normal:* Debounced 250ms query \u2192 `GET /api/v1/products` \u2192 renders lazy WebP cards + badges. *Alternate:* Empty match displays resettable `\"clear search\"`. *Exception:* API error shows Y2K toast without clearing UI.\n- **`UC-02` Apply Promo Code (`Y2KBABE10`):** *Trigger:* Submit `#promo-form`. *Normal:* `sanitizePromoCode` trims zero-width chars, uppercases \u2192 `POST /api/v1/cart/promo` \u2192 `10%` integer discount rounded cleanly. *Exception:* Blank \u2192 `400 EMPTY_PROMO`; invalid \u2192 `422 INVALID_PROMO`.\n- **`UC-03` Execute Atomic Checkout:** *Trigger:* `POST /api/v1/checkout/session`. *Normal:* `BEGIN IMMEDIATE` checks live stock, decrements `products.stock_qty`, snapshots `unit_price_cents_snapshot`, calculates shipping + 16% inclusive KES VAT, clears cart, emits `ORDER_CREATED` & optional `STOCK_LOW`. *Exception:* Empty cart \u2192 `400`; insufficient stock \u2192 `ROLLBACK` + `409 OUT_OF_STOCK`.\n- **`UC-04` Settle Payment Webhook (M-PESA / Stripe):** *Trigger:* Gateway callback POST. *Normal:* Verify HMAC-SHA256 (`timingSafeEqual`) \u2192 dedup on `UNIQUE(provider, provider_event_id)` \u2192 FSM transition `awaiting_stk|authorized \u2192 paid`. *Exception:* Duplicate event returns `200` idempotent no-op; failed payment restores stock.\n- **`UC-05` Authenticate & Merge Guest Cart:** *Trigger:* `POST /api/v1/auth/login`. *Normal:* Verify Argon2id hash \u2192 merge `dh_guest` cart items into account cart atomically \u2192 rotate signed `HttpOnly` session cookie. *Exception:* Bad creds \u2192 `401`; burst \u2192 `429 RATE_LIMITED`.\n- **`UC-06` Dispatch & Recover Comms Event:** *Trigger:* Domain event (`ORDER_CREATED`, `PAYMENT_CONFIRMED`, `STOCK_LOW`, etc.). *Normal:* 24h `correlationId` dedup \u2192 `P0`\u2013`P3` `PriorityQueue` \u2192 channel adapter delivery logged to `message_notifications`. *Exception:* 5 consecutive failures open circuit (30s) triggering `WHATSAPP \u2192 EMAIL` fallback; retry exhaustion routes to DLQ + non-recursive `P0 ADMIN_ALERT`.",
+    "grounded_rules": [
+      "`UC-03` Execute Atomic Checkout:** *Trigger:* `POST /api/v1/checkout/session`. *Normal:* `BEGIN IMMEDIATE` checks live stock, decrements `products.stock_qty`, snapshots `unit_price",
+      "`UC-06` Dispatch & Recover Comms Event:** *Trigger:* Domain event (`ORDER_CREATED`, `PAYMENT_CONFIRMED`, `STOCK_LOW`, etc.). *Normal:* 24h `correlationId` dedup \u2192 `P0`\u2013`P3` `Priori"
+    ],
+    "tags": [
+      "#docs",
+      "#SAD_SYSTEM_SPECIFICATION"
+    ]
+  },
+  {
+    "card_id": "RAG-DOC-0058",
+    "category": "docs",
+    "topic": "2.3 Process Models (Context Diagram & Level 0 DFD)",
+    "source_file": "docs/formal/SAD_SYSTEM_SPECIFICATION.md",
+    "page_number": 8,
+    "summary": "### 2.3 Process Models (Context Diagram & Level 0 DFD) ```mermaid flowchart LR E1[\"Shopper\"] <-->|\"Queries, Cart, Auth, Receipts\"| SYS((\"0.0 dollhouse Y2K<br/>E-Commerce System\")) E2[\"M-PESA Daraja\"] <-->|\"STK Push / Sig",
+    "key_entities": [
+      "DLQ",
+      "M-PESA",
+      "Stripe"
+    ],
+    "content": "### 2.3 Process Models (Context Diagram & Level 0 DFD)\n\n```mermaid\nflowchart LR\n    E1[\"Shopper\"] <-->|\"Queries, Cart, Auth, Receipts\"| SYS((\"0.0 dollhouse Y2K<br/>E-Commerce System\"))\n    E2[\"M-PESA Daraja\"] <-->|\"STK Push / Signed Callbacks\"| SYS\n    E3[\"Stripe Gateway\"] <-->|\"Session / HMAC Webhooks\"| SYS\n    E4[\"Store Admin / Ops\"] <-->|\"MIS KPIs, DLQ Replay, Alerts\"| SYS\n```\n\n```mermaid\nflowchart TD\n    E1[\"E1 Shopper\"]\n    E2[\"E2 M-PESA Daraja\"]\n    E3[\"E3 Stripe Gateway\"]\n    E4[\"E4 Store Admin / Ops\"]\n\n    P1((\"1.0 Browse Search<br/>Catalog\"))\n    P2((\"2.0 Manage<br/>Shopping Cart\"))\n    P3((\"3.0 Execute Atomic<br/>Checkout\"))\n    P4((\"4.0 Authenticate<br/>User Sessions\"))\n    P5((\"5.0 Dispatch<br/>Transactional Comms\"))\n    P6((\"6.0 Aggregate<br/>MIS KPIs\"))\n\n    D1[(\"D1 Catalog & Media\")]\n    D2[(\"D2 Carts & Promos\")]\n    D3[(\"D3 Orders & Payments\")]\n    D4[(\"D4 Users & Sessions\")]\n    D5[(\"D5 Comms & Analytics\")]\n\n    E1 --> P1 --> E1\n    D1 --> P1\n    E1 --> P2 --> E1\n    D1 --> P2\n    P2 <--> D2\n    E1 --> P3 --> E1\n    D2 --> P3\n    P3 --> D1\n    P3 --> D3\n    P3 <--> E2\n    P3 <--> E3\n    P3 --> P5\n    E1 --> P4 --> E1\n    P4 <--> D4\n    P4 --> D2\n    P5 --> D5\n    P5 --> E1\n    P5 <--> E4\n    E1 --> P6\n    D3 --> P6\n    P6 --> D5\n    E4 <--> P6\n```\n\n**DFD Syntax Audit (`dfd_validator.py` on `docs/formal/models/dfd_level0.json`):**\n> `PASS: 0 error(s), 0 warning(s).` (0 Black Holes, 0 Miracles, 0 Illegal Entity\u2194Entity / Store\u2194Store / Entity\u2194Store flows.)",
+    "grounded_rules": [],
+    "tags": [
+      "#docs",
+      "#SAD_SYSTEM_SPECIFICATION"
+    ]
+  },
+  {
+    "card_id": "RAG-DOC-0059",
+    "category": "docs",
+    "topic": "2.4 Data Model (ERD \u2014 18 Normalized Tables across Migrations `001` + `002`)",
+    "source_file": "docs/formal/SAD_SYSTEM_SPECIFICATION.md",
+    "page_number": 9,
+    "summary": "### 2.4 Data Model (ERD \u2014 18 Normalized Tables across Migrations `001` + `002`) ```mermaid erDiagram USERS ||--o{ USER_SESSIONS : holds USERS ||--o{ CARTS : owns USERS ||--o{ ORDERS : places CATEGORIES ||--o{ PRODUCTS : ",
+    "key_entities": [],
+    "content": "### 2.4 Data Model (ERD \u2014 18 Normalized Tables across Migrations `001` + `002`)\n\n```mermaid\nerDiagram\n    USERS ||--o{ USER_SESSIONS : holds\n    USERS ||--o{ CARTS : owns\n    USERS ||--o{ ORDERS : places\n    CATEGORIES ||--o{ PRODUCTS : groups\n    PRODUCTS ||--o{ MEDIA_ASSETS : displays\n    CARTS ||--o{ CART_ITEMS : contains\n    PRODUCTS ||--o{ CART_ITEMS : referenced_by\n    PROMO_CODES ||--o{ CARTS : applied_to\n    PROMO_CODES ||--o{ ORDERS : discounted\n    ORDERS ||--|{ ORDER_ITEMS : snapshots\n    PRODUCTS ||--o{ ORDER_ITEMS : ordered_as\n    ORDERS ||--o{ PAYMENTS : settled_by\n    PAYMENTS ||--o{ PAYMENT_EVENTS : logs\n    ORDERS ||--o{ REFUNDS : reverses\n    PAYMENTS ||--o{ REFUNDS : against\n    ORDERS ||--o{ SHIPMENTS : fulfills\n```\n\n*(Standalone domain tables: `playlist_tracks`, `newsletter_subscribers`, `message_notifications`, `analytics_events`.)*\n\n**3NF Normalization Verification (`normalization_analyzer.py`):**\n- `order_items` (`normalization_order_items.json`): **`3NF (Third Normal Form)`** \u2014 0 1NF/2NF/3NF violations. *(Note: `unit_price_cents_snapshot` is an intentional historical point-in-time fact, not a transitive dependency on mutable `products.price_cents`.)*\n- `orders` (`normalization_orders.json`): **`3NF (Third Normal Form)`** \u2014 0 1NF/2NF/3NF violations.\n\n**Gate 2 Sign-Off:** **APPROVED** \u2014 RTM complete, DFD passes with 0 errors/warnings, ERD verified 3NF.\n\n---",
+    "grounded_rules": [],
+    "tags": [
+      "#docs",
+      "#SAD_SYSTEM_SPECIFICATION"
+    ]
+  },
+  {
+    "card_id": "RAG-DOC-0060",
+    "category": "docs",
+    "topic": "3.1 n-Tier Cloud Architecture",
+    "source_file": "docs/formal/SAD_SYSTEM_SPECIFICATION.md",
+    "page_number": 10,
+    "summary": "### 3.1 n-Tier Cloud Architecture ```mermaid flowchart TB Client[\"Browser Client<br/>index.html + assets/styles.css (31 KB)<br/>src/app.js + 6 Pure FSMs + apiClient.js\"] Edge[\"CDN / Reverse Proxy<br/>TLS 1.3 \u00b7 Static Web",
+    "key_entities": [
+      "M-PESA",
+      "RBAC",
+      "SQLite",
+      "Stripe"
+    ],
+    "content": "### 3.1 n-Tier Cloud Architecture\n```mermaid\nflowchart TB\n    Client[\"Browser Client<br/>index.html + assets/styles.css (31 KB)<br/>src/app.js + 6 Pure FSMs + apiClient.js\"]\n    Edge[\"CDN / Reverse Proxy<br/>TLS 1.3 \u00b7 Static WebP/MP3/CSS \u00b7 robots/sitemap\"]\n    API[\"Node 24 HTTP API (server/app.js)<br/>Auth/RBAC \u00b7 Rate Limiter \u00b7 Payment FSM<br/>Comms Broker (P0-P3) \u00b7 MIS Engine \u00b7 JSON Logger\"]\n    DB[(\"SQLite (node:sqlite) / Target: Managed Postgres<br/>18 3NF Tables \u00b7 WAL/FK Enforced\")]\n    Ext[\"External Services<br/>M-PESA Daraja \u00b7 Stripe \u00b7 Email \u00b7 WhatsApp \u00b7 SMS\"]\n\n    Client --> Edge --> API\n    API --> DB\n    API --> Ext\n```",
+    "grounded_rules": [],
+    "tags": [
+      "#docs",
+      "#SAD_SYSTEM_SPECIFICATION"
+    ]
+  },
+  {
+    "card_id": "RAG-DOC-0061",
+    "category": "docs",
+    "topic": "3.2 Structure Chart, Cohesion & Coupling",
+    "source_file": "docs/formal/SAD_SYSTEM_SPECIFICATION.md",
+    "page_number": 11,
+    "summary": "### 3.2 Structure Chart, Cohesion & Coupling - **Functional Cohesion (High):** Every module in `src/fsm/` (`addToCartFSM`, `playerButtonFSM`, `promoApplyFSM`, `newsletterFSM`, `startMenuFSM`, `windowFSM`), `src/dsa/` (`S",
+    "key_entities": [],
+    "content": "### 3.2 Structure Chart, Cohesion & Coupling\n- **Functional Cohesion (High):** Every module in `src/fsm/` (`addToCartFSM`, `playerButtonFSM`, `promoApplyFSM`, `newsletterFSM`, `startMenuFSM`, `windowFSM`), `src/dsa/` (`SkuHashMap`, `PrefixTrie`, `LRUCache`, `CircularPlaylist`, `WindowZStack`, `CategoryTree`, `PriorityQueue`), `src/engines/math/`, and `src/utils/` performs exactly one pure, deterministic responsibility.\n- **Data Coupling (Low):** FSM reducers accept plain `{ state, event }` data and return `{ state, effects }` \u2014 zero DOM references or global singletons. UI mutations live exclusively in `src/app.js`.\n- **Minor Control Coupling Note:** `apiClient.js` toggles between mock and live execution via `config.useMockApi` \u2014 acceptable adapter boundary per `T3`.",
+    "grounded_rules": [],
+    "tags": [
+      "#docs",
+      "#SAD_SYSTEM_SPECIFICATION"
+    ]
+  },
+  {
+    "card_id": "RAG-DOC-0062",
+    "category": "docs",
+    "topic": "3.3 Data Storage Design & 3-Year Volumetric Sizing",
+    "source_file": "docs/formal/SAD_SYSTEM_SPECIFICATION.md",
+    "page_number": 12,
+    "summary": "### 3.3 Data Storage Design & 3-Year Volumetric Sizing Formula: $\\text{Year 3 Size} = \\text{Avg Row Size} \\times \\text{Estimated Rows} \\times 1.35\\text{ (index & growth overhead)}$ | Table Group | Avg Row (bytes) | Year ",
+    "key_entities": [],
+    "content": "### 3.3 Data Storage Design & 3-Year Volumetric Sizing\nFormula: $\\text{Year 3 Size} = \\text{Avg Row Size} \\times \\text{Estimated Rows} \\times 1.35\\text{ (index & growth overhead)}$\n\n| Table Group | Avg Row (bytes) | Year 3 Est. Rows | Raw Data (MB) | With 1.35\u00d7 Overhead (MB) |\n| :--- | ---: | ---: | ---: | ---: |\n| `products` + `categories` + `media_assets` | 480 | 1,500 | 0.69 | 0.93 |\n| `users` + `user_sessions` | 360 | 120,000 | 41.20 | 55.62 |\n| `carts` + `cart_items` | 180 | 250,000 | 42.92 | 57.94 |\n| `orders` + `order_items` + `payments` + `payment_events` | 320 | 320,000 | 97.66 | 131.84 |\n| `message_notifications` | 420 | 450,000 | 180.24 | 243.33 |\n| `analytics_events` | 260 | 5,000,000 | 1,239.78 | 1,673.70 |\n| **Total 3-Year Projected Storage** | \u2014 | **6,141,500** | **1,602.49 MB** | **2,163.36 MB (~2.11 GB)** |\n\n**Gate 3 Sign-Off:** **APPROVED** \u2014 Clean n-tier topology, functional cohesion/data coupling confirmed, 3-year storage sized (`~2.11 GB`), additive migrations (`001`, `002`) with B-Tree & partial unique indexes.\n\n---",
+    "grounded_rules": [],
+    "tags": [
+      "#docs",
+      "#SAD_SYSTEM_SPECIFICATION"
+    ]
+  },
+  {
+    "card_id": "RAG-DOC-0063",
+    "category": "docs",
+    "topic": "4.1 4-Stage Testing Status",
+    "source_file": "docs/formal/SAD_SYSTEM_SPECIFICATION.md",
+    "page_number": 13,
+    "summary": "### 4.1 4-Stage Testing Status | Stage | Tooling / Suite | Result | | :--- | :--- | :--- | | **1. Unit & Invariant Testing** | Vitest (`13` files: FSM, I/O, Currency, DSA, Math/MIS, Comms, Logger, Regression Guard) | **1",
+    "key_entities": [
+      "Argon2id",
+      "BKL-006",
+      "Playwright",
+      "SQLite",
+      "USR-001",
+      "Vitest"
+    ],
+    "content": "### 4.1 4-Stage Testing Status\n| Stage | Tooling / Suite | Result |\n| :--- | :--- | :--- |\n| **1. Unit & Invariant Testing** | Vitest (`13` files: FSM, I/O, Currency, DSA, Math/MIS, Comms, Logger, Regression Guard) | **109/109 PASS** (`2.43s`) |\n| **2. Integration & Contract Testing** | `backend-api.test.js`, `db-schema.test.js`, `api-client.test.js`, `phase7-production-readiness.test.js` | **100% PASS** (SQLite FK/CHECK, Argon2id, HMAC, probes) |\n| **3. System / E2E Testing** | Playwright Chromium (`19` tests across `360\u00d7800`\u2013`1440\u00d7900`) + WebKit `27.2` smoke + CI Linux Firefox gate | **19/19 Chromium PASS** (`31.2s`) |\n| **4. UAT & Visual Sign-Off** | `docs/qa-signoff-manifest.md`, `USR-001` mobile header visually verified, `BKL-006` legal copy verified | **PASS** (0 open S1/S2 defects) |",
+    "grounded_rules": [],
+    "tags": [
+      "#docs",
+      "#SAD_SYSTEM_SPECIFICATION"
+    ]
+  },
+  {
+    "card_id": "RAG-DOC-0064",
+    "category": "docs",
+    "topic": "4.2 Cutover, Rollback & Lewin's Change Management",
+    "source_file": "docs/formal/SAD_SYSTEM_SPECIFICATION.md",
+    "page_number": 14,
+    "summary": "### 4.2 Cutover, Rollback & Lewin's Change Management - **Recommended Cutover Strategy:** **Phased / Pilot Conversion** \u2014 Stage 1: Nairobi internal team pilot with live Daraja sandbox + Stripe test mode; Stage 2: Soft la",
+    "key_entities": [
+      "DLQ",
+      "Playwright",
+      "Stripe",
+      "Y2KBABE10"
+    ],
+    "content": "### 4.2 Cutover, Rollback & Lewin's Change Management\n- **Recommended Cutover Strategy:** **Phased / Pilot Conversion** \u2014 Stage 1: Nairobi internal team pilot with live Daraja sandbox + Stripe test mode; Stage 2: Soft launch (`useMockApi: false`) to newsletter VIP cohort (`Y2KBABE10`); Stage 3: Full public cutover behind TLS 1.3 CDN.\n- **Rollback Plan:** Immutable commit-SHA container/edge tags + strictly additive DB migrations enable instant pointer rollback with `/health/live` & `/health/ready` verification.\n- **Lewin's Change Model:**\n  - *Unfreeze:* Communicate `P0`\u2013`P2` support SLA matrix and runbook drills; replace ad-hoc spreadsheets with `GET /api/v1/admin/mis/kpis`.\n  - *Change:* Train operations on DLQ inspection/replay (`/api/v1/admin/comms/dlq`), refunds (`POST /orders/:id/refunds`), and 14-day return SOP.\n  - *Refreeze:* Enforce CI gates (`npm run verify:regression`, `npm test`, Playwright Chromium + Firefox) on every PR to `main` plus quarterly backup restore drills.\n\n**Gate 4 Audit Note:** All functional, security, and E2E gates pass (`0` open S1/S2 defects). **Action item before enterprise launch:** add `@vitest/coverage-v8` to quantitatively certify the SAD Gate 4 `>= 85%` code coverage target (tracked as `RSK-10` / Improvement #8).",
+    "grounded_rules": [
+      "Unfreeze:* Communicate `P0`\u2013`P2` support SLA matrix and runbook drills; replace ad-hoc spreadsheets with `GET /api/v1/admin/mis/kpis`.",
+      "Change:* Train operations on DLQ inspection/replay (`/api/v1/admin/comms/dlq`), refunds (`POST /orders/:id/refunds`), and 14-day return SOP.",
+      "Refreeze:* Enforce CI gates (`npm run verify:regression`, `npm test`, Playwright Chromium + Firefox) on every PR to `main` plus quarterly backup restore drills."
+    ],
+    "tags": [
+      "#docs",
+      "#SAD_SYSTEM_SPECIFICATION"
+    ]
+  },
+  {
+    "card_id": "RAG-DOC-0065",
+    "category": "docs",
+    "topic": "dollhouse Y2K (`DHY2K`) \u2014 Formal Software Requirements Specification (ISO/IEC/IEEE 29148:2018)",
+    "source_file": "docs/formal/SRS_IEEE_29148_SPECIFICATION.md",
+    "page_number": 1,
+    "summary": "# dollhouse Y2K (`DHY2K`) \u2014 Formal Software Requirements Specification (ISO/IEC/IEEE 29148:2018) **Protocol:** 10-Phase Requirements Engineering (`requirements-engineering-protocol`) **Standards:** ISO/IEC/IEEE 29148:201",
+    "key_entities": [],
+    "content": "# dollhouse Y2K (`DHY2K`) \u2014 Formal Software Requirements Specification (ISO/IEC/IEEE 29148:2018)\n\n**Protocol:** 10-Phase Requirements Engineering (`requirements-engineering-protocol`)  \n**Standards:** ISO/IEC/IEEE 29148:2018 \u00b7 ISO/IEC 25010 \u00b7 Kano Model \u00b7 ISO 31000 \u00b7 Jackson-Zave (1997)  \n**Codebase Baseline:** `DHY2K` (`main` @ `0302d97`)  \n**Date:** December 20, 2026\n\n---",
+    "grounded_rules": [
+      "Standards:** ISO/IEC/IEEE 29148:2018 \u00b7 ISO/IEC 25010 \u00b7 Kano Model \u00b7 ISO 31000 \u00b7 Jackson-Zave (1997)"
+    ],
+    "tags": [
+      "#docs",
+      "#SRS_IEEE_29148_SPECIFICATION"
+    ]
+  },
+  {
+    "card_id": "RAG-DOC-0066",
+    "category": "docs",
+    "topic": "Phase 1 \u2014 Feature Catalog (5 Operational Domains)",
+    "source_file": "docs/formal/SRS_IEEE_29148_SPECIFICATION.md",
+    "page_number": 2,
+    "summary": "## Phase 1 \u2014 Feature Catalog (5 Operational Domains) | Domain | Shipped v1.0 Baseline | v1.1 / v2.0 Expansion Candidates | | :--- | :--- | :--- | | **1. Storefront & Discovery** | 12-SKU catalog, Quick Links filter, 250m",
+    "key_entities": [
+      "Argon2id",
+      "BKL-006",
+      "CSP",
+      "DLQ",
+      "JSON-LD",
+      "KES",
+      "M-PESA",
+      "RBAC",
+      "Stripe",
+      "USD",
+      "USR-001",
+      "VAT"
+    ],
+    "content": "## Phase 1 \u2014 Feature Catalog (5 Operational Domains)\n\n| Domain | Shipped v1.0 Baseline | v1.1 / v2.0 Expansion Candidates |\n| :--- | :--- | :--- |\n| **1. Storefront & Discovery** | 12-SKU catalog, Quick Links filter, 250ms debounced search, `PrefixTrie`, `LRUCache(15)`, dual `KES`/`USD` toggle, single-row mobile header (`USR-001`), SEO/JSON-LD/sitemap/robots | Wishlist sync, multi-attribute facet filters, outfit recommender UI (`src/engines/math/discrete.js` BFS) |\n| **2. Cart, Pricing & Promos** | Integer-cent math, free-shipping progress meter (`KSh 2,500` / `$50`), `Y2KBABE10` promo FSM, bottom gift marquee (`KSh 3,750` / `$75`) | Tiered bundle promos, multi-currency wallet, gift-card redemption flow |\n| **3. Checkout, Payments & Fulfillment** | Atomic `BEGIN IMMEDIATE` checkout, immutable price snapshots, 16% inclusive KES VAT, M-PESA STK Push, Stripe Checkout session, HMAC-SHA256 idempotent webhooks, failed-callback restock, partial/full refunds | Frontend multi-step Checkout modal, live Daraja/Stripe HTTP adapters, automated courier tracking sync |\n| **4. Identity, Legal & Security** | Argon2id hashing, signed `HttpOnly` sessions, guest-to-user cart merge, 4-role RBAC, sliding-window rate limits, Win98 Legal/FAQ reader + Cookie Preferences (`BKL-006`), local CSS + `script-src 'self'` CSP, zero `innerHTML` | Frontend Sign-In/Register modal, double-submit CSRF tokens, self-serve Kenya DPA/GDPR export & delete APIs |\n| **5. Experience, Comms & MIS** | 6 pure FSMs, Win98 desktop chrome/Start Menu/tray, 8-track audio player with `AUDIO_ERROR` recovery, `P0`\u2013`P3` comms broker + circuit breaker + DLQ, `TPS \u2192 MIS \u2192 DSS` KPI API, structured JSON logger | Studio photography/licensed audio CDN, admin MIS React/HTML dashboard, consent-gated frontend telemetry |\n\n---",
+    "grounded_rules": [],
+    "tags": [
+      "#docs",
+      "#SRS_IEEE_29148_SPECIFICATION"
+    ]
+  },
+  {
+    "card_id": "RAG-DOC-0067",
+    "category": "docs",
+    "topic": "Phase 2 \u2014 Actor Taxonomy & UML Use Case Modeling (`UC-01`..`UC-18`)",
+    "source_file": "docs/formal/SRS_IEEE_29148_SPECIFICATION.md",
+    "page_number": 3,
+    "summary": "## Phase 2 \u2014 Actor Taxonomy & UML Use Case Modeling (`UC-01`..`UC-18`) - **Primary Actors:** Guest Shopper, Registered Shopper, Support Agent, Store Admin / Ops. - **Secondary Actors:** M-PESA Daraja Gateway, Stripe Gate",
+    "key_entities": [
+      "DLQ",
+      "KES",
+      "M-PESA",
+      "Stripe",
+      "USD",
+      "Y2KBABE10"
+    ],
+    "content": "## Phase 2 \u2014 Actor Taxonomy & UML Use Case Modeling (`UC-01`..`UC-18`)\n\n- **Primary Actors:** Guest Shopper, Registered Shopper, Support Agent, Store Admin / Ops.\n- **Secondary Actors:** M-PESA Daraja Gateway, Stripe Gateway, Messaging Providers (Email/WhatsApp/SMS), Search Engine Crawlers.\n\n```mermaid\nflowchart LR\n    Guest[\"Guest Shopper\"]\n    User[\"Registered Shopper\"]\n    Support[\"Support Agent\"]\n    Admin[\"Store Admin / Ops\"]\n    MPESA[\"M-PESA Daraja\"]\n    Stripe[\"Stripe Gateway\"]\n    Bot[\"Search Crawler\"]\n\n    UC01([\"UC-01 Browse Catalog & Filter\"])\n    UC02([\"UC-02 Search Products\"])\n    UC03([\"UC-03 Toggle KES/USD & Manage Cart\"])\n    UC04([\"UC-04 Apply Promo Y2KBABE10\"])\n    UC05([\"UC-05 Create Atomic Checkout\"])\n    UC06([\"UC-06 Pay via M-PESA STK Push\"])\n    UC07([\"UC-07 Pay via Stripe Checkout\"])\n    UC08([\"UC-08 Register / Login & Merge Cart\"])\n    UC09([\"UC-09 Subscribe to Club Newsletter\"])\n    UC10([\"UC-10 Play 8-Track Playlist\"])\n    UC11([\"UC-11 Deliver Priority Notifications\"])\n    UC12([\"UC-12 Inspect & Replay Comms DLQ\"])\n    UC13([\"UC-13 Ingest Analytics Telemetry\"])\n    UC14([\"UC-14 View MIS KPIs\"])\n    UC15([\"UC-15 Read Legal/FAQ & Set Cookies\"])\n    UC16([\"UC-16 Issue Partial/Full Refund\"])\n    UC17([\"UC-17 Manage Desktop Windows & Tray\"])\n    UC18([\"UC-18 Index SEO / Sitemap / Robots\"])\n\n    Guest --> UC01 & UC02 & UC03 & UC04 & UC05 & UC09 & UC10 & UC15 & UC17\n    User --> UC03 & UC05 & UC06 & UC07 & UC08 & UC15\n    UC06 <--> MPESA\n    UC07 <--> Stripe\n    UC05 --> UC11\n    Admin --> UC12 & UC14\n    Support --> UC16\n    Guest -.-> UC13\n    Bot --> UC18\n```\n\n---",
+    "grounded_rules": [],
+    "tags": [
+      "#docs",
+      "#SRS_IEEE_29148_SPECIFICATION"
+    ]
+  },
+  {
+    "card_id": "RAG-DOC-0068",
+    "category": "docs",
+    "topic": "Phase 3 \u2014 User Story Decomposition (`Given / When / Then`)",
+    "source_file": "docs/formal/SRS_IEEE_29148_SPECIFICATION.md",
+    "page_number": 4,
+    "summary": "## Phase 3 \u2014 User Story Decomposition (`Given / When / Then`) - **`US-01` (`UC-03`):** *As a Kenyan or international shopper*, I want to switch between `KES` and `USD` so prices and free-shipping banners reflect my curre",
+    "key_entities": [
+      "KES",
+      "SQLite",
+      "USD",
+      "Y2KBABE10"
+    ],
+    "content": "## Phase 3 \u2014 User Story Decomposition (`Given / When / Then`)\n\n- **`US-01` (`UC-03`):** *As a Kenyan or international shopper*, I want to switch between `KES` and `USD` so prices and free-shipping banners reflect my currency.\n  - **Given** a cart containing `starlet-bag` (`KSh 1,800`), **When** I click `#currency-toggle`, **Then** the badge switches to `USD`, prices display `$36.00`, the top banner shows `$50`, and the integer-cent equation remains balanced.\n- **`US-02` (`UC-04`):** *As a shopper*, I want to apply `y2kbabe10` case-insensitively and receive 10% off my subtotal.\n  - **Given** a non-empty cart, **When** I submit `y2kbabe10` in `#promo-form`, **Then** `promoApplyFSM` transitions `idle \u2192 validating \u2192 applied`, displaying `Y2KBABE10` pill and subtracting `Math.round(subtotalCents * 0.10)`.\n- **`US-03` (`UC-05`):** *As the store owner*, I want checkout to fail atomically on insufficient stock so items are never oversold.\n  - **Given** `stock_qty = 1`, **When** a shopper submits quantity `2` to `POST /api/v1/checkout/session`, **Then** SQLite executes `ROLLBACK`, `stock_qty` stays `1`, and the API returns HTTP `409 OUT_OF_STOCK`.\n- **`US-04` (`UC-06`/`UC-07`):** *As a shopper*, I want duplicate payment callbacks to settle my order only once.\n  - **Given** a settled `payment_events` row with `(provider, provider_event_id)`, **When** the gateway retries the webhook, **Then** the server returns `200` without double-charging, double-decrementing stock, or duplicating notifications.\n- **`US-05` (`UC-10`):** *As a shopper*, I want clear feedback if an audio track fails to load.\n  - **Given** `/assets/audio/*.mp3` returns `404`, **When** I click `#play-pause-btn`, **Then** `playerButtonFSM` enters `error`, showing `!`, `aria-label=\"Retry audio\"`, and `unavailable` status with zero page errors.\n- **`US-06` (`UC-15`):** *As a privacy-conscious shopper*, I want to inspect Terms/Privacy/Cookies and save my cookie consent choices.\n  - **Given** I click `cookie preferences` in the footer, **When** I toggle `Preferences` on and submit, **Then** `localStorage.dh_cookie_consent` saves `{ necessary: true, preferences: true, ... }` and `Strictly Necessary` remains locked checked & disabled.\n\n---",
+    "grounded_rules": [
+      "`US-01` (`UC-03`):** *As a Kenyan or international shopper*, I want to switch between `KES` and `USD` so prices and free-shipping banners reflect my currency.",
+      "`US-03` (`UC-05`):** *As the store owner*, I want checkout to fail atomically on insufficient stock so items are never oversold."
+    ],
+    "tags": [
+      "#docs",
+      "#SRS_IEEE_29148_SPECIFICATION"
+    ]
+  },
+  {
+    "card_id": "RAG-DOC-0069",
+    "category": "docs",
+    "topic": "Phase 4 \u2014 Behavioral Workflow Models",
+    "source_file": "docs/formal/SRS_IEEE_29148_SPECIFICATION.md",
+    "page_number": 5,
+    "summary": "## Phase 4 \u2014 Behavioral Workflow Models ```mermaid flowchart TD Start([\"Shopper Clicks Checkout\"]) --> Begin[\"BEGIN IMMEDIATE Transaction\"] Begin --> Stock{\"Live stock_qty >= qty?\"} Stock -- \"No\" --> Rollback[\"ROLLBACK +",
+    "key_entities": [
+      "M-PESA",
+      "Stripe",
+      "VAT"
+    ],
+    "content": "## Phase 4 \u2014 Behavioral Workflow Models\n\n```mermaid\nflowchart TD\n    Start([\"Shopper Clicks Checkout\"]) --> Begin[\"BEGIN IMMEDIATE Transaction\"]\n    Begin --> Stock{\"Live stock_qty >= qty?\"}\n    Stock -- \"No\" --> Rollback[\"ROLLBACK + Return 409 OUT_OF_STOCK\"]\n    Stock -- \"Yes\" --> Snap[\"Snapshot unit_price_cents<br/>Decrement stock \u00b7 Compute 16% Inclusive VAT\"]\n    Snap --> Commit[\"COMMIT Order (pending) + Clear Cart\"]\n    Commit --> Emit[\"Publish ORDER_CREATED (P1) & Optional STOCK_LOW (P0)\"]\n    Emit --> Pay[\"Initiate M-PESA STK / Stripe Session\"]\n    Pay --> Hook{\"Signed Webhook Received\"}\n    Hook -- \"Duplicate event_id\" --> AckDup[\"Return 200 Idempotent No-Op\"]\n    Hook -- \"Success\" --> Paid[\"Transition FSM -> paid<br/>Emit PAYMENT_CONFIRMED\"]\n    Hook -- \"Failure\" --> Restock[\"Transition FSM -> failed<br/>Restore stock_qty\"]\n```\n\n---",
+    "grounded_rules": [],
+    "tags": [
+      "#docs",
+      "#SRS_IEEE_29148_SPECIFICATION"
+    ]
+  },
+  {
+    "card_id": "RAG-DOC-0070",
+    "category": "docs",
+    "topic": "Phase 5 \u2014 ISO/IEC 25010 Quality Attributes (14 Verified Targets)",
+    "source_file": "docs/formal/SRS_IEEE_29148_SPECIFICATION.md",
+    "page_number": 6,
+    "summary": "## Phase 5 \u2014 ISO/IEC 25010 Quality Attributes (14 Verified Targets) | # | Characteristic | Attribute / Metric | Target SLA | Current Status (`0302d97`) | | :--- | :--- | :--- | :--- | :--- | | 1 | Functional Suitability ",
+    "key_entities": [
+      "Argon2id",
+      "CSP",
+      "DLQ",
+      "USR-001",
+      "Vitest"
+    ],
+    "content": "## Phase 5 \u2014 ISO/IEC 25010 Quality Attributes (14 Verified Targets)\n\n| # | Characteristic | Attribute / Metric | Target SLA | Current Status (`0302d97`) |\n| :--- | :--- | :--- | :--- | :--- |\n| 1 | Functional Suitability | Currency accounting equation | `0` mismatches | **PASS** (Ring 3 exhaustive sweep) |\n| 2 | Performance Efficiency | Static CSS payload size | `< 50 KB` min | **PASS** (`31.3 KB` `assets/styles.css`) |\n| 3 | Performance Efficiency | API request timeout guard | `<= 8,000 ms` | **PASS** (`AbortController` in `apiClient.js`) |\n| 4 | Performance Efficiency | RAG local semantic query latency | `< 50 ms` | **PASS** (`10.97 ms` over 246 cards) |\n| 5 | Compatibility | Viewports (`360\u00d7800`..`1440\u00d7900`) | `0 px` horiz overflow | **PASS** (Chromium 19/19 + WebKit 27.2) |\n| 6 | Usability | Mobile `<header>` density (`USR-001`) | 1 row, `<= 195 px` | **PASS** (Visually verified `360\u00d7800` & `375\u00d7812`) |\n| 7 | Usability | Reduced motion & ARIA names | `100%` compliant | **PASS** (`phase7-vvt-signoff.spec.js`) |\n| 8 | Reliability | Webhook idempotency | `100%` dedup | **PASS** (`UNIQUE(provider, provider_event_id)`) |\n| 9 | Reliability | Provider outage circuit breaker | Open @ 5 fails / 30s | **PASS** (`WHATSAPP \u2192 EMAIL` fallback + DLQ) |\n| 10 | Security | Unsafe DOM/JS sinks | `0` occurrences | **PASS** (Static audit across all layers) |\n| 11 | Security | Password storage | Argon2id | **PASS** (Node 24 `crypto.argon2Sync`) |\n| 12 | Security | Script CSP enforcement | `script-src 'self'` | **PASS** (Verified live on HTML & API) |\n| 13 | Maintainability | Automated regression guard | 5-ring CI gate | **PASS** (`8/8` + `109/109` Vitest) |\n| 14 | Portability | Zero native C++ npm addons | Node 24 built-ins only | **PASS** (`node:sqlite`, `node:crypto`) |\n\n---",
+    "grounded_rules": [],
+    "tags": [
+      "#docs",
+      "#SRS_IEEE_29148_SPECIFICATION"
+    ]
+  },
+  {
+    "card_id": "RAG-DOC-0071",
+    "category": "docs",
+    "topic": "Phase 6 \u2014 Kano Prioritization Plane (`kano_evaluator.py`)",
+    "source_file": "docs/formal/SRS_IEEE_29148_SPECIFICATION.md",
+    "page_number": 7,
+    "summary": "## Phase 6 \u2014 Kano Prioritization Plane (`kano_evaluator.py`) - **Must-Be ($M$) [Basic / Hygiene]:** `4` features (Non-negotiable MVP baseline) - **One-Dimensional ($O$) [Performance]:** `4` features (Linear satisfaction ",
+    "key_entities": [
+      "BKL-004",
+      "BKL-006",
+      "CSP",
+      "DLQ",
+      "KES",
+      "M-PESA",
+      "Stripe",
+      "USD",
+      "USR-001",
+      "Y2KBABE10"
+    ],
+    "content": "## Phase 6 \u2014 Kano Prioritization Plane (`kano_evaluator.py`)\n\n- **Must-Be ($M$) [Basic / Hygiene]:** `4` features (Non-negotiable MVP baseline)\n- **One-Dimensional ($O$) [Performance]:** `4` features (Linear satisfaction driver)\n- **Attractive ($A$) [Delighters]:** `3` features (Key competitive differentiators)\n- **Indifferent ($I$):** `1` feature\n\n| Feature ID | Feature Name | $\\mu_{\\text{func}}$ | $\\mu_{\\text{dys}}$ | $\\sigma$ | Kano Category | CS (Better) | DS (Worse) |\n|:---|:---|:---:|:---:|:---:|:---|:---:|:---:|\n| **FEAT-01** | M-PESA Daraja STK Push Checkout (KES) | 4.0 | 1.0 | 0.63 | **M** (Must-Be) | +0.2 | -1.0 |\n| **FEAT-02** | Atomic Checkout & Integer-Cent Currency Invariant | 3.8 | 1.0 | 0.4 | **M** (Must-Be) | +0.0 | -1.0 |\n| **FEAT-03** | Dual Currency Toggle (KES Default / USD Export) | 4.8 | 1.2 | 0.4 | **O** (One-Dimensional) | +0.8 | -0.8 |\n| **FEAT-04** | Y2K Win98 Desktop Chrome & 8-Track Audio Player | 5.0 | 2.8 | 0.0 | **A** (Attractive) | +1.0 | 0.0 |\n| **FEAT-05** | Secret Message Promo Unlock (Y2KBABE10) | 4.8 | 2.4 | 0.4 | **A** (Attractive) | +0.8 | 0.0 |\n| **FEAT-06** | Compact Single-Row Mobile Header (USR-001) | 4.8 | 1.0 | 0.4 | **O** (One-Dimensional) | +0.8 | -1.0 |\n| **FEAT-07** | Win98 Legal Reader & Cookie Preferences Modal (BKL-006) | 3.6 | 1.2 | 0.49 | **M** (Must-Be) | +0.0 | -0.8 |\n| **FEAT-08** | Comms Priority Queue, Circuit Breaker & DLQ Fallback | 3.8 | 1.2 | 0.4 | **M** (Must-Be) | +0.0 | -0.8 |\n| **FEAT-09** | TPS-MIS-DSS Live KPI & Anomaly Dashboard API | 4.8 | 2.4 | 0.4 | **A** (Attractive) | +0.8 | 0.0 |\n| **FEAT-10** | Stripe International Checkout & HMAC Webhooks | 4.6 | 1.0 | 0.49 | **O** (One-Dimensional) | +0.6 | -1.0 |\n| **FEAT-11** | Quick Links Filtering & Debounced Catalog Search | 4.8 | 1.2 | 0.4 | **O** (One-Dimensional) | +0.8 | -0.8 |\n| **FEAT-12** | Local Compiled Tailwind CSS & Strict CSP (BKL-004) | 3.8 | 1.6 | 0.4 | **I** (Indifferent) | +0.0 | -0.4 |\n\n---",
+    "grounded_rules": [
+      "Must-Be ($M$) [Basic / Hygiene]:** `4` features (Non-negotiable MVP baseline)"
+    ],
+    "tags": [
+      "#docs",
+      "#SRS_IEEE_29148_SPECIFICATION"
+    ]
+  },
+  {
+    "card_id": "RAG-DOC-0072",
+    "category": "docs",
+    "topic": "Phase 7 \u2014 Quantitative Project Risk Register (`risk_matrix_calc.py`)",
+    "source_file": "docs/formal/SRS_IEEE_29148_SPECIFICATION.md",
+    "page_number": 8,
+    "summary": "## Phase 7 \u2014 Quantitative Project Risk Register (`risk_matrix_calc.py`) - **Total Risks Assessed:** `16` (`3` CRITICAL, `2` HIGH, `7` MODERATE, `4` LOW) | Risk ID | Category | Risk Description | Prob ($P$) | Impact ($I$)",
+    "key_entities": [
+      "CSP",
+      "M-PESA",
+      "SQLite",
+      "XSS"
+    ],
+    "content": "## Phase 7 \u2014 Quantitative Project Risk Register (`risk_matrix_calc.py`)\n\n- **Total Risks Assessed:** `16` (`3` CRITICAL, `2` HIGH, `7` MODERATE, `4` LOW)\n\n| Risk ID | Category | Risk Description | Prob ($P$) | Impact ($I$) | Crit ($RC$) | Tier | Affected UCs |\n|:---|:---|:---|:---:|:---:|:---:|:---|:---|\n| **RSK-01** | Frontend / Revenue | Missing Frontend Auth & Payment Checkout Modal UI | 0.9 | 5.0 | **4.5** | **CRITICAL** | `UC-05, UC-06, UC-08` |\n| **RSK-06** | Financial / Payment | Live External Payment & Messaging Adapters Not Yet Connected | 0.8 | 4.0 | **3.2** | **CRITICAL** | `UC-06, UC-07, UC-11` |\n| **RSK-02** | Architecture / Scale | Single-Writer SQLite & In-Memory Rate Limiter / Comms Queue | 0.7 | 4.5 | **3.15** | **CRITICAL** | `UC-05, UC-11, UC-12` |\n| **RSK-03** | Financial / Payment | M-PESA Daraja API Downtime or Callback Delay | 0.45 | 5.0 | **2.25** | **HIGH** | `UC-06, UC-07` |\n| **RSK-11** | Media / Brand | Placeholder Generated Product/OG/MP3 Assets | 0.85 | 2.5 | **2.12** | **HIGH** | `UC-01, UC-10` |\n| **RSK-05** | Security / Legal | Missing Self-Serve Kenya DPA / GDPR Export & Delete APIs | 0.5 | 3.5 | **1.75** | **MODERATE** | `UC-15` |\n| **RSK-09** | Accessibility / UX | Unverified Color Contrast on Bubblegum Pink Text Accents | 0.55 | 3.0 | **1.65** | **MODERATE** | `UC-01, UC-02, UC-03` |\n| **RSK-07** | Analytics / Growth | Unwired Consent-Gated Frontend Analytics Telemetry | 0.65 | 2.5 | **1.62** | **MODERATE** | `UC-13, UC-14` |\n| **RSK-04** | Security / Compliance | Missing Explicit CSRF Token Enforcement on Mutating Routes | 0.35 | 4.5 | **1.57** | **MODERATE** | `UC-03, UC-05, UC-08` |\n| **RSK-10** | Quality / Testing | No Automated Code Coverage Gate Enforcing >= 85% | 0.6 | 2.5 | **1.5** | **MODERATE** | `UC-01, UC-05, UC-12` |\n| **RSK-08** | Security / CSP | Inline style Attributes & External Google Fonts CDN | 0.4 | 3.0 | **1.2** | **MODERATE** | `UC-01, UC-02` |\n| **RSK-15** | Ops / Reliability | Comms Webhook Delivery Failure & Silent Alert Drop | 0.25 | 4.0 | **1.0** | **MODERATE** | `UC-11, UC-12` |\n| **RSK-16** | Ops / Security | Static Dev Server (`scripts/serve.mjs`) Lacks Production Security Headers | 0.35 | 2.5 | **0.88** | **LOW** | `UC-01` |\n| **RSK-14** | Ops / Cross-Browser | Local Windows Firefox Binary Missing OS Runtime (`mozglue.dll`) | 0.3 | 2.0 | **0.6** | **LOW** | `UC-01, UC-15` |\n| **RSK-12** | Financial / Security | Floating-Point Rounding Drift in Price/Tax/Discount Math | 0.1 | 5.0 | **0.5** | **LOW** | `UC-03, UC-04, UC-05` |\n| **RSK-13** | Security / Injection | DOM-Based XSS via Search, Promo, or Newsletter Input | 0.1 | 5.0 | **0.5** | **LOW** | `UC-02, UC-04, UC-09` |\n\n---",
+    "grounded_rules": [],
+    "tags": [
+      "#docs",
+      "#SRS_IEEE_29148_SPECIFICATION"
+    ]
+  },
+  {
+    "card_id": "RAG-DOC-0073",
+    "category": "docs",
+    "topic": "Phase 8 \u2014 Jackson-Zave Formal Specifications (`jackson_zave_analyzer.py`)",
+    "source_file": "docs/formal/SRS_IEEE_29148_SPECIFICATION.md",
+    "page_number": 9,
+    "summary": "## Phase 8 \u2014 Jackson-Zave Formal Specifications (`jackson_zave_analyzer.py`) Validation result over `docs/formal/models/jackson_zave_specs.json`: > **`status: PASS` \u00b7 `total_specifications: 6` \u00b7 `total_errors: 0` \u00b7 `tota",
+    "key_entities": [
+      "Argon2id",
+      "DLQ",
+      "M-PESA",
+      "Stripe"
+    ],
+    "content": "## Phase 8 \u2014 Jackson-Zave Formal Specifications (`jackson_zave_analyzer.py`)\n\nValidation result over `docs/formal/models/jackson_zave_specs.json`:\n> **`status: PASS` \u00b7 `total_specifications: 6` \u00b7 `total_errors: 0` \u00b7 `total_warnings: 0`**\n\n| UC ID | Specification Title | Boundary Status | Satisfaction Argument |\n| :--- | :--- | :--- | :--- |\n| `UC-03` | Dual-Currency Integer-Cent Cart Math | **VALID** | $E \\land S \\implies R$ |\n| `UC-05` | Atomic Checkout & Stock Reservation | **VALID** | $E \\land S \\implies R$ |\n| `UC-06` | Idempotent M-PESA & Stripe Webhook Settlement | **VALID** | $E \\land S \\implies R$ |\n| `UC-08` | Argon2id Authentication & Guest Cart Merge | **VALID** | $E \\land S \\implies R$ |\n| `UC-11` | Priority Comms Delivery, Circuit Breaker & DLQ Fallback | **VALID** | $E \\land S \\implies R$ |\n| `UC-10` | Async Audio Playback & Error Recovery | **VALID** | $E \\land S \\implies R$ |\n\n---",
+    "grounded_rules": [],
+    "tags": [
+      "#docs",
+      "#SRS_IEEE_29148_SPECIFICATION"
+    ]
+  },
+  {
+    "card_id": "RAG-DOC-0074",
+    "category": "docs",
+    "topic": "Phase 9 \u2014 UI Widget I/O Table & Harel State Machines (`src/fsm/*`)",
+    "source_file": "docs/formal/SRS_IEEE_29148_SPECIFICATION.md",
+    "page_number": 10,
+    "summary": "## Phase 9 \u2014 UI Widget I/O Table & Harel State Machines (`src/fsm/*`) | Widget / FSM | Module | States | Key Guards & Side Effects | | :--- | :--- | :--- | :--- | | **Add to Cart Button** | `src/fsm/addToCartFSM.js` | `i",
+    "key_entities": [
+      "Y2KBABE10"
+    ],
+    "content": "## Phase 9 \u2014 UI Widget I/O Table & Harel State Machines (`src/fsm/*`)\n\n| Widget / FSM | Module | States | Key Guards & Side Effects |\n| :--- | :--- | :--- | :--- |\n| **Add to Cart Button** | `src/fsm/addToCartFSM.js` | `idle`, `adding`, `added`, `sold_out`, `error` | Double-click guard; `SCHEDULE_RESET` auto-revert |\n| **Audio Play/Pause** | `src/fsm/playerButtonFSM.js` | `paused`, `loading`, `playing`, `error` | `asyncLoad` \u2192 `LOAD_TRACK`; `AUDIO_ERROR` \u2192 `unavailable` / `Retry audio` |\n| **Promo Apply Form** | `src/fsm/promoApplyFSM.js` | `idle`, `validating`, `applied`, `invalid` | Case-insensitive `Y2KBABE10`; single code |\n| **Newsletter Signup** | `src/fsm/newsletterFSM.js` | `idle`, `submitting`, `subscribed`, `error` | `T4` email BVA (`<= 254` chars); `409` duplicate feedback |\n| **Start Menu** | `src/fsm/startMenuFSM.js` | `closed`, `open` | `Escape` & click-outside close + `FOCUS_TRIGGER` |\n| **Window Manager** | `src/fsm/windowFSM.js` | `open`, `minimized`, `closed` (per window) | Tray chip restore & `RESTORE_ALL` |\n\n```mermaid\nstateDiagram-v2\n    [*] --> paused\n    paused --> loading : CLICK (asyncLoad)\n    paused --> playing : CLICK (sync)\n    loading --> playing : AUDIO_READY\n    loading --> error : AUDIO_ERROR\n    playing --> paused : CLICK\n    playing --> playing : TRACK_END\n    error --> loading : CLICK / SELECT_TRACK\n```\n\n---",
+    "grounded_rules": [],
+    "tags": [
+      "#docs",
+      "#SRS_IEEE_29148_SPECIFICATION"
+    ]
+  },
+  {
+    "card_id": "RAG-DOC-0075",
+    "category": "docs",
+    "topic": "Phase 10 \u2014 ISO/IEC/IEEE 29148 Compliance Summary",
+    "source_file": "docs/formal/SRS_IEEE_29148_SPECIFICATION.md",
+    "page_number": 11,
+    "summary": "## Phase 10 \u2014 ISO/IEC/IEEE 29148 Compliance Summary This SRS satisfies ISO/IEC/IEEE 29148:2018 characteristics of **complete, consistent, verifiable, traceable, and unambiguous** specifications: - All **14 FRs**, **4 NFR",
+    "key_entities": [],
+    "content": "## Phase 10 \u2014 ISO/IEC/IEEE 29148 Compliance Summary\n\nThis SRS satisfies ISO/IEC/IEEE 29148:2018 characteristics of **complete, consistent, verifiable, traceable, and unambiguous** specifications:\n- All **14 FRs**, **4 NFR families**, **18 UCs**, and **16 quantified risks** trace directly to files and tests inside `DHY2K`.\n- All 6 formal validation tools executed cleanly (`0` errors, `0` warnings on DFD, 3NF, and Jackson-Zave).\n- Unclosed commercial launch gaps (`RSK-01`, `RSK-06`, `RSK-02`, and moderate items) are prioritized for execution in [GAP_ANALYSIS_AND_IMPROVEMENTS.md](file:///c:/Users/user/Documents/DHY2K/docs/formal/GAP_ANALYSIS_AND_IMPROVEMENTS.md).",
+    "grounded_rules": [
+      "All **14 FRs**, **4 NFR families**, **18 UCs**, and **16 quantified risks** trace directly to files and tests inside `DHY2K`."
+    ],
+    "tags": [
+      "#docs",
+      "#SRS_IEEE_29148_SPECIFICATION"
+    ]
+  },
+  {
+    "card_id": "RAG-SPEC-0076",
     "category": "spec",
     "topic": "dollhouse Y2K \u2014 Master Agent Index & Prototype Spec",
     "source_file": "specs/00_master_index.md",
@@ -720,7 +1478,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0038",
+    "card_id": "RAG-SPEC-0077",
     "category": "spec",
     "topic": "1\\. How an Agent Should Pick Up This Project",
     "source_file": "specs/00_master_index.md",
@@ -735,7 +1493,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0039",
+    "card_id": "RAG-SPEC-0078",
     "category": "spec",
     "topic": "2\\. Complete Document Registry (Part 1)",
     "source_file": "specs/00_master_index.md",
@@ -759,7 +1517,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0040",
+    "card_id": "RAG-SPEC-0079",
     "category": "spec",
     "topic": "2\\. Complete Document Registry (Part 2)",
     "source_file": "specs/00_master_index.md",
@@ -777,7 +1535,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0041",
+    "card_id": "RAG-SPEC-0080",
     "category": "spec",
     "topic": "3\\. Prototype Artifact Manifest (`index.html`)",
     "source_file": "specs/00_master_index.md",
@@ -792,7 +1550,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0042",
+    "card_id": "RAG-SPEC-0081",
     "category": "spec",
     "topic": "Aesthetic & Design System",
     "source_file": "specs/00_master_index.md",
@@ -807,7 +1565,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0043",
+    "card_id": "RAG-SPEC-0082",
     "category": "spec",
     "topic": "Core Modules Inside Prototype",
     "source_file": "specs/00_master_index.md",
@@ -824,7 +1582,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0044",
+    "card_id": "RAG-SPEC-0083",
     "category": "spec",
     "topic": "Prototype Source Storage Slot",
     "source_file": "specs/00_master_index.md",
@@ -839,7 +1597,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0045",
+    "card_id": "RAG-SPEC-0084",
     "category": "spec",
     "topic": "4\\. Recommended Agent Build Sequence",
     "source_file": "specs/00_master_index.md",
@@ -854,7 +1612,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0046",
+    "card_id": "RAG-SPEC-0085",
     "category": "spec",
     "topic": "\ufeffdollhouse Y2K \u2014 Mathematical & Analytical Engines",
     "source_file": "specs/01_math_engines.md",
@@ -869,7 +1627,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0047",
+    "card_id": "RAG-SPEC-0086",
     "category": "spec",
     "topic": "1.1 Demand Forecasting & Reorder Engine",
     "source_file": "specs/01_math_engines.md",
@@ -884,7 +1642,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0048",
+    "card_id": "RAG-SPEC-0087",
     "category": "spec",
     "topic": "[smart-chip]1.2 Conversion Funnel & A/B Testing Engine",
     "source_file": "specs/01_math_engines.md",
@@ -901,7 +1659,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0049",
+    "card_id": "RAG-SPEC-0088",
     "category": "spec",
     "topic": "[smart-chip]1.3 Recommendation & Affinity Engine (Conditional Probability)",
     "source_file": "specs/01_math_engines.md",
@@ -916,7 +1674,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0050",
+    "card_id": "RAG-SPEC-0089",
     "category": "spec",
     "topic": "[smart-chip]1.4 Anomaly & Fraud Signal Engine",
     "source_file": "specs/01_math_engines.md",
@@ -933,7 +1691,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0051",
+    "card_id": "RAG-SPEC-0090",
     "category": "spec",
     "topic": "2.1 Cart, Bundle & Promo Eligibility Engine (Boolean Logic & Set Theory)",
     "source_file": "specs/01_math_engines.md",
@@ -948,7 +1706,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0052",
+    "card_id": "RAG-SPEC-0091",
     "category": "spec",
     "topic": "[smart-chip]2.2 Finite State Machine (FSM) Transition Guard Engine",
     "source_file": "specs/01_math_engines.md",
@@ -963,7 +1721,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0053",
+    "card_id": "RAG-SPEC-0092",
     "category": "spec",
     "topic": "[smart-chip]2.3 Product Variant & Category Graph Engine (Graphs & Trees)",
     "source_file": "specs/01_math_engines.md",
@@ -978,7 +1736,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0054",
+    "card_id": "RAG-SPEC-0093",
     "category": "spec",
     "topic": "[smart-chip]2.4 Inventory & Shipping Combinatorics Engine",
     "source_file": "specs/01_math_engines.md",
@@ -993,7 +1751,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0055",
+    "card_id": "RAG-SPEC-0094",
     "category": "spec",
     "topic": "[smart-chip]3. Calculus Engines (Used Where Continuous Optimization Helps)",
     "source_file": "specs/01_math_engines.md",
@@ -1008,7 +1766,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0056",
+    "card_id": "RAG-SPEC-0095",
     "category": "spec",
     "topic": "3.1 Dynamic Pricing & Revenue Optimization Engine (First Derivative / Marginal Analysis)",
     "source_file": "specs/01_math_engines.md",
@@ -1023,7 +1781,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0057",
+    "card_id": "RAG-SPEC-0096",
     "category": "spec",
     "topic": "[smart-chip]3.2 Sales Momentum & Decay Rate Engine (Derivatives & Exponential Decay)",
     "source_file": "specs/01_math_engines.md",
@@ -1038,7 +1796,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0058",
+    "card_id": "RAG-SPEC-0097",
     "category": "spec",
     "topic": "[smart-chip]3.3 Continuous Audio Scrubber & Smooth Easing Engine",
     "source_file": "specs/01_math_engines.md",
@@ -1053,7 +1811,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0059",
+    "card_id": "RAG-SPEC-0098",
     "category": "spec",
     "topic": "\ufeffdollhouse Y2K \u2014 Networking & Communication Engine",
     "source_file": "specs/02_comms_engine.md",
@@ -1068,7 +1826,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0060",
+    "card_id": "RAG-SPEC-0099",
     "category": "spec",
     "topic": "1. Purpose & Scope",
     "source_file": "specs/02_comms_engine.md",
@@ -1085,7 +1843,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0061",
+    "card_id": "RAG-SPEC-0100",
     "category": "spec",
     "topic": "2. Architecture & Message Envelope",
     "source_file": "specs/02_comms_engine.md",
@@ -1100,7 +1858,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0062",
+    "card_id": "RAG-SPEC-0101",
     "category": "spec",
     "topic": "Unified Message Envelope",
     "source_file": "specs/02_comms_engine.md",
@@ -1117,7 +1875,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0063",
+    "card_id": "RAG-SPEC-0102",
     "category": "spec",
     "topic": "[smart-chip]Channel Routing Types",
     "source_file": "specs/02_comms_engine.md",
@@ -1134,7 +1892,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0064",
+    "card_id": "RAG-SPEC-0103",
     "category": "spec",
     "topic": "Priority Tiering",
     "source_file": "specs/02_comms_engine.md",
@@ -1152,7 +1910,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0065",
+    "card_id": "RAG-SPEC-0104",
     "category": "spec",
     "topic": "3. Core Engine Flow",
     "source_file": "specs/02_comms_engine.md",
@@ -1167,7 +1925,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0066",
+    "card_id": "RAG-SPEC-0105",
     "category": "spec",
     "topic": "[smart-chip]4. Pub/Sub Event Routing Table",
     "source_file": "specs/02_comms_engine.md",
@@ -1182,7 +1940,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0067",
+    "card_id": "RAG-SPEC-0106",
     "category": "spec",
     "topic": "5. Networking Reliability & Security Rules",
     "source_file": "specs/02_comms_engine.md",
@@ -1201,7 +1959,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0068",
+    "card_id": "RAG-SPEC-0107",
     "category": "spec",
     "topic": "dollhouse Y2K \u2014 Database Schema & Entity-Relationship (ER) Model",
     "source_file": "specs/03_db_schema.md",
@@ -1216,7 +1974,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0069",
+    "card_id": "RAG-SPEC-0108",
     "category": "spec",
     "topic": "1\\. Design Principles",
     "source_file": "specs/03_db_schema.md",
@@ -1231,7 +1989,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0070",
+    "card_id": "RAG-SPEC-0109",
     "category": "spec",
     "topic": "USER",
     "source_file": "specs/03_db_schema.md",
@@ -1246,7 +2004,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0071",
+    "card_id": "RAG-SPEC-0110",
     "category": "spec",
     "topic": "CATEGORY",
     "source_file": "specs/03_db_schema.md",
@@ -1261,7 +2019,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0072",
+    "card_id": "RAG-SPEC-0111",
     "category": "spec",
     "topic": "PRODUCT",
     "source_file": "specs/03_db_schema.md",
@@ -1276,7 +2034,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0073",
+    "card_id": "RAG-SPEC-0112",
     "category": "spec",
     "topic": "CART",
     "source_file": "specs/03_db_schema.md",
@@ -1291,7 +2049,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0074",
+    "card_id": "RAG-SPEC-0113",
     "category": "spec",
     "topic": "CART\\_ITEM",
     "source_file": "specs/03_db_schema.md",
@@ -1306,7 +2064,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0075",
+    "card_id": "RAG-SPEC-0114",
     "category": "spec",
     "topic": "ORDER",
     "source_file": "specs/03_db_schema.md",
@@ -1321,7 +2079,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0076",
+    "card_id": "RAG-SPEC-0115",
     "category": "spec",
     "topic": "ORDER\\_ITEM",
     "source_file": "specs/03_db_schema.md",
@@ -1336,7 +2094,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0077",
+    "card_id": "RAG-SPEC-0116",
     "category": "spec",
     "topic": "PROMO\\_CODE",
     "source_file": "specs/03_db_schema.md",
@@ -1351,7 +2109,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0078",
+    "card_id": "RAG-SPEC-0117",
     "category": "spec",
     "topic": "PLAYLIST\\_TRACK",
     "source_file": "specs/03_db_schema.md",
@@ -1366,7 +2124,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0079",
+    "card_id": "RAG-SPEC-0118",
     "category": "spec",
     "topic": "NEWSLETTER\\_SUBSCRIBER",
     "source_file": "specs/03_db_schema.md",
@@ -1381,7 +2139,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0080",
+    "card_id": "RAG-SPEC-0119",
     "category": "spec",
     "topic": "MESSAGE\\_NOTIFICATION",
     "source_file": "specs/03_db_schema.md",
@@ -1396,7 +2154,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0081",
+    "card_id": "RAG-SPEC-0120",
     "category": "spec",
     "topic": "MEDIA\\_ASSET",
     "source_file": "specs/03_db_schema.md",
@@ -1411,7 +2169,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0082",
+    "card_id": "RAG-SPEC-0121",
     "category": "spec",
     "topic": "ANALYTICS\\_EVENT",
     "source_file": "specs/03_db_schema.md",
@@ -1426,7 +2184,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0083",
+    "card_id": "RAG-SPEC-0122",
     "category": "spec",
     "topic": "3\\. Relationships & Cardinalities",
     "source_file": "specs/03_db_schema.md",
@@ -1441,7 +2199,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0084",
+    "card_id": "RAG-SPEC-0123",
     "category": "spec",
     "topic": "4.1 Indexing Strategy",
     "source_file": "specs/03_db_schema.md",
@@ -1456,7 +2214,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0085",
+    "card_id": "RAG-SPEC-0124",
     "category": "spec",
     "topic": "4.2 Data Integrity Check Constraints",
     "source_file": "specs/03_db_schema.md",
@@ -1471,7 +2229,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0086",
+    "card_id": "RAG-SPEC-0125",
     "category": "spec",
     "topic": "dollhouse Y2K \u2014 Data Structures & Algorithms (DSA)",
     "source_file": "specs/04_dsa.md",
@@ -1486,7 +2244,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0087",
+    "card_id": "RAG-SPEC-0126",
     "category": "spec",
     "topic": "1\\. Data Structure Mapping Table",
     "source_file": "specs/04_dsa.md",
@@ -1501,7 +2259,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0088",
+    "card_id": "RAG-SPEC-0127",
     "category": "spec",
     "topic": "2.1 Debounced Search & Scoring Algorithm",
     "source_file": "specs/04_dsa.md",
@@ -1516,7 +2274,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0089",
+    "card_id": "RAG-SPEC-0128",
     "category": "spec",
     "topic": "2.2 LRU Cache for Recently Viewed Products (`capacity = 15`)",
     "source_file": "specs/04_dsa.md",
@@ -1531,7 +2289,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0090",
+    "card_id": "RAG-SPEC-0129",
     "category": "spec",
     "topic": "2.3 Exact Integer-Cent Cart Checkout Algorithm",
     "source_file": "specs/04_dsa.md",
@@ -1546,7 +2304,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0091",
+    "card_id": "RAG-SPEC-0130",
     "category": "spec",
     "topic": "2.4 Window Z-Order & Focus Algorithm",
     "source_file": "specs/04_dsa.md",
@@ -1561,7 +2319,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0092",
+    "card_id": "RAG-SPEC-0131",
     "category": "spec",
     "topic": "2.5 Circular Playlist Navigation",
     "source_file": "specs/04_dsa.md",
@@ -1576,7 +2334,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0093",
+    "card_id": "RAG-SPEC-0132",
     "category": "spec",
     "topic": "\ufeffdollhouse Y2K \u2014 Managerial Suite (MIS, Marketing, Research, Media)",
     "source_file": "specs/05_managerial_suite.md",
@@ -1591,7 +2349,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0094",
+    "card_id": "RAG-SPEC-0133",
     "category": "spec",
     "topic": "1. Management Information System (MIS)",
     "source_file": "specs/05_managerial_suite.md",
@@ -1606,7 +2364,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0095",
+    "card_id": "RAG-SPEC-0134",
     "category": "spec",
     "topic": "Core KPI Table",
     "source_file": "specs/05_managerial_suite.md",
@@ -1621,7 +2379,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0096",
+    "card_id": "RAG-SPEC-0135",
     "category": "spec",
     "topic": "2. Marketing Department",
     "source_file": "specs/05_managerial_suite.md",
@@ -1638,7 +2396,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0097",
+    "card_id": "RAG-SPEC-0136",
     "category": "spec",
     "topic": "3. Research Methods Department",
     "source_file": "specs/05_managerial_suite.md",
@@ -1653,7 +2411,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0098",
+    "card_id": "RAG-SPEC-0137",
     "category": "spec",
     "topic": "4. Media Management Department",
     "source_file": "specs/05_managerial_suite.md",
@@ -1668,7 +2426,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0099",
+    "card_id": "RAG-SPEC-0138",
     "category": "spec",
     "topic": "YESISdollhouse Y2K \u2014 Agentic Execution Manual (Prototype to Production)",
     "source_file": "specs/07_execution_manual.md",
@@ -1683,7 +2441,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0100",
+    "card_id": "RAG-SPEC-0139",
     "category": "spec",
     "topic": "Primary Objective",
     "source_file": "specs/07_execution_manual.md",
@@ -1698,7 +2456,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0101",
+    "card_id": "RAG-SPEC-0140",
     "category": "spec",
     "topic": "Core Agent Laws",
     "source_file": "specs/07_execution_manual.md",
@@ -1718,7 +2476,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0102",
+    "card_id": "RAG-SPEC-0141",
     "category": "spec",
     "topic": "2\\. Multi-Agent Workforce Topology",
     "source_file": "specs/07_execution_manual.md",
@@ -1737,7 +2495,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0103",
+    "card_id": "RAG-SPEC-0142",
     "category": "spec",
     "topic": "3\\. Phase-by-Phase Execution Playbook (Phase 0 to Phase 7\\)",
     "source_file": "specs/07_execution_manual.md",
@@ -1752,7 +2510,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0104",
+    "card_id": "RAG-SPEC-0143",
     "category": "spec",
     "topic": "Phase 0: Workspace Setup & Baseline Capture",
     "source_file": "specs/07_execution_manual.md",
@@ -1769,7 +2527,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0105",
+    "card_id": "RAG-SPEC-0144",
     "category": "spec",
     "topic": "Phase 1: TDD Harness & Pure State Extraction",
     "source_file": "specs/07_execution_manual.md",
@@ -1790,7 +2548,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0106",
+    "card_id": "RAG-SPEC-0145",
     "category": "spec",
     "topic": "Phase 2: API Adapter Decoupling (`apiClient.js`)",
     "source_file": "specs/07_execution_manual.md",
@@ -1807,7 +2565,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0107",
+    "card_id": "RAG-SPEC-0146",
     "category": "spec",
     "topic": "Phase 3: Database Provisioning & Core DSA Services",
     "source_file": "specs/07_execution_manual.md",
@@ -1826,7 +2584,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0108",
+    "card_id": "RAG-SPEC-0147",
     "category": "spec",
     "topic": "Phase 4: Backend REST API Implementation",
     "source_file": "specs/07_execution_manual.md",
@@ -1843,7 +2601,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0109",
+    "card_id": "RAG-SPEC-0148",
     "category": "spec",
     "topic": "Phase 5: Networking & Communication Engine",
     "source_file": "specs/07_execution_manual.md",
@@ -1862,7 +2620,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0110",
+    "card_id": "RAG-SPEC-0149",
     "category": "spec",
     "topic": "Phase 6: Mathematical, Analytical & MIS Layer",
     "source_file": "specs/07_execution_manual.md",
@@ -1879,7 +2637,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0111",
+    "card_id": "RAG-SPEC-0150",
     "category": "spec",
     "topic": "Phase 7: VVT, Security Audit, Production Cutover & Sign-Off",
     "source_file": "specs/07_execution_manual.md",
@@ -1899,7 +2657,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0112",
+    "card_id": "RAG-SPEC-0151",
     "category": "spec",
     "topic": "4\\. Standard Stop-and-Escalate Triggers (When an Agent Must Pause)",
     "source_file": "specs/07_execution_manual.md",
@@ -1916,7 +2674,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0113",
+    "card_id": "RAG-SPEC-0152",
     "category": "spec",
     "topic": "5\\. Master Bootstrap Prompt (Copy-Paste to Start an Agent)",
     "source_file": "specs/07_execution_manual.md",
@@ -1938,7 +2696,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0114",
+    "card_id": "RAG-SPEC-0153",
     "category": "spec",
     "topic": "dollhouse Y2K \u2014 08 Payments, Checkout & Fulfillment Spec",
     "source_file": "specs/08_payments_checkout.md",
@@ -1953,7 +2711,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0115",
+    "card_id": "RAG-SPEC-0154",
     "category": "spec",
     "topic": "1.1 Platform Scope",
     "source_file": "specs/08_payments_checkout.md",
@@ -1973,7 +2731,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0116",
+    "card_id": "RAG-SPEC-0155",
     "category": "spec",
     "topic": "1.2 Integer Minor-Unit Storage Invariant",
     "source_file": "specs/08_payments_checkout.md",
@@ -1992,7 +2750,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0117",
+    "card_id": "RAG-SPEC-0156",
     "category": "spec",
     "topic": "1.3 Transactional Balance Invariant",
     "source_file": "specs/08_payments_checkout.md",
@@ -2009,7 +2767,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0118",
+    "card_id": "RAG-SPEC-0157",
     "category": "spec",
     "topic": "2\\. Payment State Machine (`paymentFSM`)",
     "source_file": "specs/08_payments_checkout.md",
@@ -2024,7 +2782,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0119",
+    "card_id": "RAG-SPEC-0158",
     "category": "spec",
     "topic": "2.1 State Definitions & Transition Matrix",
     "source_file": "specs/08_payments_checkout.md",
@@ -2042,7 +2800,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0120",
+    "card_id": "RAG-SPEC-0159",
     "category": "spec",
     "topic": "2.2 Idempotency & Webhook Deduplication Rules",
     "source_file": "specs/08_payments_checkout.md",
@@ -2057,7 +2815,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0121",
+    "card_id": "RAG-SPEC-0160",
     "category": "spec",
     "topic": "3.1 M-PESA STK Push (Local Kenya)",
     "source_file": "specs/08_payments_checkout.md",
@@ -2074,7 +2832,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0122",
+    "card_id": "RAG-SPEC-0161",
     "category": "spec",
     "topic": "3.1.1 Initiation Endpoint: `POST /api/v1/payments/mpesa/stk-push",
     "source_file": "specs/08_payments_checkout.md",
@@ -2091,7 +2849,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0123",
+    "card_id": "RAG-SPEC-0162",
     "category": "spec",
     "topic": "3.1.2 Callback Ingestion: `POST /api/v1/webhooks/mpesa",
     "source_file": "specs/08_payments_checkout.md",
@@ -2106,7 +2864,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0124",
+    "card_id": "RAG-SPEC-0163",
     "category": "spec",
     "topic": "3.2 Stripe Checkout & PaymentIntents (International)",
     "source_file": "specs/08_payments_checkout.md",
@@ -2123,7 +2881,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0125",
+    "card_id": "RAG-SPEC-0164",
     "category": "spec",
     "topic": "3.2.1 Session Creation: `POST /api/v1/payments/stripe/session",
     "source_file": "specs/08_payments_checkout.md",
@@ -2140,7 +2898,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0126",
+    "card_id": "RAG-SPEC-0165",
     "category": "spec",
     "topic": "3.2.2 Webhook Handling: `POST /api/v1/webhooks/stripe",
     "source_file": "specs/08_payments_checkout.md",
@@ -2157,7 +2915,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0127",
+    "card_id": "RAG-SPEC-0166",
     "category": "spec",
     "topic": "4.1 Free Shipping Threshold Engine",
     "source_file": "specs/08_payments_checkout.md",
@@ -2180,7 +2938,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0128",
+    "card_id": "RAG-SPEC-0167",
     "category": "spec",
     "topic": "4.2 Shipping Zones Table",
     "source_file": "specs/08_payments_checkout.md",
@@ -2198,7 +2956,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0129",
+    "card_id": "RAG-SPEC-0168",
     "category": "spec",
     "topic": "4.3 Tax & VAT Calculation",
     "source_file": "specs/08_payments_checkout.md",
@@ -2219,7 +2977,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0130",
+    "card_id": "RAG-SPEC-0169",
     "category": "spec",
     "topic": "5.1 Order Cancellation Logic",
     "source_file": "specs/08_payments_checkout.md",
@@ -2236,7 +2994,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0131",
+    "card_id": "RAG-SPEC-0170",
     "category": "spec",
     "topic": "5.2 Fulfillment Pipeline",
     "source_file": "specs/08_payments_checkout.md",
@@ -2253,7 +3011,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0132",
+    "card_id": "RAG-SPEC-0171",
     "category": "spec",
     "topic": "5.3 Refund Engine & Accounting Ledger",
     "source_file": "specs/08_payments_checkout.md",
@@ -2270,7 +3028,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0133",
+    "card_id": "RAG-SPEC-0172",
     "category": "spec",
     "topic": "6\\. Agent Implementation Checklist",
     "source_file": "specs/08_payments_checkout.md",
@@ -2288,7 +3046,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0134",
+    "card_id": "RAG-SPEC-0173",
     "category": "spec",
     "topic": "\ufeffdollhouse Y2K \u2014 09 Auth, RBAC, Security & Legal Compliance Spec",
     "source_file": "specs/09_auth_security.md",
@@ -2305,7 +3063,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0135",
+    "card_id": "RAG-SPEC-0174",
     "category": "spec",
     "topic": "1. Authentication & Session Model",
     "source_file": "specs/09_auth_security.md",
@@ -2325,7 +3083,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0136",
+    "card_id": "RAG-SPEC-0175",
     "category": "spec",
     "topic": "2. Role-Based Access Control (RBAC) Matrix",
     "source_file": "specs/09_auth_security.md",
@@ -2343,7 +3101,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0137",
+    "card_id": "RAG-SPEC-0176",
     "category": "spec",
     "topic": "3. Application Security & Rate Limiting",
     "source_file": "specs/09_auth_security.md",
@@ -2361,7 +3119,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0138",
+    "card_id": "RAG-SPEC-0177",
     "category": "spec",
     "topic": "Rate Limits",
     "source_file": "specs/09_auth_security.md",
@@ -2376,7 +3134,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0139",
+    "card_id": "RAG-SPEC-0178",
     "category": "spec",
     "topic": "4. Legal & Data Privacy Compliance",
     "source_file": "specs/09_auth_security.md",
@@ -2391,7 +3149,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0140",
+    "card_id": "RAG-SPEC-0179",
     "category": "spec",
     "topic": "5. Agent Implementation Checklist",
     "source_file": "specs/09_auth_security.md",
@@ -2408,7 +3166,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0141",
+    "card_id": "RAG-SPEC-0180",
     "category": "spec",
     "topic": "1. Environment Matrix",
     "source_file": "specs/10_devops_cicd.md",
@@ -2426,7 +3184,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0142",
+    "card_id": "RAG-SPEC-0181",
     "category": "spec",
     "topic": "On Pull Request",
     "source_file": "specs/10_devops_cicd.md",
@@ -2444,7 +3202,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0143",
+    "card_id": "RAG-SPEC-0182",
     "category": "spec",
     "topic": "On Merge to `main",
     "source_file": "specs/10_devops_cicd.md",
@@ -2459,7 +3217,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0144",
+    "card_id": "RAG-SPEC-0183",
     "category": "spec",
     "topic": "Database Migrations",
     "source_file": "specs/10_devops_cicd.md",
@@ -2476,7 +3234,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0145",
+    "card_id": "RAG-SPEC-0184",
     "category": "spec",
     "topic": "3. Infrastructure & Hosting Targets",
     "source_file": "specs/10_devops_cicd.md",
@@ -2491,7 +3249,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0146",
+    "card_id": "RAG-SPEC-0185",
     "category": "spec",
     "topic": "Structured Logging",
     "source_file": "specs/10_devops_cicd.md",
@@ -2508,7 +3266,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0147",
+    "card_id": "RAG-SPEC-0186",
     "category": "spec",
     "topic": "Health Checks",
     "source_file": "specs/10_devops_cicd.md",
@@ -2523,7 +3281,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0148",
+    "card_id": "RAG-SPEC-0187",
     "category": "spec",
     "topic": "Alert Thresholds",
     "source_file": "specs/10_devops_cicd.md",
@@ -2540,7 +3298,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0149",
+    "card_id": "RAG-SPEC-0188",
     "category": "spec",
     "topic": "Database Backups",
     "source_file": "specs/10_devops_cicd.md",
@@ -2555,7 +3313,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0150",
+    "card_id": "RAG-SPEC-0189",
     "category": "spec",
     "topic": "Rollback Plan",
     "source_file": "specs/10_devops_cicd.md",
@@ -2572,7 +3330,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0151",
+    "card_id": "RAG-SPEC-0190",
     "category": "spec",
     "topic": "dollhouse Y2K \u2014 11 Prototype Source & Asset Bundle Manifest",
     "source_file": "specs/11_asset_manifest.md",
@@ -2587,7 +3345,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0152",
+    "card_id": "RAG-SPEC-0191",
     "category": "spec",
     "topic": "1\\. Purpose",
     "source_file": "specs/11_asset_manifest.md",
@@ -2602,7 +3360,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0153",
+    "card_id": "RAG-SPEC-0192",
     "category": "spec",
     "topic": "2\\. Canonical Project Directory Layout",
     "source_file": "specs/11_asset_manifest.md",
@@ -2619,7 +3377,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0154",
+    "card_id": "RAG-SPEC-0193",
     "category": "spec",
     "topic": "3\\. Asset Inventory & Replacement Checklist",
     "source_file": "specs/11_asset_manifest.md",
@@ -2634,7 +3392,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0155",
+    "card_id": "RAG-SPEC-0194",
     "category": "spec",
     "topic": "4\\. Phase 0 Source Storage Slot & Integrity Check",
     "source_file": "specs/11_asset_manifest.md",
@@ -2649,7 +3407,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0156",
+    "card_id": "RAG-SPEC-0195",
     "category": "spec",
     "topic": "\ufeffdollhouse Y2K \u2014 12 SEO, Discoverability & Customer Support SOP",
     "source_file": "specs/12_seo_support.md",
@@ -2664,7 +3422,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0157",
+    "card_id": "RAG-SPEC-0196",
     "category": "spec",
     "topic": "1.1 Meta & Head Tags",
     "source_file": "specs/12_seo_support.md",
@@ -2681,7 +3439,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0158",
+    "card_id": "RAG-SPEC-0197",
     "category": "spec",
     "topic": "1.2 Open Graph & Twitter Cards",
     "source_file": "specs/12_seo_support.md",
@@ -2696,7 +3454,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0159",
+    "card_id": "RAG-SPEC-0198",
     "category": "spec",
     "topic": "1.3 Technical Crawl Files",
     "source_file": "specs/12_seo_support.md",
@@ -2711,7 +3469,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0160",
+    "card_id": "RAG-SPEC-0199",
     "category": "spec",
     "topic": "1.4 Structured Data (JSON-LD)",
     "source_file": "specs/12_seo_support.md",
@@ -2731,7 +3489,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0161",
+    "card_id": "RAG-SPEC-0200",
     "category": "spec",
     "topic": "2.1 Shipping & Delivery",
     "source_file": "specs/12_seo_support.md",
@@ -2748,7 +3506,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0162",
+    "card_id": "RAG-SPEC-0201",
     "category": "spec",
     "topic": "2.2 Returns & Exchanges",
     "source_file": "specs/12_seo_support.md",
@@ -2765,7 +3523,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0163",
+    "card_id": "RAG-SPEC-0202",
     "category": "spec",
     "topic": "2.3 Promotional Codes",
     "source_file": "specs/12_seo_support.md",
@@ -2782,7 +3540,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0164",
+    "card_id": "RAG-SPEC-0203",
     "category": "spec",
     "topic": "2.4 Payment Infrastructure",
     "source_file": "specs/12_seo_support.md",
@@ -2799,7 +3557,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0165",
+    "card_id": "RAG-SPEC-0204",
     "category": "spec",
     "topic": "3.1 Support Channels & Record Linkage",
     "source_file": "specs/12_seo_support.md",
@@ -2816,7 +3574,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0166",
+    "card_id": "RAG-SPEC-0205",
     "category": "spec",
     "topic": "3.2 Ticket Triage & SLA Matrix",
     "source_file": "specs/12_seo_support.md",
@@ -2831,7 +3589,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0167",
+    "card_id": "RAG-SPEC-0206",
     "category": "spec",
     "topic": "3.3 Returns & Refund Standard Operating Procedure",
     "source_file": "specs/12_seo_support.md",
@@ -2848,7 +3606,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0168",
+    "card_id": "RAG-SPEC-0207",
     "category": "spec",
     "topic": "\ufeffdollhouse Y2K \u2014 13 Legal & Help Center Copy (Terms, Privacy, Cookies, FAQ)",
     "source_file": "specs/13_legal_copy.md",
@@ -2863,7 +3621,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0169",
+    "card_id": "RAG-SPEC-0208",
     "category": "spec",
     "topic": "1.1 Welcome & Acceptance",
     "source_file": "specs/13_legal_copy.md",
@@ -2878,7 +3636,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0170",
+    "card_id": "RAG-SPEC-0209",
     "category": "spec",
     "topic": "1.2 Products, Pricing & Currency",
     "source_file": "specs/13_legal_copy.md",
@@ -2899,7 +3657,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0171",
+    "card_id": "RAG-SPEC-0210",
     "category": "spec",
     "topic": "1.3 Orders & Payment",
     "source_file": "specs/13_legal_copy.md",
@@ -2917,7 +3675,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0172",
+    "card_id": "RAG-SPEC-0211",
     "category": "spec",
     "topic": "1.4 Promo Codes",
     "source_file": "specs/13_legal_copy.md",
@@ -2934,7 +3692,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0173",
+    "card_id": "RAG-SPEC-0212",
     "category": "spec",
     "topic": "1.5 Shipping, Cancellations & Returns",
     "source_file": "specs/13_legal_copy.md",
@@ -2951,7 +3709,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0174",
+    "card_id": "RAG-SPEC-0213",
     "category": "spec",
     "topic": "1.6 Intellectual Property & Acceptable Use",
     "source_file": "specs/13_legal_copy.md",
@@ -2966,7 +3724,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0175",
+    "card_id": "RAG-SPEC-0214",
     "category": "spec",
     "topic": "1.7 Limitation of Liability & Governing Law",
     "source_file": "specs/13_legal_copy.md",
@@ -2981,7 +3739,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0176",
+    "card_id": "RAG-SPEC-0215",
     "category": "spec",
     "topic": "2.1 What We Collect",
     "source_file": "specs/13_legal_copy.md",
@@ -2998,7 +3756,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0177",
+    "card_id": "RAG-SPEC-0216",
     "category": "spec",
     "topic": "2.2 How We Use Your Information",
     "source_file": "specs/13_legal_copy.md",
@@ -3016,7 +3774,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0178",
+    "card_id": "RAG-SPEC-0217",
     "category": "spec",
     "topic": "2.3 Security & Retention",
     "source_file": "specs/13_legal_copy.md",
@@ -3036,7 +3794,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0179",
+    "card_id": "RAG-SPEC-0218",
     "category": "spec",
     "topic": "2.4 Your Data Rights (Kenya Data Protection Act & GDPR Principles)",
     "source_file": "specs/13_legal_copy.md",
@@ -3051,7 +3809,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0180",
+    "card_id": "RAG-SPEC-0219",
     "category": "spec",
     "topic": "3.1 What Are Cookies?",
     "source_file": "specs/13_legal_copy.md",
@@ -3066,7 +3824,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0181",
+    "card_id": "RAG-SPEC-0220",
     "category": "spec",
     "topic": "3.2 Cookie Categories We Use",
     "source_file": "specs/13_legal_copy.md",
@@ -3081,7 +3839,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0182",
+    "card_id": "RAG-SPEC-0221",
     "category": "spec",
     "topic": "3.3 Managing Your Preferences",
     "source_file": "specs/13_legal_copy.md",
@@ -3096,7 +3854,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0183",
+    "card_id": "RAG-SPEC-0222",
     "category": "spec",
     "topic": "4.1 Shipping & Delivery",
     "source_file": "specs/13_legal_copy.md",
@@ -3117,7 +3875,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0184",
+    "card_id": "RAG-SPEC-0223",
     "category": "spec",
     "topic": "4.2 Promo Codes & Discounts",
     "source_file": "specs/13_legal_copy.md",
@@ -3134,7 +3892,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0185",
+    "card_id": "RAG-SPEC-0224",
     "category": "spec",
     "topic": "4.3 Payments",
     "source_file": "specs/13_legal_copy.md",
@@ -3152,7 +3910,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0186",
+    "card_id": "RAG-SPEC-0225",
     "category": "spec",
     "topic": "4.4 Returns & Exchanges",
     "source_file": "specs/13_legal_copy.md",
@@ -3169,7 +3927,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0187",
+    "card_id": "RAG-SPEC-0226",
     "category": "spec",
     "topic": "4.5 Support Response Times",
     "source_file": "specs/13_legal_copy.md",
@@ -3186,7 +3944,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0188",
+    "card_id": "RAG-SPEC-0227",
     "category": "spec",
     "topic": "dollhouse Y2K Website \u2014 TDD Test Plan & Agent Checklist",
     "source_file": "specs/T1_tdd_test_plan.md",
@@ -3201,7 +3959,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0189",
+    "card_id": "RAG-SPEC-0228",
     "category": "spec",
     "topic": "1\\. Overview & Prototype Scope",
     "source_file": "specs/T1_tdd_test_plan.md",
@@ -3219,7 +3977,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0190",
+    "card_id": "RAG-SPEC-0229",
     "category": "spec",
     "topic": "2\\. Core Functional Test Matrix (TC-01 to TC-16) (Part 1)",
     "source_file": "specs/T1_tdd_test_plan.md",
@@ -3236,7 +3994,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0191",
+    "card_id": "RAG-SPEC-0230",
     "category": "spec",
     "topic": "2\\. Core Functional Test Matrix (TC-01 to TC-16) (Part 2)",
     "source_file": "specs/T1_tdd_test_plan.md",
@@ -3253,7 +4011,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0192",
+    "card_id": "RAG-SPEC-0231",
     "category": "spec",
     "topic": "3\\. Edge Cases & Boundary Value Checks",
     "source_file": "specs/T1_tdd_test_plan.md",
@@ -3273,7 +4031,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0193",
+    "card_id": "RAG-SPEC-0232",
     "category": "spec",
     "topic": "4\\. Agent Execution Checklist",
     "source_file": "specs/T1_tdd_test_plan.md",
@@ -3292,7 +4050,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0194",
+    "card_id": "RAG-SPEC-0233",
     "category": "spec",
     "topic": "5\\. Out-of-Scope (Add When Moving to Production)",
     "source_file": "specs/T1_tdd_test_plan.md",
@@ -3310,7 +4068,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0195",
+    "card_id": "RAG-SPEC-0234",
     "category": "spec",
     "topic": "1. QA Scope & Objectives",
     "source_file": "specs/T2_qa_plan.md",
@@ -3325,7 +4083,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0196",
+    "card_id": "RAG-SPEC-0235",
     "category": "spec",
     "topic": "2. Browser, Device & Viewport Matrix",
     "source_file": "specs/T2_qa_plan.md",
@@ -3340,7 +4098,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0197",
+    "card_id": "RAG-SPEC-0236",
     "category": "spec",
     "topic": "3.1 Visual & UI Fidelity",
     "source_file": "specs/T2_qa_plan.md",
@@ -3357,7 +4115,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0198",
+    "card_id": "RAG-SPEC-0237",
     "category": "spec",
     "topic": "3.2 Accessibility (WCAG 2.1 AA Baseline)",
     "source_file": "specs/T2_qa_plan.md",
@@ -3374,7 +4132,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0199",
+    "card_id": "RAG-SPEC-0238",
     "category": "spec",
     "topic": "3.3 Performance & Reliability",
     "source_file": "specs/T2_qa_plan.md",
@@ -3389,7 +4147,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0200",
+    "card_id": "RAG-SPEC-0239",
     "category": "spec",
     "topic": "3.4 Frontend Security Hygiene",
     "source_file": "specs/T2_qa_plan.md",
@@ -3406,7 +4164,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0201",
+    "card_id": "RAG-SPEC-0240",
     "category": "spec",
     "topic": "4. Defect Severity & Triage Rubric",
     "source_file": "specs/T2_qa_plan.md",
@@ -3423,7 +4181,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0202",
+    "card_id": "RAG-SPEC-0241",
     "category": "spec",
     "topic": "Entry Criteria",
     "source_file": "specs/T2_qa_plan.md",
@@ -3438,7 +4196,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0203",
+    "card_id": "RAG-SPEC-0242",
     "category": "spec",
     "topic": "Exit Criteria",
     "source_file": "specs/T2_qa_plan.md",
@@ -3456,7 +4214,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0204",
+    "card_id": "RAG-SPEC-0243",
     "category": "spec",
     "topic": "6. QA Sign-Off Table",
     "source_file": "specs/T2_qa_plan.md",
@@ -3474,7 +4232,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0205",
+    "card_id": "RAG-SPEC-0244",
     "category": "spec",
     "topic": "\ufeffdollhouse Y2K Website \u2014 Frontend Integration & API Contract",
     "source_file": "specs/T3_api_contract.md",
@@ -3489,7 +4247,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0206",
+    "card_id": "RAG-SPEC-0245",
     "category": "spec",
     "topic": "1. Integration Architecture",
     "source_file": "specs/T3_api_contract.md",
@@ -3508,7 +4266,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0207",
+    "card_id": "RAG-SPEC-0246",
     "category": "spec",
     "topic": "2. REST API Endpoints Contract",
     "source_file": "specs/T3_api_contract.md",
@@ -3525,7 +4283,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0208",
+    "card_id": "RAG-SPEC-0247",
     "category": "spec",
     "topic": "3.1 Product Entity",
     "source_file": "specs/T3_api_contract.md",
@@ -3542,7 +4300,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0209",
+    "card_id": "RAG-SPEC-0248",
     "category": "spec",
     "topic": "[smart-chip]3.2 Cart Entity",
     "source_file": "specs/T3_api_contract.md",
@@ -3559,7 +4317,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0210",
+    "card_id": "RAG-SPEC-0249",
     "category": "spec",
     "topic": "[smart-chip]3.3 Playlist Track Entity",
     "source_file": "specs/T3_api_contract.md",
@@ -3574,7 +4332,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0211",
+    "card_id": "RAG-SPEC-0250",
     "category": "spec",
     "topic": "[smart-chip]3.4 Canonical API Error",
     "source_file": "specs/T3_api_contract.md",
@@ -3589,7 +4347,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0212",
+    "card_id": "RAG-SPEC-0251",
     "category": "spec",
     "topic": "[smart-chip]4. UI-to-Endpoint Wiring Map",
     "source_file": "specs/T3_api_contract.md",
@@ -3604,7 +4362,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0213",
+    "card_id": "RAG-SPEC-0252",
     "category": "spec",
     "topic": "5. Agent Integration Checklist",
     "source_file": "specs/T3_api_contract.md",
@@ -3619,7 +4377,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0214",
+    "card_id": "RAG-SPEC-0253",
     "category": "spec",
     "topic": "dollhouse Y2K Website \u2014 Frontend Integration & API Contract",
     "source_file": "specs/T3_api_contract_full.md",
@@ -3634,7 +4392,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0215",
+    "card_id": "RAG-SPEC-0254",
     "category": "spec",
     "topic": "1\\. Integration Architecture",
     "source_file": "specs/T3_api_contract_full.md",
@@ -3653,7 +4411,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0216",
+    "card_id": "RAG-SPEC-0255",
     "category": "spec",
     "topic": "2\\. REST API Endpoints Contract",
     "source_file": "specs/T3_api_contract_full.md",
@@ -3670,7 +4428,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0217",
+    "card_id": "RAG-SPEC-0256",
     "category": "spec",
     "topic": "3.1 Product Entity",
     "source_file": "specs/T3_api_contract_full.md",
@@ -3687,7 +4445,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0218",
+    "card_id": "RAG-SPEC-0257",
     "category": "spec",
     "topic": "3.2 Cart Entity",
     "source_file": "specs/T3_api_contract_full.md",
@@ -3704,7 +4462,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0219",
+    "card_id": "RAG-SPEC-0258",
     "category": "spec",
     "topic": "3.3 Playlist Track Entity",
     "source_file": "specs/T3_api_contract_full.md",
@@ -3719,7 +4477,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0220",
+    "card_id": "RAG-SPEC-0259",
     "category": "spec",
     "topic": "3.4 Canonical API Error",
     "source_file": "specs/T3_api_contract_full.md",
@@ -3734,7 +4492,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0221",
+    "card_id": "RAG-SPEC-0260",
     "category": "spec",
     "topic": "4\\. UI-to-Endpoint Wiring Map",
     "source_file": "specs/T3_api_contract_full.md",
@@ -3749,7 +4507,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0222",
+    "card_id": "RAG-SPEC-0261",
     "category": "spec",
     "topic": "5\\. Agent Integration Checklist",
     "source_file": "specs/T3_api_contract_full.md",
@@ -3764,7 +4522,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0223",
+    "card_id": "RAG-SPEC-0262",
     "category": "spec",
     "topic": "\ufeffdollhouse Y2K Website \u2014 Input & Output Domain Specification",
     "source_file": "specs/T4_io_domain.md",
@@ -3779,7 +4537,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0224",
+    "card_id": "RAG-SPEC-0263",
     "category": "spec",
     "topic": "1. Purpose",
     "source_file": "specs/T4_io_domain.md",
@@ -3794,7 +4552,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0225",
+    "card_id": "RAG-SPEC-0264",
     "category": "spec",
     "topic": "2. Input Domain Matrix (Equivalence Partitioning & BVA) (Part 1)",
     "source_file": "specs/T4_io_domain.md",
@@ -3812,7 +4570,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0226",
+    "card_id": "RAG-SPEC-0265",
     "category": "spec",
     "topic": "2. Input Domain Matrix (Equivalence Partitioning & BVA) (Part 2)",
     "source_file": "specs/T4_io_domain.md",
@@ -3827,7 +4585,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0227",
+    "card_id": "RAG-SPEC-0266",
     "category": "spec",
     "topic": "3. Output Domain Matrix",
     "source_file": "specs/T4_io_domain.md",
@@ -3844,7 +4602,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0228",
+    "card_id": "RAG-SPEC-0267",
     "category": "spec",
     "topic": "4. Adversarial & Edge-Case Input Rules",
     "source_file": "specs/T4_io_domain.md",
@@ -3866,7 +4624,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0229",
+    "card_id": "RAG-SPEC-0268",
     "category": "spec",
     "topic": "\ufeffdollhouse Y2K Website \u2014 Button State Machines Specification",
     "source_file": "specs/T5_button_fsms.md",
@@ -3881,7 +4639,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0230",
+    "card_id": "RAG-SPEC-0269",
     "category": "spec",
     "topic": "1. Design Principles",
     "source_file": "specs/T5_button_fsms.md",
@@ -3898,7 +4656,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0231",
+    "card_id": "RAG-SPEC-0270",
     "category": "spec",
     "topic": "2.1 \"Add to Cart\" Button (`addToCartFSM`)",
     "source_file": "specs/T5_button_fsms.md",
@@ -3913,7 +4671,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0232",
+    "card_id": "RAG-SPEC-0271",
     "category": "spec",
     "topic": "2.2 Audio Play / Pause Button (`playerButtonFSM`)",
     "source_file": "specs/T5_button_fsms.md",
@@ -3928,7 +4686,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0233",
+    "card_id": "RAG-SPEC-0272",
     "category": "spec",
     "topic": "2.3 Promo Code Apply Button (`promoApplyFSM`)",
     "source_file": "specs/T5_button_fsms.md",
@@ -3943,7 +4701,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0234",
+    "card_id": "RAG-SPEC-0273",
     "category": "spec",
     "topic": "2.4 Newsletter \"go!\" Submit Button (`newsletterFSM`)",
     "source_file": "specs/T5_button_fsms.md",
@@ -3958,7 +4716,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0235",
+    "card_id": "RAG-SPEC-0274",
     "category": "spec",
     "topic": "2.5 Start Menu Toggle Button (`startMenuFSM`)",
     "source_file": "specs/T5_button_fsms.md",
@@ -3975,7 +4733,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0236",
+    "card_id": "RAG-SPEC-0275",
     "category": "spec",
     "topic": "2.6 Desktop Window Controls (`windowFSM` \u2014 per window)",
     "source_file": "specs/T5_button_fsms.md",
@@ -3990,7 +4748,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0237",
+    "card_id": "RAG-SPEC-0276",
     "category": "spec",
     "topic": "3. Agent Implementation Notes",
     "source_file": "specs/T5_button_fsms.md",
@@ -4007,7 +4765,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0238",
+    "card_id": "RAG-SPEC-0277",
     "category": "spec",
     "topic": "dollhouse Y2K Website \u2014 Button State Machines Specification",
     "source_file": "specs/T5_button_fsms_full.md",
@@ -4022,7 +4780,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0239",
+    "card_id": "RAG-SPEC-0278",
     "category": "spec",
     "topic": "1\\. Design Principles",
     "source_file": "specs/T5_button_fsms_full.md",
@@ -4039,7 +4797,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0240",
+    "card_id": "RAG-SPEC-0279",
     "category": "spec",
     "topic": "2.1 \"Add to Cart\" Button (`addToCartFSM`)",
     "source_file": "specs/T5_button_fsms_full.md",
@@ -4054,7 +4812,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0241",
+    "card_id": "RAG-SPEC-0280",
     "category": "spec",
     "topic": "2.2 Audio Play / Pause Button (`playerButtonFSM`)",
     "source_file": "specs/T5_button_fsms_full.md",
@@ -4069,7 +4827,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0242",
+    "card_id": "RAG-SPEC-0281",
     "category": "spec",
     "topic": "2.3 Promo Code Apply Button (`promoApplyFSM`)",
     "source_file": "specs/T5_button_fsms_full.md",
@@ -4084,7 +4842,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0243",
+    "card_id": "RAG-SPEC-0282",
     "category": "spec",
     "topic": "2.4 Newsletter \"go\\!\" Submit Button (`newsletterFSM`)",
     "source_file": "specs/T5_button_fsms_full.md",
@@ -4099,7 +4857,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0244",
+    "card_id": "RAG-SPEC-0283",
     "category": "spec",
     "topic": "2.5 Start Menu Toggle Button (`startMenuFSM`)",
     "source_file": "specs/T5_button_fsms_full.md",
@@ -4116,7 +4874,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0245",
+    "card_id": "RAG-SPEC-0284",
     "category": "spec",
     "topic": "2.6 Desktop Window Controls (`windowFSM` \u2014 per window)",
     "source_file": "specs/T5_button_fsms_full.md",
@@ -4131,7 +4889,7 @@
     ]
   },
   {
-    "card_id": "RAG-SPEC-0246",
+    "card_id": "RAG-SPEC-0285",
     "category": "spec",
     "topic": "3\\. Agent Implementation Notes",
     "source_file": "specs/T5_button_fsms_full.md",

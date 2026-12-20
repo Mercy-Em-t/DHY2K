@@ -1,0 +1,74 @@
+[
+  {
+    "use_case_id": "UC-03",
+    "title": "Dual-Currency Integer-Cent Cart Math",
+    "assumption_E": "Shoppers select either domestic Kenya (KES) or international (USD) pricing via the storefront currency toggle.",
+    "requirement_R": "Shoppers shall always view exact, balanced cart totals where subtotal minus discount plus shipping plus tax equals total with no rounding surprises.",
+    "specification_S": "On each cart_mutation_request, the machine shall compute integer subtotal_cents, discount_cents, shipping_cents, and tax_cents, verify subtotal_cents - discount_cents + shipping_cents + tax_cents === total_cents, and return cart_summary_response.",
+    "phenomena": {
+      "environmental": ["shopper_budget_preference", "local_exchange_rate_perception"],
+      "shared": ["cart_mutation_request", "cart_summary_response", "currency_toggle_click"],
+      "machine": ["sqlite_transaction_lock", "v8_safe_integer_check", "mock_cart_reducer_state"]
+    }
+  },
+  {
+    "use_case_id": "UC-05",
+    "title": "Atomic Checkout & Stock Reservation",
+    "assumption_E": "Product inventory quantities are finite and multiple shoppers may submit checkout requests concurrently.",
+    "requirement_R": "Orders shall never oversell available inventory and must preserve the exact item prices shown at purchase time.",
+    "specification_S": "Upon receiving checkout_session_request, the machine shall atomically validate stock >= quantity, decrement stock, persist order_item price snapshots, and return HTTP 201 checkout_session_response or HTTP 409 out_of_stock_response.",
+    "phenomena": {
+      "environmental": ["concurrent_buyer_demand", "warehouse_physical_count"],
+      "shared": ["checkout_session_request", "checkout_session_response", "out_of_stock_response"],
+      "machine": ["begin_immediate_sqlite_lock", "rollback_journal_buffer", "order_id_random_bytes"]
+    }
+  },
+  {
+    "use_case_id": "UC-06",
+    "title": "Idempotent M-PESA & Stripe Webhook Settlement",
+    "assumption_E": "External payment gateways may deliver duplicate or out-of-order webhook callbacks after a payment completes or fails.",
+    "requirement_R": "Each customer payment shall settle the order exactly once, and failed payment notifications shall release reserved inventory promptly.",
+    "specification_S": "Upon receiving signed_payment_webhook_http, the machine shall verify the cryptographic signature, check deduplication against prior event IDs, apply valid payment FSM transitions, restock items on failure, and respond with HTTP 200 webhook_ack_response.",
+    "phenomena": {
+      "environmental": ["carrier_network_jitter", "customer_mpesa_pin_entry"],
+      "shared": ["signed_payment_webhook_http", "webhook_ack_response"],
+      "machine": ["timing_safe_equal_buffer", "unique_provider_event_index", "payment_fsm_transition_map"]
+    }
+  },
+  {
+    "use_case_id": "UC-08",
+    "title": "Argon2id Authentication & Guest Cart Merge",
+    "assumption_E": "Shoppers often populate a shopping bag before signing in or creating an account on the same browser.",
+    "requirement_R": "Signing in shall authenticate the shopper securely and retain all items added while browsing as a guest.",
+    "specification_S": "Upon receiving auth_login_request, the machine shall verify credentials against stored password digests, merge any active guest_cart_cookie items into the user account cart, issue an HttpOnly session_set_cookie header, and return auth_profile_response.",
+    "phenomena": {
+      "environmental": ["user_memory_of_password", "shared_device_ownership"],
+      "shared": ["auth_login_request", "guest_cart_cookie", "session_set_cookie", "auth_profile_response"],
+      "machine": ["argon2id_salt_params", "sha256_session_token_hash", "user_sessions_btree_idx"]
+    }
+  },
+  {
+    "use_case_id": "UC-11",
+    "title": "Priority Comms Delivery, Circuit Breaker & DLQ Fallback",
+    "assumption_E": "Downstream messaging providers such as WhatsApp or email relays can experience transient outages or timeouts.",
+    "requirement_R": "Critical order alerts must survive provider outages via automatic retry, fallback channel routing, and operator visibility.",
+    "specification_S": "When a domain_event_trigger arrives, the machine shall deduplicate by correlation ID within 24 hours, enqueue by priority P0-P3, apply exponential backoff with jitter, fail over WHATSAPP to EMAIL when the circuit opens, and emit dlq_admin_alert_payload after retry exhaustion.",
+    "phenomena": {
+      "environmental": ["isp_backbone_outage", "recipient_phone_power_state"],
+      "shared": ["domain_event_trigger", "outbound_channel_http_req", "dlq_admin_alert_payload"],
+      "machine": ["binary_min_heap_array", "circuit_failure_counter", "correlation_ttl_map"]
+    }
+  },
+  {
+    "use_case_id": "UC-10",
+    "title": "Async Audio Playback & Error Recovery",
+    "assumption_E": "Audio files served over HTTP may be unavailable, slow, or blocked by browser autoplay restrictions.",
+    "requirement_R": "Shoppers trying to play a missing track shall see a clear unavailable status and retry option without page crashes.",
+    "specification_S": "On play_button_click, the machine shall emit audio_http_request and enter loading state; upon audio_loaded_event it shall display playing state, and upon audio_error_event it shall display unavailable state with a Retry audio control.",
+    "phenomena": {
+      "environmental": ["browser_autoplay_user_mood", "cellular_packet_loss"],
+      "shared": ["play_button_click", "audio_http_request", "audio_loaded_event", "audio_error_event"],
+      "machine": ["audio_load_seq_counter", "progress_setinterval_handle", "player_fsm_enum"]
+    }
+  }
+]

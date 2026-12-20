@@ -169,9 +169,12 @@ def main() -> None:
 
     sources: List[tuple[str, str, str]] = []
     if os.path.isdir(DOCS_DIR):
-        for fname in sorted(os.listdir(DOCS_DIR)):
-            if fname.endswith(".md"):
-                sources.append(("docs", f"docs/{fname}", os.path.join(DOCS_DIR, fname)))
+        for root_dir, _, files in os.walk(DOCS_DIR):
+            for fname in sorted(files):
+                if fname.endswith(".md"):
+                    full_path = os.path.join(root_dir, fname)
+                    rel_source = os.path.relpath(full_path, ROOT).replace("\\", "/")
+                    sources.append(("docs", rel_source, full_path))
     if os.path.isdir(SCRATCH_SPECS_DIR):
         for fname in sorted(os.listdir(SCRATCH_SPECS_DIR)):
             if fname.endswith(".md"):

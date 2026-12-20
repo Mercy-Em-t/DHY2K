@@ -1,0 +1,86 @@
+[
+  {
+    "id": "FEAT-01",
+    "name": "M-PESA Daraja STK Push Checkout (KES)",
+    "responses": [
+      { "func": 4, "dys": 1 }, { "func": 4, "dys": 1 }, { "func": 3, "dys": 1 }, { "func": 5, "dys": 1 }, { "func": 4, "dys": 1 }
+    ]
+  },
+  {
+    "id": "FEAT-02",
+    "name": "Atomic Checkout & Integer-Cent Currency Invariant",
+    "responses": [
+      { "func": 4, "dys": 1 }, { "func": 4, "dys": 1 }, { "func": 4, "dys": 1 }, { "func": 4, "dys": 1 }, { "func": 3, "dys": 1 }
+    ]
+  },
+  {
+    "id": "FEAT-03",
+    "name": "Dual Currency Toggle (KES Default / USD Export)",
+    "responses": [
+      { "func": 5, "dys": 1 }, { "func": 5, "dys": 1 }, { "func": 5, "dys": 1 }, { "func": 4, "dys": 1 }, { "func": 5, "dys": 2 }
+    ]
+  },
+  {
+    "id": "FEAT-04",
+    "name": "Y2K Win98 Desktop Chrome & 8-Track Audio Player",
+    "responses": [
+      { "func": 5, "dys": 3 }, { "func": 5, "dys": 2 }, { "func": 5, "dys": 3 }, { "func": 5, "dys": 4 }, { "func": 5, "dys": 2 }
+    ]
+  },
+  {
+    "id": "FEAT-05",
+    "name": "Secret Message Promo Unlock (Y2KBABE10)",
+    "responses": [
+      { "func": 5, "dys": 2 }, { "func": 5, "dys": 3 }, { "func": 5, "dys": 2 }, { "func": 4, "dys": 2 }, { "func": 5, "dys": 3 }
+    ]
+  },
+  {
+    "id": "FEAT-06",
+    "name": "Compact Single-Row Mobile Header (USR-001)",
+    "responses": [
+      { "func": 5, "dys": 1 }, { "func": 5, "dys": 1 }, { "func": 4, "dys": 1 }, { "func": 5, "dys": 1 }, { "func": 5, "dys": 1 }
+    ]
+  },
+  {
+    "id": "FEAT-07",
+    "name": "Win98 Legal Reader & Cookie Preferences Modal (BKL-006)",
+    "responses": [
+      { "func": 4, "dys": 1 }, { "func": 3, "dys": 1 }, { "func": 4, "dys": 1 }, { "func": 4, "dys": 2 }, { "func": 3, "dys": 1 }
+    ]
+  },
+  {
+    "id": "FEAT-08",
+    "name": "Comms Priority Queue, Circuit Breaker & DLQ Fallback",
+    "responses": [
+      { "func": 4, "dys": 1 }, { "func": 4, "dys": 1 }, { "func": 4, "dys": 2 }, { "func": 4, "dys": 1 }, { "func": 3, "dys": 1 }
+    ]
+  },
+  {
+    "id": "FEAT-09",
+    "name": "TPS-MIS-DSS Live KPI & Anomaly Dashboard API",
+    "responses": [
+      { "func": 5, "dys": 2 }, { "func": 5, "dys": 3 }, { "func": 4, "dys": 2 }, { "func": 5, "dys": 2 }, { "func": 5, "dys": 3 }
+    ]
+  },
+  {
+    "id": "FEAT-10",
+    "name": "Stripe International Checkout & HMAC Webhooks",
+    "responses": [
+      { "func": 5, "dys": 1 }, { "func": 5, "dys": 1 }, { "func": 4, "dys": 1 }, { "func": 5, "dys": 1 }, { "func": 4, "dys": 1 }
+    ]
+  },
+  {
+    "id": "FEAT-11",
+    "name": "Quick Links Filtering & Debounced Catalog Search",
+    "responses": [
+      { "func": 5, "dys": 1 }, { "func": 5, "dys": 1 }, { "func": 5, "dys": 1 }, { "func": 5, "dys": 2 }, { "func": 4, "dys": 1 }
+    ]
+  },
+  {
+    "id": "FEAT-12",
+    "name": "Local Compiled Tailwind CSS & Strict CSP (BKL-004)",
+    "responses": [
+      { "func": 4, "dys": 2 }, { "func": 4, "dys": 1 }, { "func": 3, "dys": 2 }, { "func": 4, "dys": 1 }, { "func": 4, "dys": 2 }
+    ]
+  }
+]

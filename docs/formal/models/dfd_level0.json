@@ -1,0 +1,59 @@
+{
+  "level": 0,
+  "title": "dollhouse Y2K E-Commerce Platform — Level 0 DFD",
+  "processes": [
+    { "id": "1.0", "name": "Browse Search Catalog" },
+    { "id": "2.0", "name": "Manage Shopping Cart" },
+    { "id": "3.0", "name": "Execute Atomic Checkout" },
+    { "id": "4.0", "name": "Authenticate User Sessions" },
+    { "id": "5.0", "name": "Dispatch Transactional Comms" },
+    { "id": "6.0", "name": "Aggregate MIS KPIs" }
+  ],
+  "entities": [
+    { "id": "E1", "name": "Shopper" },
+    { "id": "E2", "name": "M-PESA Daraja Gateway" },
+    { "id": "E3", "name": "Stripe Gateway" },
+    { "id": "E4", "name": "Store Admin Ops" }
+  ],
+  "stores": [
+    { "id": "D1", "name": "Catalog and Media" },
+    { "id": "D2", "name": "Carts and Promos" },
+    { "id": "D3", "name": "Orders and Payments Ledger" },
+    { "id": "D4", "name": "Users and Sessions" },
+    { "id": "D5", "name": "Comms and Analytics Logs" }
+  ],
+  "flows": [
+    { "from": "E1", "to": "1.0", "name": "Search Query and Currency Toggle" },
+    { "from": "D1", "to": "1.0", "name": "Product Records and Media URLs" },
+    { "from": "1.0", "to": "E1", "name": "Filtered Catalog and Playlist" },
+    { "from": "E1", "to": "2.0", "name": "Cart Item Mutation and Promo Code" },
+    { "from": "D1", "to": "2.0", "name": "Live Price and Stock Check" },
+    { "from": "2.0", "to": "D2", "name": "Updated Cart Lines and Promo" },
+    { "from": "D2", "to": "2.0", "name": "Persisted Cart Snapshot" },
+    { "from": "2.0", "to": "E1", "name": "Integer-Cent Cart Summary" },
+    { "from": "E1", "to": "3.0", "name": "Checkout Request and Phone E164" },
+    { "from": "D2", "to": "3.0", "name": "Cart Items for Order" },
+    { "from": "3.0", "to": "D1", "name": "Atomic Stock Decrement" },
+    { "from": "3.0", "to": "D3", "name": "Order Snapshot and Payment State" },
+    { "from": "3.0", "to": "E2", "name": "STK Push Request" },
+    { "from": "E2", "to": "3.0", "name": "Signed M-PESA Callback" },
+    { "from": "3.0", "to": "E3", "name": "Stripe Checkout Session Request" },
+    { "from": "E3", "to": "3.0", "name": "HMAC Signed Stripe Webhook" },
+    { "from": "3.0", "to": "E1", "name": "Order Confirmation and VAT Receipt" },
+    { "from": "3.0", "to": "5.0", "name": "Domain Payment and Stock Events" },
+    { "from": "E1", "to": "4.0", "name": "Login Register Credentials" },
+    { "from": "4.0", "to": "D4", "name": "Argon2id Hash and Session Record" },
+    { "from": "D4", "to": "4.0", "name": "Verified Role and Session" },
+    { "from": "4.0", "to": "D2", "name": "Guest Cart Merge Command" },
+    { "from": "4.0", "to": "E1", "name": "Signed HttpOnly Session Cookie" },
+    { "from": "5.0", "to": "D5", "name": "Notification Audit and DLQ Entry" },
+    { "from": "5.0", "to": "E1", "name": "Order Receipt Email and WhatsApp" },
+    { "from": "5.0", "to": "E4", "name": "P0 Admin DLQ Alert" },
+    { "from": "E4", "to": "5.0", "name": "DLQ Replay Command" },
+    { "from": "E1", "to": "6.0", "name": "Analytics Telemetry Event" },
+    { "from": "D3", "to": "6.0", "name": "Order Revenue Ledger Stream" },
+    { "from": "6.0", "to": "D5", "name": "Persisted Event Records" },
+    { "from": "E4", "to": "6.0", "name": "MIS KPI Query Request" },
+    { "from": "6.0", "to": "E4", "name": "TPS MIS DSS KPI Snapshot" }
+  ]
+}
