@@ -1,0 +1,95 @@
+name: dollhouse Y2K CI/CD
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  unit-and-security:
+    name: Unit, Security & Secret Audit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run Vitest unit, DB, API, Comms, Math/MIS & security suites
+        run: npm test
+
+  e2e-playwright:
+    name: Playwright E2E (1280x720 & 375x812)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Chromium for Playwright
+        run: npx playwright install --with-deps chromium
+
+      - name: Run Playwright E2E suite
+        env:
+          CI: 'true'
+        run: npm run test:e2e -- --workers=2
+
+      - name: Upload Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-failure-report
+          path: test-results/
+          retention-days: 7
+
+  staging-smoke:
+    name: Staging Boot & Health Smoke Gate
+    needs: [unit-and-security, e2e-playwright]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Seed isolated staging DB & verify probes + crawl files
+        run: |
+          node -e "
+            import('./server/app.js').then(async ({ createAppServer }) => {
+              const app = createAppServer({ dbPath: ':memory:' });
+              const { url } = await app.listen(0);
+              for (const p of ['/health/live', '/health/ready', '/robots.txt', '/sitemap.xml']) {
+                const res = await fetch(url + p);
+                if (res.status !== 200) throw new Error(p + ' returned ' + res.status);
+                console.log('OK', res.status, p);
+              }
+              await app.close();
+            }).catch((err) => { console.error(err); process.exit(1); });
+          "

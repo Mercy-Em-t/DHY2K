@@ -4,6 +4,112 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>dollhouse :: made 4 the internet</title>
+  <meta name="description" content="Shop dollhouse Y2K — retro aesthetic fashion, cyber tees, platform boots & butterfly accessories in Nairobi (M-PESA) & worldwide (USD)." />
+  <link rel="canonical" href="https://dollhouse.world/" />
+
+  <!-- Open Graph & Twitter Cards (Doc 12 §1.2) -->
+  <meta property="og:title" content="dollhouse :: made 4 the internet" />
+  <meta property="og:description" content="Shop dollhouse Y2K — retro aesthetic fashion, cyber tees, platform boots & butterfly accessories in Nairobi (M-PESA) & worldwide (USD)." />
+  <meta property="og:url" content="https://dollhouse.world/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content="https://dollhouse.world/assets/og-y2k-card.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="dollhouse :: made 4 the internet" />
+  <meta name="twitter:description" content="Shop dollhouse Y2K — retro aesthetic fashion, cyber tees, platform boots & butterfly accessories in Nairobi (M-PESA) & worldwide (USD)." />
+  <meta name="twitter:image" content="https://dollhouse.world/assets/og-y2k-card.png" />
+
+  <!-- Structured Data: Schema.org JSON-LD (Doc 12 §1.4) -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Store",
+        "name": "dollhouse Y2K",
+        "url": "https://dollhouse.world/",
+        "description": "Retro Y2K fashion boutique serving Nairobi (KES / M-PESA) and worldwide (USD / Stripe).",
+        "currenciesAccepted": "KES, USD"
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "Home",
+            "item": "https://dollhouse.world/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "New Arrivals",
+            "item": "https://dollhouse.world/#new-arrivals"
+          }
+        ]
+      },
+      {
+        "@type": "ItemList",
+        "name": "dollhouse Y2K Featured Arrivals",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "item": {
+              "@type": "Product",
+              "name": "Starlet Shoulder Bag",
+              "sku": "BAG-001",
+              "description": "Glossy bubblegum-pink baguette bag with chrome buckle",
+              "image": "https://dollhouse.world/assets/products/BAG-001.webp",
+              "offers": {
+                "@type": "Offer",
+                "price": "1800.00",
+                "priceCurrency": "KES",
+                "availability": "https://schema.org/InStock",
+                "url": "https://dollhouse.world/products/BAG-001"
+              }
+            }
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "item": {
+              "@type": "Product",
+              "name": "Angel Charm Necklace",
+              "sku": "ACC-001",
+              "description": "Chunky silver curb chain with winged-heart pendant",
+              "image": "https://dollhouse.world/assets/products/ACC-001.webp",
+              "offers": {
+                "@type": "Offer",
+                "price": "850.00",
+                "priceCurrency": "KES",
+                "availability": "https://schema.org/InStock",
+                "url": "https://dollhouse.world/products/ACC-001"
+              }
+            }
+          },
+          {
+            "@type": "ListItem",
+            "position": 3,
+            "item": {
+              "@type": "Product",
+              "name": "Bubble Platform Boots",
+              "sku": "FTW-001",
+              "description": "Chunky white-and-pink lug-sole ankle boots",
+              "image": "https://dollhouse.world/assets/products/FTW-001.webp",
+              "offers": {
+                "@type": "Offer",
+                "price": "3800.00",
+                "priceCurrency": "KES",
+                "availability": "https://schema.org/InStock",
+                "url": "https://dollhouse.world/products/FTW-001"
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -295,51 +401,51 @@
     </div>
   </div>
 
-  <!-- 2. MAIN NAVIGATION HEADER -->
-  <header class="max-w-7xl mx-auto px-3 sm:px-6 pt-4 pb-3">
-    <div class="bg-white/85 backdrop-blur-sm border-2 border-ink rounded-xl shadow-[4px_4px_0_#222] px-4 py-3 flex flex-col lg:flex-row items-center justify-between gap-4">
+  <!-- 2. MAIN NAVIGATION HEADER (USR-001: compact single-row nav on mobile, unchanged on lg+) -->
+  <header class="max-w-7xl mx-auto px-3 sm:px-6 pt-2.5 pb-2 lg:pt-4 lg:pb-3">
+    <div class="bg-white/85 backdrop-blur-sm border-2 border-ink rounded-xl shadow-[4px_4px_0_#222] px-3 py-2 lg:px-4 lg:py-3 flex flex-col lg:flex-row items-center justify-between gap-2 lg:gap-4">
       
       <!-- Retro Wordmark Logo -->
-      <a href="#top" class="flex items-center gap-1.5 group shrink-0">
+      <a href="#top" class="flex items-center gap-1 lg:gap-1.5 group shrink-0">
         <div class="transform -rotate-3 group-hover:rotate-0 transition-transform">
-          <div class="font-display font-bold text-3xl sm:text-4xl leading-none text-hotpink" style="-webkit-text-stroke: 2px #222; paint-order: stroke fill; text-shadow: 3px 3px 0 #222;">
+          <div class="font-display font-bold text-2xl sm:text-3xl lg:text-4xl leading-none text-hotpink" style="-webkit-text-stroke: 2px #222; paint-order: stroke fill; text-shadow: 3px 3px 0 #222;">
             doll
           </div>
-          <div class="font-display font-bold text-3xl sm:text-4xl leading-none -mt-2 ml-3 text-ink bg-white px-1.5 rounded-md border-2 border-ink inline-block shadow-[2px_2px_0_#ff7ec6]">
+          <div class="font-display font-bold text-2xl sm:text-3xl lg:text-4xl leading-none -mt-1.5 lg:-mt-2 ml-2.5 lg:ml-3 text-ink bg-white px-1.5 rounded-md border-2 border-ink inline-block shadow-[2px_2px_0_#ff7ec6]">
             house
           </div>
         </div>
         <!-- Tiny Star Accent -->
-        <svg class="w-6 h-6 -mt-6 text-cyany2k drop-shadow-[1px_1px_0_#222]" viewBox="0 0 24 24" fill="currentColor" stroke="#222" stroke-width="1.5">
+        <svg class="w-5 h-5 -mt-4 lg:w-6 lg:h-6 lg:-mt-6 text-cyany2k drop-shadow-[1px_1px_0_#222]" viewBox="0 0 24 24" fill="currentColor" stroke="#222" stroke-width="1.5">
           <path d="M12 2l2.9 6.6L22 9.5l-5.3 4.8 1.5 7L12 17.8 5.8 21.3l1.5-7L2 9.5l7.1-.9L12 2z"/>
         </svg>
       </a>
 
       <!-- Icon Navigation Links -->
-      <nav class="flex flex-wrap items-center justify-center gap-3 sm:gap-5 text-xs font-bold">
-        <a href="#top" class="flex flex-col items-center gap-0.5 text-hotpink hover:scale-110 transition-transform">
-          <span class="text-xl bg-pink-100 border-2 border-ink rounded-lg w-9 h-9 flex items-center justify-center shadow-[2px_2px_0_#222]">🏠</span>
-          <span>home</span>
+      <nav aria-label="Primary navigation" class="flex flex-nowrap lg:flex-wrap items-start justify-between lg:justify-center w-full lg:w-auto gap-1 sm:gap-3 lg:gap-5 text-[10px] sm:text-xs font-bold">
+        <a href="#top" class="flex flex-col items-center gap-0.5 text-hotpink hover:scale-110 transition-transform shrink-0">
+          <span class="text-base sm:text-xl bg-pink-100 border-2 border-ink rounded-lg w-7 h-7 sm:w-9 sm:h-9 flex items-center justify-center shadow-[2px_2px_0_#222]">🏠</span>
+          <span class="whitespace-nowrap">home</span>
         </a>
-        <a href="#new-arrivals" class="flex flex-col items-center gap-0.5 hover:text-hotpink hover:scale-110 transition-transform">
-          <span class="text-xl bg-sky-100 border-2 border-ink rounded-lg w-9 h-9 flex items-center justify-center shadow-[2px_2px_0_#222]">⭐</span>
-          <span>shop</span>
+        <a href="#new-arrivals" class="flex flex-col items-center gap-0.5 hover:text-hotpink hover:scale-110 transition-transform shrink-0">
+          <span class="text-base sm:text-xl bg-sky-100 border-2 border-ink rounded-lg w-7 h-7 sm:w-9 sm:h-9 flex items-center justify-center shadow-[2px_2px_0_#222]">⭐</span>
+          <span class="whitespace-nowrap">shop</span>
         </a>
-        <a href="#welcome-banner" class="flex flex-col items-center gap-0.5 hover:text-hotpink hover:scale-110 transition-transform">
-          <span class="text-xl bg-purple-100 border-2 border-ink rounded-lg w-9 h-9 flex items-center justify-center shadow-[2px_2px_0_#222]">💙</span>
-          <span>about</span>
+        <a href="#welcome-banner" class="flex flex-col items-center gap-0.5 hover:text-hotpink hover:scale-110 transition-transform shrink-0">
+          <span class="text-base sm:text-xl bg-purple-100 border-2 border-ink rounded-lg w-7 h-7 sm:w-9 sm:h-9 flex items-center justify-center shadow-[2px_2px_0_#222]">💙</span>
+          <span class="whitespace-nowrap">about</span>
         </a>
-        <a href="#community-vibes" class="flex flex-col items-center gap-0.5 hover:text-hotpink hover:scale-110 transition-transform">
-          <span class="text-xl bg-cyan-100 border-2 border-ink rounded-lg w-9 h-9 flex items-center justify-center shadow-[2px_2px_0_#222]">📁</span>
-          <span>lookbook</span>
+        <a href="#community-vibes" class="flex flex-col items-center gap-0.5 hover:text-hotpink hover:scale-110 transition-transform shrink-0">
+          <span class="text-base sm:text-xl bg-cyan-100 border-2 border-ink rounded-lg w-7 h-7 sm:w-9 sm:h-9 flex items-center justify-center shadow-[2px_2px_0_#222]">📁</span>
+          <span class="whitespace-nowrap">lookbook</span>
         </a>
-        <a href="#community-vibes" class="flex flex-col items-center gap-0.5 hover:text-hotpink hover:scale-110 transition-transform">
-          <span class="text-xl bg-yellow-100 border-2 border-ink rounded-lg w-9 h-9 flex items-center justify-center shadow-[2px_2px_0_#222]">😊</span>
-          <span>community</span>
+        <a href="#community-vibes" class="flex flex-col items-center gap-0.5 hover:text-hotpink hover:scale-110 transition-transform shrink-0">
+          <span class="text-base sm:text-xl bg-yellow-100 border-2 border-ink rounded-lg w-7 h-7 sm:w-9 sm:h-9 flex items-center justify-center shadow-[2px_2px_0_#222]">😊</span>
+          <span class="whitespace-nowrap">community</span>
         </a>
-        <a href="#footer" class="flex flex-col items-center gap-0.5 hover:text-hotpink hover:scale-110 transition-transform">
-          <span class="text-xl bg-pink-100 border-2 border-ink rounded-lg w-9 h-9 flex items-center justify-center shadow-[2px_2px_0_#222]">💌</span>
-          <span>contact</span>
+        <a href="#footer" class="flex flex-col items-center gap-0.5 hover:text-hotpink hover:scale-110 transition-transform shrink-0">
+          <span class="text-base sm:text-xl bg-pink-100 border-2 border-ink rounded-lg w-7 h-7 sm:w-9 sm:h-9 flex items-center justify-center shadow-[2px_2px_0_#222]">💌</span>
+          <span class="whitespace-nowrap">contact</span>
         </a>
       </nav>
 
@@ -350,9 +456,9 @@
           type="text"
           placeholder="search the site..."
           aria-label="Search products"
-          class="w-full lg:w-44 bg-white border-2 border-ink border-r-0 rounded-l-md px-3 py-1.5 text-sm font-mono focus:outline-none focus:bg-pink-50"
+          class="w-full lg:w-44 bg-white border-2 border-ink border-r-0 rounded-l-md px-2.5 lg:px-3 py-1 lg:py-1.5 text-xs lg:text-sm font-mono focus:outline-none focus:bg-pink-50"
         />
-        <button type="submit" class="bg-bubblegum hover:bg-hotpink text-white border-2 border-ink rounded-r-md px-3 py-1.5 font-bold cursor-pointer flex items-center justify-center" aria-label="Search">
+        <button type="submit" class="bg-bubblegum hover:bg-hotpink text-white border-2 border-ink rounded-r-md px-2.5 lg:px-3 py-1 lg:py-1.5 text-xs lg:text-sm font-bold cursor-pointer flex items-center justify-center" aria-label="Search">
           🔍
         </button>
       </form>
@@ -838,9 +944,9 @@
         </div>
         <div class="space-y-1.5">
           <p class="font-bold uppercase text-ink mb-2">help</p>
-          <p><a href="#footer" class="hover:text-hotpink">faq</a></p>
-          <p><a href="#footer" class="hover:text-hotpink">shipping</a></p>
-          <p><a href="#footer" class="hover:text-hotpink">returns</a></p>
+          <p><a href="#footer" data-info-doc="faq" class="hover:text-hotpink">faq</a></p>
+          <p><a href="#footer" data-info-doc="shipping" class="hover:text-hotpink">shipping</a></p>
+          <p><a href="#footer" data-info-doc="returns" class="hover:text-hotpink">returns</a></p>
           <p><a href="#win-faves" class="hover:text-hotpink">size guide</a></p>
         </div>
         <div class="space-y-1.5">
@@ -852,9 +958,10 @@
         </div>
         <div class="space-y-1.5">
           <p class="font-bold uppercase text-ink mb-2">legal</p>
-          <p><a href="#footer" class="hover:text-hotpink">terms & conditions</a></p>
-          <p><a href="#footer" class="hover:text-hotpink">privacy policy</a></p>
-          <p><a href="#footer" class="hover:text-hotpink">cookie policy</a></p>
+          <p><a href="#footer" data-info-doc="terms" class="hover:text-hotpink">terms & conditions</a></p>
+          <p><a href="#footer" data-info-doc="privacy" class="hover:text-hotpink">privacy policy</a></p>
+          <p><a href="#footer" data-info-doc="cookies" class="hover:text-hotpink">cookie policy</a></p>
+          <p><a href="#footer" data-info-doc="cookies" class="hover:text-hotpink">cookie preferences</a></p>
         </div>
         <div class="space-y-2">
           <p class="font-bold uppercase text-ink">let's be friends!</p>
@@ -925,6 +1032,18 @@
           checkout now →
         </button>
       </div>
+    </div>
+  </div>
+
+  <!-- LEGAL & HELP CENTER READER MODAL (BKL-006 / Docs 12 & 13) -->
+  <div id="info-modal" role="dialog" aria-modal="true" aria-labelledby="info-modal-title" class="fixed inset-0 bg-ink/40 backdrop-blur-xs z-50 hidden items-center justify-center p-3 sm:p-4">
+    <div class="win-box w-full max-w-2xl bg-white flex flex-col max-h-[85vh]">
+      <div class="win-titlebar grad-lavender">
+        <span id="info-modal-title">help_center_faq.hlp</span>
+        <button id="info-modal-close" type="button" class="win-btn" aria-label="Close help and legal window">×</button>
+      </div>
+      <div id="info-modal-tabs" class="flex flex-wrap gap-1.5 p-2.5 bg-purple-50 border-b-2 border-ink" role="tablist" aria-label="Help and legal documents"></div>
+      <div id="info-modal-body" class="p-4 space-y-4 overflow-y-auto flex-1 text-xs sm:text-sm retro-scroll"></div>
     </div>
   </div>
 

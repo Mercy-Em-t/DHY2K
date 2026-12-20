@@ -1,5 +1,6 @@
 import { createApiClient, formatApiError } from '../apiClient.js';
 import { PLAYLIST_TRACKS as FALLBACK_PLAYLIST } from './data/playlist.js';
+import { LEGAL_DOCS, COOKIE_CATEGORIES } from './data/legalCopy.js';
 import {
   CURRENCY_CONFIG,
   DEFAULT_CURRENCY,
@@ -119,6 +120,165 @@ export function initDollhouseApp(doc = document) {
   let progressInterval = null;
   let cartOpen = false;
   let lastCartTrigger = null;
+  let infoOpen = false;
+  let activeInfoDoc = 'faq';
+  let lastInfoTrigger = null;
+  const COOKIE_STORAGE_KEY = 'dh_cookie_consent';
+
+  function loadCookieConsent() {
+    const defaults = { necessary: true, preferences: false, analytics: false, marketing: false };
+    try {
+      if (win && win.localStorage) {
+        const raw = win.localStorage.getItem(COOKIE_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return {
+            necessary: true,
+            preferences: Boolean(parsed.preferences),
+            analytics: Boolean(parsed.analytics),
+            marketing: Boolean(parsed.marketing),
+          };
+        }
+      }
+    } catch {
+      // Fallback to defaults if storage is unavailable
+    }
+    return defaults;
+  }
+
+  function saveCookieConsent(consent) {
+    try {
+      if (win && win.localStorage) {
+        win.localStorage.setItem(
+          COOKIE_STORAGE_KEY,
+          JSON.stringify({ ...consent, necessary: true, updatedAt: new Date().toISOString() })
+        );
+      }
+    } catch {
+      // Ignore storage quota / privacy mode errors
+    }
+  }
+
+  function renderInfoModal(docKey) {
+    const docEntry = LEGAL_DOCS[docKey] || LEGAL_DOCS.faq;
+    activeInfoDoc = docEntry.id;
+    const titleEl = byId('info-modal-title');
+    const tabsEl = byId('info-modal-tabs');
+    const bodyEl = byId('info-modal-body');
+    if (titleEl) titleEl.textContent = docEntry.windowTitle;
+
+    if (tabsEl) {
+      clearChildren(tabsEl);
+      Object.values(LEGAL_DOCS).forEach((entry) => {
+        const isCurrent = entry.id === docEntry.id;
+        const tabBtn = el(
+          'button',
+          `px-2.5 py-1 rounded border-1.5 border-ink text-xs font-bold cursor-pointer ${
+            isCurrent ? 'bg-hotpink text-white' : 'bg-white hover:bg-pink-100 text-ink'
+          }`,
+          entry.tabLabel
+        );
+        tabBtn.type = 'button';
+        tabBtn.setAttribute('role', 'tab');
+        tabBtn.setAttribute('aria-selected', isCurrent ? 'true' : 'false');
+        tabBtn.addEventListener('click', () => renderInfoModal(entry.id));
+        tabsEl.appendChild(tabBtn);
+      });
+    }
+
+    if (bodyEl) {
+      clearChildren(bodyEl);
+      const header = el('div', 'space-y-1 border-b border-ink/20 pb-2');
+      header.appendChild(el('h2', 'font-display font-bold text-lg text-ink', docEntry.title));
+      header.appendChild(el('p', 'text-[11px] font-mono text-ink/70', `Last updated: ${docEntry.updatedAt}`));
+      if (docEntry.intro) {
+        header.appendChild(el('p', 'text-xs text-ink/90', docEntry.intro));
+      }
+      bodyEl.appendChild(header);
+
+      docEntry.sections.forEach((sec) => {
+        const secWrap = el('section', 'space-y-1.5');
+        secWrap.appendChild(el('h3', 'font-bold text-xs sm:text-sm text-ink', sec.heading));
+        const ul = el('ul', 'list-disc pl-5 space-y-1 text-xs text-ink/85');
+        sec.items.forEach((text) => {
+          ul.appendChild(el('li', '', text));
+        });
+        secWrap.appendChild(ul);
+        bodyEl.appendChild(secWrap);
+      });
+
+      if (docEntry.id === 'cookies') {
+        const consent = loadCookieConsent();
+        const form = el('form', 'space-y-2.5 pt-2 border-t border-ink/20');
+        form.id = 'cookie-prefs-form';
+
+        COOKIE_CATEGORIES.forEach((cat) => {
+          const row = el('label', 'flex items-start gap-2.5 p-2 rounded border border-ink/20 bg-pink-50/50 cursor-pointer');
+          const checkbox = document.createElement('input');
+          checkbox.type = 'checkbox';
+          checkbox.id = `cookie-cat-${cat.id}`;
+          checkbox.name = cat.id;
+          checkbox.checked = cat.required ? true : Boolean(consent[cat.id]);
+          checkbox.disabled = cat.required;
+          checkbox.className = 'mt-0.5 accent-pink-500';
+          row.appendChild(checkbox);
+
+          const textWrap = el('div', 'space-y-0.5 text-xs');
+          textWrap.appendChild(
+            el('div', 'font-bold text-ink', cat.required ? `${cat.label} (Always Active)` : cat.label)
+          );
+          textWrap.appendChild(el('div', 'text-ink/80', cat.purpose));
+          textWrap.appendChild(el('div', 'text-[10px] font-mono text-ink/60', `Examples: ${cat.examples}`));
+          row.appendChild(textWrap);
+          form.appendChild(row);
+        });
+
+        const saveBtn = el('button', 'retro-btn bg-babyblue hover:bg-cyany2k px-4 py-1.5 rounded text-xs font-bold', 'Save Preferences');
+        saveBtn.type = 'submit';
+        saveBtn.id = 'cookie-prefs-save';
+        form.appendChild(saveBtn);
+
+        form.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const next = {
+            necessary: true,
+            preferences: Boolean(byId('cookie-cat-preferences')?.checked),
+            analytics: Boolean(byId('cookie-cat-analytics')?.checked),
+            marketing: Boolean(byId('cookie-cat-marketing')?.checked),
+          };
+          saveCookieConsent(next);
+          announceSr('Cookie preferences saved.');
+          showToast('Cookie preferences saved! ♡');
+        });
+
+        bodyEl.appendChild(form);
+      }
+    }
+  }
+
+  function openInfoModal(docKey = 'faq', triggerEl = null) {
+    const modal = byId('info-modal');
+    if (!modal) return;
+    lastInfoTrigger = triggerEl || doc.activeElement;
+    renderInfoModal(docKey);
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    infoOpen = true;
+    const closeBtn = byId('info-modal-close');
+    if (closeBtn) closeBtn.focus();
+  }
+
+  function closeInfoModal() {
+    const modal = byId('info-modal');
+    if (!modal) return;
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+    infoOpen = false;
+    if (lastInfoTrigger && typeof lastInfoTrigger.focus === 'function') {
+      lastInfoTrigger.focus();
+    }
+    lastInfoTrigger = null;
+  }
 
   const byId = (id) => doc.getElementById(id);
 
@@ -1003,6 +1163,15 @@ export function initDollhouseApp(doc = document) {
     });
   });
 
+  // BKL-006: Wire Footer Help & Legal links to Win98 reader modal
+  doc.querySelectorAll('[data-info-doc]').forEach((link) => {
+    link.addEventListener('click', (e) => {
+      e.preventDefault();
+      openInfoModal(link.getAttribute('data-info-doc') || 'faq', link);
+    });
+  });
+  on('info-modal-close', 'click', closeInfoModal);
+
   doc.querySelectorAll('[data-win-min]').forEach((btn) => {
     btn.addEventListener('click', () => dispatchWindow({ type: 'CLICK_MINIMIZE', windowId: btn.getAttribute('data-win-min') }));
   });
@@ -1051,11 +1220,17 @@ export function initDollhouseApp(doc = document) {
     if (cartOpen && cartModal && e.target === cartModal) {
       setCartOpen(false);
     }
+    const infoModal = byId('info-modal');
+    if (infoOpen && infoModal && e.target === infoModal) {
+      closeInfoModal();
+    }
   };
 
   const handleKeyDown = (e) => {
     if (e.key === 'Escape') {
-      if (cartOpen) {
+      if (infoOpen) {
+        closeInfoModal();
+      } else if (cartOpen) {
         setCartOpen(false);
       } else if (startMenuFsm.status === 'open') {
         dispatchStartMenu({ type: 'ESCAPE' });
@@ -1063,9 +1238,9 @@ export function initDollhouseApp(doc = document) {
       return;
     }
 
-    // BKL-003: Focus trap inside open #cart-modal
-    if (e.key === 'Tab' && cartOpen) {
-      const modal = byId('cart-modal');
+    // Focus trap inside open #info-modal or #cart-modal
+    if (e.key === 'Tab' && (infoOpen || cartOpen)) {
+      const modal = byId(infoOpen ? 'info-modal' : 'cart-modal');
       if (!modal) return;
       const focusable = Array.from(
         modal.querySelectorAll('button:not([disabled]):not(.hidden), input:not([disabled]):not([readonly]), a[href], [tabindex]:not([tabindex="-1"])')

@@ -39,6 +39,7 @@ import {
 } from './payments/paymentFSM.js';
 import { createCommsBroker } from '../src/engines/comms/index.js';
 import { recordAnalyticsEvent, buildMisSnapshotFromDb } from '../src/engines/mis/index.js';
+import { createLogger } from './observability/logger.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -57,6 +58,8 @@ const MIME_TYPES = {
   '.webp': 'image/webp',
   '.mp3': 'audio/mpeg',
   '.ico': 'image/x-icon',
+  '.txt': 'text/plain; charset=utf-8',
+  '.xml': 'application/xml; charset=utf-8',
 };
 
 const CATALOG_UI_META = new Map(
@@ -138,12 +141,80 @@ export function createAppServer({
   sessionSecret = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex'),
   rateLimits = {},
   serveStatic = true,
+  logSink,
 } = {}) {
   const db = bootstrapDatabase(dbPath);
   const limiter = createRateLimiter(rateLimits);
   const comms = createCommsBroker({ db, webhookSecret: stripeWebhookSecret });
+  const logger = createLogger({ sink: logSink });
   const SESSION_COOKIE = 'dh_session';
   const GUEST_COOKIE = 'dh_guest';
+
+  function buildRobotsTxt() {
+    return [
+      'User-agent: *',
+      'Allow: /',
+      'Disallow: /api/',
+      'Disallow: /cart',
+      'Disallow: /checkout',
+      'Disallow: /admin',
+      '',
+      'Sitemap: https://dollhouse.world/sitemap.xml',
+      '',
+    ].join('\n');
+  }
+
+  function escapeXml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&apos;');
+  }
+
+  function buildSitemapXml() {
+    const rows = db
+      .prepare('SELECT sku FROM products WHERE is_active = 1 AND deleted_at IS NULL AND stock_qty > 0 ORDER BY sku ASC')
+      .all();
+    const urls = [
+      '  <url><loc>https://dollhouse.world/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>',
+      ...rows.map(
+        (r) =>
+          `  <url><loc>https://dollhouse.world/products/${escapeXml(r.sku)}</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>`
+      ),
+    ];
+    return [
+      '<?xml version="1.0" encoding="UTF-8"?>',
+      '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+      ...urls,
+      '</urlset>',
+      '',
+    ].join('\n');
+  }
+
+  function handleHealthLive(res) {
+    return sendOk(res, { status: 'live', uptimeSec: Math.round(process.uptime()) });
+  }
+
+  function handleHealthReady(res) {
+    try {
+      const dbRow = db.prepare('SELECT 1 AS ok').get();
+      if (!dbRow || dbRow.ok !== 1) {
+        return sendErr(res, 503, 'NOT_READY', 'Database readiness probe failed.');
+      }
+      const metrics = comms.getMetrics ? comms.getMetrics() : {};
+      const dlqDepth = typeof comms.getDlq === 'function' ? comms.getDlq().length : 0;
+      return sendOk(res, {
+        status: 'ready',
+        checks: { db: 'ok', comms: 'ok' },
+        dlqDepth,
+        commsMetrics: metrics,
+      });
+    } catch (err) {
+      return sendErr(res, 503, 'NOT_READY', err.message || 'Readiness check failed.');
+    }
+  }
 
   function mapProductRow(row, currency = DEFAULT_CURRENCY) {
     const code = resolveCurrency(currency);
@@ -439,9 +510,15 @@ export function createAppServer({
       return sendErr(res, 429, 'RATE_LIMITED', 'whoa slow down! too many tries, wait a sec & retry.');
     }
 
-    // GET /health
+    // GET /health, /health/live, /health/ready
     if (method === 'GET' && pathname === '/health') {
       return sendOk(res, { status: 'ok', uptimeSec: Math.round(process.uptime()) });
+    }
+    if (method === 'GET' && pathname === '/health/live') {
+      return handleHealthLive(res);
+    }
+    if (method === 'GET' && pathname === '/health/ready') {
+      return handleHealthReady(res);
     }
 
     // GET /products
@@ -1119,7 +1196,40 @@ export function createAppServer({
   }
 
   const server = http.createServer((req, res) => {
+    const startMs = Date.now();
     const url = new URL(req.url || '/', `http://${req.headers.host || '127.0.0.1'}`);
+    const requestId = String(req.headers['x-request-id'] || genId('req'));
+    const correlationId = String(req.headers['x-correlation-id'] || requestId);
+    res.setHeader('X-Request-Id', requestId);
+
+    res.on('finish', () => {
+      logger.info({
+        requestId,
+        correlationId,
+        method: (req.method || 'GET').toUpperCase(),
+        route: url.pathname,
+        statusCode: res.statusCode,
+        latencyMs: Date.now() - startMs,
+      });
+    });
+
+    if (req.method === 'GET' && url.pathname === '/health/live') {
+      return handleHealthLive(res);
+    }
+    if (req.method === 'GET' && url.pathname === '/health/ready') {
+      return handleHealthReady(res);
+    }
+    if (req.method === 'GET' && url.pathname === '/robots.txt') {
+      res.writeHead(200, { ...SECURITY_HEADERS, 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end(buildRobotsTxt());
+      return;
+    }
+    if (req.method === 'GET' && url.pathname === '/sitemap.xml') {
+      res.writeHead(200, { ...SECURITY_HEADERS, 'Content-Type': 'application/xml; charset=utf-8' });
+      res.end(buildSitemapXml());
+      return;
+    }
+
     if (url.pathname.startsWith('/api/v1')) {
       handleApi(req, res, url).catch((err) => {
         sendErr(res, 500, 'SERVER_ERROR', err.message || 'Internal error');
