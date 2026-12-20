@@ -3,5 +3,7 @@ test-results/
 playwright-report/
 .env
 .env.*
+*.sqlite
+*.db
 *.log
 .DS_Store

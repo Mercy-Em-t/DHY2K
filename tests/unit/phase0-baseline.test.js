@@ -40,10 +40,11 @@ describe('Phase 0 baseline record & Phase 1 security hygiene audit', () => {
     expect(document.getElementById('promo-form')).not.toBeNull();
   });
 
-  it('enforces ZERO innerHTML, outerHTML, document.write, eval, new Function, or inline handlers across index.html, apiClient.js, and src/', () => {
+  it('enforces ZERO innerHTML, outerHTML, document.write, eval, new Function, or inline handlers across index.html, apiClient.js, db/, and src/', () => {
     const filesToScan = [
       indexPath,
       path.resolve(rootDir, 'apiClient.js'),
+      ...listFilesRecursive(path.resolve(rootDir, 'db'), '.js'),
       ...listFilesRecursive(path.resolve(rootDir, 'src'), '.js'),
     ];
     const forbidden = [

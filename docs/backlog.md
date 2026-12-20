@@ -24,6 +24,7 @@ Living orchestrator backlog for transitioning **dollhouse Y2K** from single-file
 | **Phase 0** | `b012e30` | Local git init on `main`, `.gitignore`, byte-for-byte `index.html` (`7a7387cd1f32cee01bc3374571fd61b15547c210f067585654d0f5479319d14b`), zero-dependency `scripts/serve.mjs`, `vitest@5.1.2`, `jsdom@31.3.0`, `@playwright/test@1.66.1`, baseline PNGs (`1280x720`, `375x812`). | **PASS** — 2/2 Vitest, 2/2 Playwright, 0 console/page errors, `375 === 375`. |
 | **Phase 1** | `0c97433` | Strict Red→Green→Refactor extraction: 6 pure FSM reducers (`T5`), `T4` sanitization & integer-cent currency guard, 12-SKU KES/USD Seed Catalog + `Y2KBABE10` + 8-track playlist, zero-`innerHTML` `src/app.js`, refactored `index.html` with `#currency-toggle`, promo drawer, `#minimized-tray`, ARIA & `prefers-reduced-motion`, fixed 1px mobile overflow on `#tamagotchi-svg`. | **PASS** — 46/46 Vitest (incl. static XSS/sink audit), 9/9 Playwright E2E (`TC-01`–`TC-16`), 0 S1/S2 defects. |
 | **Phase 2** | `453537e` | Decoupled all reads/writes through root `apiClient.js` (`window.DOLLHOUSE_CONFIG`, 12 `T3` endpoints, `{ ok, data, meta }` / `{ ok, error }` envelopes, 8,000ms `AbortController`, fault injection `400`/`401`/`404`/`409`/`429`/`500` + `204` suppression + playlist `5xx` fallback), 250ms debounced search, plus `BKL-001`, `BKL-002`, and `BKL-003`. | **PASS** — 56/56 Vitest (incl. `apiClient.js` security audit), 13/13 Playwright E2E, 0 S1/S2 defects. |
+| **Phase 3** | *(HEAD)* | Provisioned 13-table 3NF schema (`db/migrations/001_initial_schema.sql`) via Node 24 built-in `node:sqlite`, idempotent migration runner (`db/migrate.js`) & seeder (`db/seed.js`: 7 categories, 12 SKUs / 1,629 stock, `Y2KBABE10`, 8 tracks, 12 media assets), plus all 7 core DSA modules (`src/dsa/`: `SkuHashMap`, `PrefixTrie`, `LRUCache(15)`, `CircularPlaylist`, `WindowZStack`, `CategoryTree`, `PriorityQueue`). | **PASS** — 68/68 Vitest (incl. `db/` security audit & DB integrity rejections), 13/13 Playwright E2E, 0 S1/S2 defects. |
 
 ---
 
@@ -60,12 +61,12 @@ Living orchestrator backlog for transitioning **dollhouse Y2K** from single-file
 - `P2-04` (`P0`, Test & QA): **Done** — Unit & E2E fault-injection (`400`/`401`/`404`/`409`/`429`/`500`) + `204` modal suppression + `500` playlist fallback with zero cart loss.
 - `P2-05` (`P1`, Frontend & FSM): **Done** — `src/app.js` rewired exclusively through `apiClient.js` (250ms debounced search + `BKL-001`–`BKL-003`).
 
-### Phase 3 — Database Provisioning & Core DSA (`03`, `04`, Seed Catalog)
-- `P3-01` (`P0`, Backend & Data): Author 3NF DDL migrations for all 13 tables (`PRODUCT`, `VARIANT`, `CATEGORY`, `PRODUCT_CATEGORY`, `CUSTOMER`, `CUSTOMER_SESSION`, `CART`, `CART_ITEM`, `ORDER`, `ORDER_ITEM`, `PROMO_CODE`, `PROMO_REDEMPTION`, `PLAYLIST_TRACK`) with integer-cent columns.
-- `P3-02` (`P0`, Backend & Data): Enforce FK B-Tree indexes, unique natural keys, `CHECK (stock_quantity >= 0)`, `CHECK (quantity > 0)`, and order total balance constraints.
-- `P3-03` (`P0`, Backend & Data): Seed 12 SKUs (KES & USD `priceCents`), `Y2KBABE10` (10% off), and 8-track playlist; verify idempotent re-seeding.
-- `P3-04` (`P0`, Engines & DSA): Implement & unit-test SKU Hash Map, Prefix Trie autocomplete, bounded LRU Cache (`capacity = 15`), Circular Doubly Linked List playlist, and Z-index window priority stack.
-- `P3-05` (`P0`, Test & QA): Automated migration-from-scratch tests asserting rejection of negative inventory, invalid quantities, and mismatched totals.
+### Phase 3 — Database Provisioning & Core DSA (`03`, `04`, Seed Catalog) — **DONE**
+- `P3-01` (`P0`, Backend & Data): **Done** — 3NF DDL migration `db/migrations/001_initial_schema.sql` for all 13 tables (`users`, `categories`, `products`, `carts`, `cart_items`, `orders`, `order_items`, `promo_codes`, `playlist_tracks`, `newsletter_subscribers`, `message_notifications`, `media_assets`, `analytics_events`) with integer-cent columns.
+- `P3-02` (`P0`, Backend & Data): **Done** — FK B-Tree indexes, required domain indexes (`idx_products_category_active`, `idx_orders_user_created`, `idx_promo_code_lookup`, `idx_analytics_event_time`), `CHECK (stock_qty >= 0)`, `CHECK (quantity > 0)`, `used_count <= max_uses`, and exact order total accounting constraint.
+- `P3-03` (`P0`, Backend & Data): **Done** — Idempotent `db/seed.js` seeding 7 categories, 12 SKUs (total stock `1,629`, KES & USD `priceCents`), `Y2KBABE10`, 8 tracks, and 12 WebP media assets (`npm run db:seed`).
+- `P3-04` (`P0`, Engines & DSA): **Done** — `SkuHashMap`, `PrefixTrie` + `searchAutocomplete`, `LRUCache` (`capacity = 15`), `CircularPlaylist`, `WindowZStack`, `CategoryTree`, and `PriorityQueue`.
+- `P3-05` (`P0`, Test & QA): **Done** — Automated migration-from-scratch & constraint rejection tests (`tests/unit/db-schema.test.js`, `tests/unit/dsa.test.js`).
 
 ### Phase 4 — Backend REST API, Payments & Auth (`T3`, `08`, `09`)
 - `P4-01` (`P0`, Backend & Data): Implement all `/api/v1` REST endpoints conforming strictly to `T3` JSON envelopes and `T4` boundary validation.
