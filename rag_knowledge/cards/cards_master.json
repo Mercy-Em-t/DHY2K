@@ -753,17 +753,16 @@
   {
     "card_id": "RAG-DOC-0040",
     "category": "docs",
-    "topic": "IMP-01` (`P0`, `RSK-01`, $RC = 4.50$) \u2014 Missing Frontend Auth & Checkout Payment UI",
+    "topic": "IMP-01` (`P0`, `RSK-01`, $RC = 4.50$) \u2014 **DONE (Sprint A)** \u2014 Win98 Auth & Checkout Payment UI",
     "source_file": "docs/formal/GAP_ANALYSIS_AND_IMPROVEMENTS.md",
     "page_number": 3,
-    "summary": "### `IMP-01` (`P0`, `RSK-01`, $RC = 4.50$) \u2014 Missing Frontend Auth & Checkout Payment UI - **Where:** `src/app.js` (`#sign-in-btn` displays toast `\"Sign in modal coming soon \u2661\"`; `handleCheckout` calls `POST /api/v1/chec",
+    "summary": "### `IMP-01` (`P0`, `RSK-01`, $RC = 4.50$) \u2014 **DONE (Sprint A)** \u2014 Win98 Auth & Checkout Payment UI - **Delivered:** Built zero-`innerHTML` Win98 `#auth-modal` (Sign In / Register / Profile + DPA Export JSON + Delete & A",
     "key_entities": [
-      "Argon2id",
       "M-PESA",
       "Stripe",
       "USD"
     ],
-    "content": "### `IMP-01` (`P0`, `RSK-01`, $RC = 4.50$) \u2014 Missing Frontend Auth & Checkout Payment UI\n- **Where:** `src/app.js` (`#sign-in-btn` displays toast `\"Sign in modal coming soon \u2661\"`; `handleCheckout` calls `POST /api/v1/checkout/session` directly with no shipping zone, M-PESA phone input, or Stripe redirect modal).\n- **Gap:** The backend (`server/app.js`) already implements Argon2id registration/login, guest cart merge, shipping zones, M-PESA STK Push, and Stripe sessions, but shoppers cannot reach those flows from the Win98 UI.\n- **Remediation:** Add two zero-`innerHTML` Win98 modals (`#auth-modal` and `#checkout-modal`) reusing the focus-trap/Escape pattern from `#info-modal`: shipping zone selector, normalized Kenya phone (`+2547...`) for M-PESA STK polling, and Stripe redirect button for `USD`.",
+    "content": "### `IMP-01` (`P0`, `RSK-01`, $RC = 4.50$) \u2014 **DONE (Sprint A)** \u2014 Win98 Auth & Checkout Payment UI\n- **Delivered:** Built zero-`innerHTML` Win98 `#auth-modal` (Sign In / Register / Profile + DPA Export JSON + Delete & Anonymize + Sign Out), `#cart-shipping-zone` selector, and `#checkout-modal` (M-PESA STK Push phone form + Stripe Checkout USD button + live status box) in `index.html` and `src/app.js`. Verified end-to-end in `tests/e2e/sprint-a-auth-checkout.spec.js`.",
     "grounded_rules": [],
     "tags": [
       "#docs",
@@ -773,12 +772,14 @@
   {
     "card_id": "RAG-DOC-0041",
     "category": "docs",
-    "topic": "IMP-02` (`P0`, `RSK-06`, $RC = 3.20$) \u2014 Live External Payment & Messaging Adapters",
+    "topic": "IMP-02` (`P0`, `RSK-06`, $RC = 3.20$) \u2014 **DONE (Sprint A \u2014 Live Adapters Wired Behind Env Flags)** \u2014",
     "source_file": "docs/formal/GAP_ANALYSIS_AND_IMPROVEMENTS.md",
     "page_number": 4,
-    "summary": "### `IMP-02` (`P0`, `RSK-06`, $RC = 3.20$) \u2014 Live External Payment & Messaging Adapters - **Where:** `server/app.js` (`/payments/mpesa/stk-push`, `/payments/stripe/session`) & `src/engines/comms/adapters.js`. - **Gap:** ",
-    "key_entities": [],
-    "content": "### `IMP-02` (`P0`, `RSK-06`, $RC = 3.20$) \u2014 Live External Payment & Messaging Adapters\n- **Where:** `server/app.js` (`/payments/mpesa/stk-push`, `/payments/stripe/session`) & `src/engines/comms/adapters.js`.\n- **Gap:** Provider calls are deterministic local stubs (`https://checkout.stripe.test/pay/...`, mock `ws_CO_*` IDs, local in-memory channel delivery logs).\n- **Remediation:** Implement real HTTP adapter modules behind environment flags (`MPESA_MODE=sandbox|live`, `STRIPE_SECRET_KEY`, `RESEND_API_KEY`, `WHATSAPP_TOKEN`, `AFRICASTALKING_API_KEY`) with strict timeouts, retry-safe idempotency keys, and sandbox integration tests.",
+    "summary": "### `IMP-02` (`P0`, `RSK-06`, $RC = 3.20$) \u2014 **DONE (Sprint A \u2014 Live Adapters Wired Behind Env Flags)** \u2014 External Payment & Messaging Adapters - **Delivered:** Added `server/payments/gateways.js` (`PAYMENT_MODE=stub|liv",
+    "key_entities": [
+      "Stripe"
+    ],
+    "content": "### `IMP-02` (`P0`, `RSK-06`, $RC = 3.20$) \u2014 **DONE (Sprint A \u2014 Live Adapters Wired Behind Env Flags)** \u2014 External Payment & Messaging Adapters\n- **Delivered:** Added `server/payments/gateways.js` (`PAYMENT_MODE=stub|live` for Daraja OAuth/STK Push & Stripe Checkout API with `Idempotency-Key`) and upgraded `src/engines/comms/adapters.js` (`COMMS_MODE=stub|live` for Resend Email, WhatsApp Cloud API, Africa's Talking SMS, and HMAC-signed Webhook). Verified with contract tests in `tests/unit/sprint-a.test.js`. *(Supply live/sandbox keys via environment variables when connecting real external sandboxes.)*",
     "grounded_rules": [],
     "tags": [
       "#docs",
@@ -806,12 +807,12 @@
   {
     "card_id": "RAG-DOC-0043",
     "category": "docs",
-    "topic": "IMP-04` (`P0`, `RSK-04`, $RC = 1.57$ \u2014 Escalated Defense-in-Depth) \u2014 Explicit CSRF Enforcement",
+    "topic": "IMP-04` (`P0`, `RSK-04`, $RC = 1.57$) \u2014 **DONE (Sprint A)** \u2014 Explicit CSRF Enforcement",
     "source_file": "docs/formal/GAP_ANALYSIS_AND_IMPROVEMENTS.md",
     "page_number": 6,
-    "summary": "### `IMP-04` (`P0`, `RSK-04`, $RC = 1.57$ \u2014 Escalated Defense-in-Depth) \u2014 Explicit CSRF Enforcement - **Where:** `server/app.js` state-mutating routes (`POST`/`PATCH`/`DELETE`) & `src/data/legalCopy.js` (`COOKIE_CATEGORI",
+    "summary": "### `IMP-04` (`P0`, `RSK-04`, $RC = 1.57$) \u2014 **DONE (Sprint A)** \u2014 Explicit CSRF Enforcement - **Delivered:** Added `verifyOrigin` + `verifyCsrfDoubleSubmit` in `server/auth/security.js`, `GET /api/v1/auth/csrf` issuing ",
     "key_entities": [],
-    "content": "### `IMP-04` (`P0`, `RSK-04`, $RC = 1.57$ \u2014 Escalated Defense-in-Depth) \u2014 Explicit CSRF Enforcement\n- **Where:** `server/app.js` state-mutating routes (`POST`/`PATCH`/`DELETE`) & `src/data/legalCopy.js` (`COOKIE_CATEGORIES` mentions `csrf_token`).\n- **Gap:** Session cookies use `HttpOnly; SameSite=Lax`, which blocks most cross-site POSTs, but there is no `Origin`/`Referer` verification or double-submit `X-CSRF-Token` validation matching what the Cookie Policy describes.\n- **Remediation:** Issue a signed `csrf_token` cookie on bootstrap and require matching `X-CSRF-Token` header + strict `Origin` check on mutating authenticated/cart routes.",
+    "content": "### `IMP-04` (`P0`, `RSK-04`, $RC = 1.57$) \u2014 **DONE (Sprint A)** \u2014 Explicit CSRF Enforcement\n- **Delivered:** Added `verifyOrigin` + `verifyCsrfDoubleSubmit` in `server/auth/security.js`, `GET /api/v1/auth/csrf` issuing readable signed `dh_csrf` cookie (+ session summary), CSRF protection across mutating `/api/v1` routes (exempting `/webhooks/*`) in `server/app.js`, and automatic `X-CSRF-Token` mirroring in `apiClient.js`. Verified in `tests/unit/sprint-a.test.js` & live E2E with `enforceCsrf: true`.",
     "grounded_rules": [],
     "tags": [
       "#docs",

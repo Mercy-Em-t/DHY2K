@@ -123,6 +123,12 @@ export function initDollhouseApp(doc = document) {
   let infoOpen = false;
   let activeInfoDoc = 'faq';
   let lastInfoTrigger = null;
+  let authOpen = false;
+  let lastAuthTrigger = null;
+  let currentUser = null;
+  let checkoutOpen = false;
+  let lastCheckoutTrigger = null;
+  let pendingOrder = null;
   const COOKIE_STORAGE_KEY = 'dh_cookie_consent';
 
   function loadCookieConsent() {
@@ -285,6 +291,135 @@ export function initDollhouseApp(doc = document) {
       lastInfoTrigger.focus();
     }
     lastInfoTrigger = null;
+  }
+
+  function updateAuthUI() {
+    const signInBtn = byId('sign-in-btn');
+    const loginForm = byId('auth-login-form');
+    const regForm = byId('auth-register-form');
+    const tabs = byId('auth-tabs');
+    const profileView = byId('auth-profile-view');
+    const errBox = byId('auth-error');
+    if (errBox) {
+      errBox.textContent = '';
+      errBox.classList.add('hidden');
+    }
+
+    if (currentUser) {
+      if (signInBtn) signInBtn.textContent = `account (${(currentUser.fullName || currentUser.email || 'user').split(' ')[0]})`;
+      if (tabs) tabs.classList.add('hidden');
+      if (loginForm) loginForm.classList.add('hidden');
+      if (regForm) regForm.classList.add('hidden');
+      if (profileView) profileView.classList.remove('hidden');
+      const nameEl = byId('auth-profile-name');
+      const emailEl = byId('auth-profile-email');
+      const roleEl = byId('auth-profile-role');
+      if (nameEl) nameEl.textContent = currentUser.fullName || 'Dollhouse Member';
+      if (emailEl) emailEl.textContent = currentUser.email || '';
+      if (roleEl) roleEl.textContent = `role: ${currentUser.role || 'customer'}`;
+    } else {
+      if (signInBtn) signInBtn.textContent = 'sign in';
+      if (tabs) tabs.classList.remove('hidden');
+      if (profileView) profileView.classList.add('hidden');
+      setAuthTab('login');
+    }
+  }
+
+  function setAuthTab(tab) {
+    const isLogin = tab === 'login';
+    const loginBtn = byId('auth-tab-login');
+    const regBtn = byId('auth-tab-register');
+    const loginForm = byId('auth-login-form');
+    const regForm = byId('auth-register-form');
+    const errBox = byId('auth-error');
+    if (errBox) errBox.classList.add('hidden');
+    if (loginBtn) {
+      loginBtn.setAttribute('aria-selected', isLogin ? 'true' : 'false');
+      loginBtn.className = `flex-1 retro-btn ${isLogin ? 'bg-babyblue' : 'bg-white'} py-1 rounded font-bold`;
+    }
+    if (regBtn) {
+      regBtn.setAttribute('aria-selected', !isLogin ? 'true' : 'false');
+      regBtn.className = `flex-1 retro-btn ${!isLogin ? 'bg-babyblue' : 'bg-white'} py-1 rounded font-bold`;
+    }
+    if (loginForm) loginForm.classList.toggle('hidden', !isLogin);
+    if (regForm) regForm.classList.toggle('hidden', isLogin);
+  }
+
+  function showAuthError(msg) {
+    const errBox = byId('auth-error');
+    if (!errBox) return;
+    errBox.textContent = msg;
+    errBox.classList.remove('hidden');
+  }
+
+  function openAuthModal(triggerEl = null) {
+    const modal = byId('auth-modal');
+    if (!modal) return;
+    lastAuthTrigger = triggerEl || doc.activeElement;
+    updateAuthUI();
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    authOpen = true;
+    const closeBtn = byId('auth-modal-close');
+    if (closeBtn) closeBtn.focus();
+  }
+
+  function closeAuthModal() {
+    const modal = byId('auth-modal');
+    if (!modal) return;
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+    authOpen = false;
+    if (lastAuthTrigger && typeof lastAuthTrigger.focus === 'function') {
+      lastAuthTrigger.focus();
+    }
+    lastAuthTrigger = null;
+  }
+
+  function openCheckoutModal(orderData, triggerEl = null) {
+    const modal = byId('checkout-modal');
+    if (!modal || !orderData) return;
+    pendingOrder = orderData;
+    lastCheckoutTrigger = triggerEl || doc.activeElement;
+    const idEl = byId('checkout-order-id');
+    const totalEl = byId('checkout-order-total');
+    const metaEl = byId('checkout-order-meta');
+    const statusBox = byId('payment-status-box');
+    if (idEl) idEl.textContent = orderData.orderId || '';
+    if (totalEl) totalEl.textContent = orderData.formattedTotal || formatMoney(orderData.totalCents || 0, orderData.currency || currentCurrency);
+    if (metaEl) {
+      const vatNote = orderData.currency === 'KES' ? ' • Incl. 16% VAT' : ' • Export 0% VAT';
+      metaEl.textContent = `Currency: ${orderData.currency || currentCurrency}${vatNote}`;
+    }
+    if (statusBox) {
+      statusBox.textContent = '';
+      statusBox.classList.add('hidden');
+    }
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    checkoutOpen = true;
+    const closeBtn = byId('checkout-modal-close');
+    if (closeBtn) closeBtn.focus();
+  }
+
+  function closeCheckoutModal() {
+    const modal = byId('checkout-modal');
+    if (!modal) return;
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+    checkoutOpen = false;
+    if (lastCheckoutTrigger && typeof lastCheckoutTrigger.focus === 'function') {
+      lastCheckoutTrigger.focus();
+    }
+    lastCheckoutTrigger = null;
+  }
+
+  function setPaymentStatus(text) {
+    const statusBox = byId('payment-status-box');
+    if (!statusBox) return;
+    statusBox.textContent = text;
+    statusBox.classList.remove('hidden');
+    announceSr(text);
   }
 
   const byId = (id) => doc.getElementById(id);
@@ -801,7 +936,9 @@ export function initDollhouseApp(doc = document) {
   }
 
   async function handleCheckout() {
-    const res = await apiClient.createCheckoutSession({ currency: currentCurrency });
+    const zoneSel = byId('cart-shipping-zone');
+    const shippingZone = zoneSel ? zoneSel.value : undefined;
+    const res = await apiClient.createCheckoutSession({ currency: currentCurrency, shippingZone });
     if (res.ok && res.data) {
       promoFsm = createPromoApplyState();
       const input = byId('promo-input');
@@ -810,6 +947,7 @@ export function initDollhouseApp(doc = document) {
       setCartOpen(false);
       trackEvent('checkout_start', { orderId: res.data.orderId, currency: currentCurrency });
       showToast(`Order ${res.data.orderId} placed (${res.data.formattedTotal})! xoxo dollhouse ♡`);
+      openCheckoutModal(res.data, byId('taskbar-cart-btn'));
     } else {
       showToast(formatApiError(res.error));
     }
@@ -1162,7 +1300,96 @@ export function initDollhouseApp(doc = document) {
   };
 
   on('currency-toggle', 'click', toggleCurrency);
-  on('sign-in-btn', 'click', () => showToast('Welcome back babe! Sign in modal coming soon ♡'));
+  on('sign-in-btn', 'click', (e) => openAuthModal(e.currentTarget));
+  on('auth-modal-close', 'click', closeAuthModal);
+  on('auth-tab-login', 'click', () => setAuthTab('login'));
+  on('auth-tab-register', 'click', () => setAuthTab('register'));
+  on('auth-login-form', 'submit', async (e) => {
+    e.preventDefault();
+    const email = byId('auth-login-email')?.value || '';
+    const password = byId('auth-login-password')?.value || '';
+    const res = await apiClient.login({ email, password });
+    if (res.ok && res.data?.user) {
+      currentUser = res.data.user;
+      updateAuthUI();
+      await refreshCart();
+      showToast(`Welcome back, ${currentUser.fullName}! ♡`);
+    } else {
+      showAuthError(formatApiError(res.error));
+    }
+  });
+  on('auth-register-form', 'submit', async (e) => {
+    e.preventDefault();
+    const fullName = byId('auth-reg-name')?.value || '';
+    const email = byId('auth-reg-email')?.value || '';
+    const password = byId('auth-reg-password')?.value || '';
+    const res = await apiClient.register({ email, password, fullName });
+    if (res.ok && res.data?.user) {
+      currentUser = res.data.user;
+      updateAuthUI();
+      await refreshCart();
+      showToast(`Account created! Welcome, ${currentUser.fullName} ♡`);
+    } else {
+      showAuthError(formatApiError(res.error));
+    }
+  });
+  on('auth-logout-btn', 'click', async () => {
+    await apiClient.logout();
+    currentUser = null;
+    updateAuthUI();
+    showToast('Signed out cleanly. See u soon! ♡');
+  });
+  on('dpa-export-btn', 'click', async () => {
+    const res = await apiClient.exportMyData({ format: 'json' });
+    const preview = byId('dpa-export-preview');
+    if (res.ok && res.data && preview) {
+      preview.textContent = JSON.stringify(res.data, null, 2);
+      preview.classList.remove('hidden');
+      showToast('Personal data exported (JSON).');
+    } else {
+      showAuthError(formatApiError(res.error));
+    }
+  });
+  on('dpa-delete-btn', 'click', async () => {
+    const res = await apiClient.deleteMyAccount();
+    if (res.ok) {
+      currentUser = null;
+      const preview = byId('dpa-export-preview');
+      if (preview) preview.classList.add('hidden');
+      updateAuthUI();
+      showToast('Account anonymized & sessions revoked.');
+    } else {
+      showAuthError(formatApiError(res.error));
+    }
+  });
+
+  on('checkout-modal-close', 'click', closeCheckoutModal);
+  on('mpesa-pay-form', 'submit', async (e) => {
+    e.preventDefault();
+    if (!pendingOrder) return;
+    const phoneE164 = byId('mpesa-phone-input')?.value || '';
+    const res = await apiClient.initiateMpesaStkPush({
+      orderId: pendingOrder.orderId,
+      phoneE164,
+      amountCents: pendingOrder.totalCents,
+    });
+    if (res.ok && res.data) {
+      setPaymentStatus(`STK Push sent! Ref: ${res.data.checkoutRequestId} (status: ${res.data.status})`);
+      showToast('Check ur phone for the M-PESA PIN prompt!');
+    } else {
+      setPaymentStatus(formatApiError(res.error));
+    }
+  });
+  on('stripe-pay-btn', 'click', async () => {
+    if (!pendingOrder) return;
+    const res = await apiClient.createStripeSession({ orderId: pendingOrder.orderId });
+    if (res.ok && res.data) {
+      setPaymentStatus(`Stripe session ready: ${res.data.paymentIntentId} — ${res.data.sessionUrl}`);
+      showToast('Stripe Checkout session initialized!');
+    } else {
+      setPaymentStatus(formatApiError(res.error));
+    }
+  });
   on('join-now-btn', 'click', () => {
     const input = byId('club-email');
     if (input) input.focus();
@@ -1325,11 +1552,23 @@ export function initDollhouseApp(doc = document) {
     if (infoOpen && infoModal && e.target === infoModal) {
       closeInfoModal();
     }
+    const authModal = byId('auth-modal');
+    if (authOpen && authModal && e.target === authModal) {
+      closeAuthModal();
+    }
+    const checkoutModal = byId('checkout-modal');
+    if (checkoutOpen && checkoutModal && e.target === checkoutModal) {
+      closeCheckoutModal();
+    }
   };
 
   const handleKeyDown = (e) => {
     if (e.key === 'Escape') {
-      if (infoOpen) {
+      if (checkoutOpen) {
+        closeCheckoutModal();
+      } else if (authOpen) {
+        closeAuthModal();
+      } else if (infoOpen) {
         closeInfoModal();
       } else if (cartOpen) {
         setCartOpen(false);
@@ -1339,12 +1578,19 @@ export function initDollhouseApp(doc = document) {
       return;
     }
 
-    // Focus trap inside open #info-modal or #cart-modal
-    if (e.key === 'Tab' && (infoOpen || cartOpen)) {
-      const modal = byId(infoOpen ? 'info-modal' : 'cart-modal');
+    // Focus trap inside active modal
+    if (e.key === 'Tab' && (checkoutOpen || authOpen || infoOpen || cartOpen)) {
+      const modalId = checkoutOpen
+        ? 'checkout-modal'
+        : authOpen
+        ? 'auth-modal'
+        : infoOpen
+        ? 'info-modal'
+        : 'cart-modal';
+      const modal = byId(modalId);
       if (!modal) return;
       const focusable = Array.from(
-        modal.querySelectorAll('button:not([disabled]):not(.hidden), input:not([disabled]):not([readonly]), a[href], [tabindex]:not([tabindex="-1"])')
+        modal.querySelectorAll('button:not([disabled]):not(.hidden), input:not([disabled]):not([readonly]), select:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])')
       ).filter((node) => node.offsetParent !== null);
       if (!focusable.length) return;
       const first = focusable[0];
@@ -1384,6 +1630,13 @@ export function initDollhouseApp(doc = document) {
       apiClient.getPlaylist(),
       apiClient.getLatestMessage(),
     ]);
+    if (typeof apiClient.getCsrfToken === 'function') {
+      const csrfRes = await apiClient.getCsrfToken().catch(() => null);
+      if (!runtimeConfig.useMockApi && csrfRes && csrfRes.ok && csrfRes.data?.user) {
+        currentUser = csrfRes.data.user;
+        updateAuthUI();
+      }
+    }
 
     if (prodRes.ok && prodRes.data && Array.isArray(prodRes.data.items)) {
       catalogItems = prodRes.data.items;

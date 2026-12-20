@@ -235,6 +235,26 @@ export function createApiClient(configOverrides = {}, { fetchImpl } = {}) {
     }
   }
 
+  let cachedCsrfToken = null;
+  let mockUser = null;
+
+  function readBrowserCsrfCookie() {
+    const cookieStr = typeof globalThis !== 'undefined' && globalThis.document?.cookie;
+    if (!cookieStr) return '';
+    for (const part of cookieStr.split(';')) {
+      const eq = part.indexOf('=');
+      if (eq <= 0) continue;
+      if (part.slice(0, eq).trim() === 'dh_csrf') {
+        try {
+          return decodeURIComponent(part.slice(eq + 1).trim());
+        } catch {
+          return part.slice(eq + 1).trim();
+        }
+      }
+    }
+    return '';
+  }
+
   async function liveRequest(method, path, body = undefined) {
     const fetcher = fetchImpl || globalThis.fetch;
     if (typeof fetcher !== 'function') {
@@ -256,6 +276,13 @@ export function createApiClient(configOverrides = {}, { fetchImpl } = {}) {
         },
         signal: controller.signal,
       };
+      const upper = String(method || 'GET').toUpperCase();
+      if (upper === 'POST' || upper === 'PATCH' || upper === 'PUT' || upper === 'DELETE') {
+        const csrfToken = readBrowserCsrfCookie() || cachedCsrfToken;
+        if (csrfToken) {
+          opts.headers['X-CSRF-Token'] = csrfToken;
+        }
+      }
       if (body !== undefined) {
         opts.headers['Content-Type'] = 'application/json';
         opts.body = JSON.stringify(body);
@@ -511,8 +538,8 @@ export function createApiClient(configOverrides = {}, { fetchImpl } = {}) {
     },
 
     // 12. POST /api/v1/checkout/session
-    createCheckoutSession({ currency } = {}) {
-      return request('POST', '/checkout/session', { currency }, () => {
+    createCheckoutSession({ currency, shippingZone } = {}) {
+      return request('POST', '/checkout/session', { currency, shippingZone }, () => {
         syncCurrency(currency);
         const summary = selectCartSummary(mockCart);
         if (!summary.itemCount) {
@@ -545,6 +572,116 @@ export function createApiClient(configOverrides = {}, { fetchImpl } = {}) {
       return request('POST', '/analytics/events', { eventType, payload }, () =>
         okEnvelope({ recorded: true, eventType: String(eventType || 'page_view') }, 201)
       );
+    },
+
+    // 14. GET /api/v1/auth/csrf (double-submit CSRF bootstrap, IMP-04)
+    async getCsrfToken() {
+      const res = await request('GET', '/auth/csrf', undefined, () =>
+        okEnvelope({ csrfToken: 'mock_csrf_token' })
+      );
+      if (res.ok && res.data?.csrfToken) {
+        cachedCsrfToken = res.data.csrfToken;
+      }
+      return res;
+    },
+
+    // 15. Auth & Account Data Rights (IMP-01 & IMP-05)
+    register({ email, password, fullName } = {}) {
+      return request('POST', '/auth/register', { email, password, fullName }, () => {
+        const check = sanitizeEmail(email);
+        if (!check.valid) return errorEnvelope(400, 'INVALID_EMAIL', check.error);
+        if (typeof password !== 'string' || password.length < 6) {
+          return errorEnvelope(400, 'BAD_REQUEST', 'Password must be at least 6 characters.');
+        }
+        mockUser = {
+          userId: 'u_mock',
+          email: check.value,
+          fullName: String(fullName || 'Dollhouse Babe').trim(),
+          role: 'customer',
+        };
+        return okEnvelope({ user: mockUser }, 201);
+      });
+    },
+
+    login({ email, password } = {}) {
+      return request('POST', '/auth/login', { email, password }, () => {
+        const check = sanitizeEmail(email);
+        if (!check.valid || typeof password !== 'string' || !password.length) {
+          return errorEnvelope(401, 'UNAUTHORIZED', 'Invalid email or password.');
+        }
+        mockUser = { userId: 'u_mock', email: check.value, fullName: 'Dollhouse Babe', role: 'customer' };
+        return okEnvelope({ user: mockUser });
+      });
+    },
+
+    logout() {
+      return request('POST', '/auth/logout', undefined, () => {
+        mockUser = null;
+        return okEnvelope({ loggedOut: true });
+      });
+    },
+
+    getMe() {
+      return request('GET', '/auth/me', undefined, () => {
+        if (!mockUser) return errorEnvelope(401, 'UNAUTHORIZED', 'Authentication required.');
+        return okEnvelope({ user: mockUser });
+      });
+    },
+
+    exportMyData({ format = 'json' } = {}) {
+      return request('GET', `/me/export?format=${encodeURIComponent(format)}`, undefined, () => {
+        if (!mockUser) return errorEnvelope(401, 'UNAUTHORIZED', 'Authentication required.');
+        return okEnvelope({
+          user: mockUser,
+          orders: [],
+          sessionsCount: 1,
+          exportedAt: new Date().toISOString(),
+        });
+      });
+    },
+
+    deleteMyAccount() {
+      return request('DELETE', '/me', undefined, () => {
+        if (!mockUser) return errorEnvelope(401, 'UNAUTHORIZED', 'Authentication required.');
+        const userId = mockUser.userId;
+        mockUser = null;
+        return okEnvelope({ anonymized: true, userId });
+      });
+    },
+
+    // 16. Payments: M-PESA Daraja STK Push & Stripe Checkout Session (IMP-01 & IMP-02)
+    initiateMpesaStkPush({ orderId, phoneE164, amountCents } = {}) {
+      return request('POST', '/payments/mpesa/stk-push', { orderId, phoneE164, amountCents }, () => {
+        const digits = String(phoneE164 || '').replace(/\D/g, '');
+        if (!digits || digits.length < 9) {
+          return errorEnvelope(400, 'BAD_REQUEST', 'Valid Kenyan phone number required.');
+        }
+        return okEnvelope({
+          paymentId: 'pay_mock_mpesa',
+          orderId,
+          checkoutRequestId: `ws_CO_mock_${Date.now().toString(36)}`,
+          phone: digits,
+          status: 'awaiting_stk',
+          providerMode: 'stub',
+        });
+      });
+    },
+
+    createStripeSession({ orderId } = {}) {
+      return request('POST', '/payments/stripe/session', { orderId }, () => {
+        const paymentIntentId = `pi_mock_${Date.now().toString(36)}`;
+        return okEnvelope(
+          {
+            paymentId: 'pay_mock_stripe',
+            orderId,
+            paymentIntentId,
+            paymentStatus: 'authorized',
+            sessionUrl: `https://checkout.stripe.test/pay/${paymentIntentId}`,
+            providerMode: 'stub',
+          },
+          201
+        );
+      });
     },
   };
 }

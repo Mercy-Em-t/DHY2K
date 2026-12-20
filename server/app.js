@@ -29,7 +29,10 @@ import {
   buildSetCookie,
   hasPermission,
   createRateLimiter,
+  verifyOrigin,
+  verifyCsrfDoubleSubmit,
 } from './auth/security.js';
+import { createPaymentGateways } from './payments/gateways.js';
 import {
   transitionPaymentStatus,
   calculateShippingCents,
@@ -136,13 +139,29 @@ export function createAppServer({
   rateLimits = {},
   serveStatic = true,
   logSink,
+  enforceCsrf = false,
+  allowedOrigins = [],
+  paymentGateways = null,
 } = {}) {
   const db = bootstrapDatabase(dbPath);
   const limiter = createRateLimiter(rateLimits);
   const comms = createCommsBroker({ db, webhookSecret: stripeWebhookSecret });
+  const gateways = paymentGateways || createPaymentGateways();
   const logger = createLogger({ sink: logSink });
   const SESSION_COOKIE = 'dh_session';
   const GUEST_COOKIE = 'dh_guest';
+  const CSRF_COOKIE = 'dh_csrf';
+
+  function ensureCsrfCookie(req, pendingCookies) {
+    const cookies = parseCookies(req.headers.cookie);
+    const existing = cookies[CSRF_COOKIE];
+    if (existing && verifySignedToken(existing, sessionSecret)) {
+      return existing;
+    }
+    const token = signToken(crypto.randomBytes(18).toString('base64url'), sessionSecret);
+    pendingCookies.push(buildSetCookie(CSRF_COOKIE, token, { httpOnly: false, maxAge: 60 * 60 * 24 * 7 }));
+    return token;
+  }
 
   function buildRobotsTxt() {
     return [
@@ -506,6 +525,33 @@ export function createAppServer({
       : 'api';
     if (!limiter.check(bucket, ip)) {
       return sendErr(res, 429, 'RATE_LIMITED', 'whoa slow down! too many tries, wait a sec & retry.');
+    }
+
+    // GET /auth/csrf — issue readable double-submit CSRF cookie + current session summary (IMP-04)
+    if (method === 'GET' && pathname === '/auth/csrf') {
+      const csrfToken = ensureCsrfCookie(req, pendingCookies);
+      const user = getAuthUser(req);
+      return sendOk(
+        res,
+        {
+          csrfToken,
+          user: user ? { userId: user.userId, email: user.email, fullName: user.fullName, role: user.role } : null,
+        },
+        200,
+        cookieHeaders()
+      );
+    }
+
+    // CSRF Origin/Referer + Double-Submit enforcement on state-mutating routes (exempts gateway webhooks)
+    const isMutating = method === 'POST' || method === 'PATCH' || method === 'PUT' || method === 'DELETE';
+    const isWebhook = pathname === '/webhooks/mpesa' || pathname === '/webhooks/stripe';
+    if (isMutating && !isWebhook) {
+      if (!verifyOrigin(req, allowedOrigins)) {
+        return sendErr(res, 403, 'CSRF_FORBIDDEN', 'Cross-origin request blocked.');
+      }
+      if (!verifyCsrfDoubleSubmit(req, sessionSecret, { required: enforceCsrf })) {
+        return sendErr(res, 403, 'CSRF_FORBIDDEN', 'Invalid or missing CSRF token.');
+      }
     }
 
     // GET /health, /health/live, /health/ready
@@ -1183,7 +1229,12 @@ export function createAppServer({
         return sendErr(res, 400, 'INCONSISTENT_LEDGER_STATE', 'Payment amount must match order total.');
       }
 
-      const checkoutRequestId = `ws_CO_${crypto.randomBytes(6).toString('hex')}`;
+      const gwResult = await gateways.initiateMpesaStkPush({
+        orderId: order.order_id,
+        phoneE164: phone,
+        amountCents: order.total_cents,
+      });
+      const checkoutRequestId = gwResult.checkoutRequestId;
       const paymentId = genId('pay');
       db.prepare(
         `INSERT INTO payments (payment_id, order_id, provider, provider_reference, currency, amount_cents, status)
@@ -1196,6 +1247,7 @@ export function createAppServer({
         checkoutRequestId,
         phone,
         status: 'awaiting_stk',
+        providerMode: gwResult.providerMode,
       });
     }
 
@@ -1203,7 +1255,12 @@ export function createAppServer({
     if (method === 'POST' && pathname === '/payments/stripe/session') {
       const order = db.prepare('SELECT * FROM orders WHERE order_id = ?').get(body.orderId);
       if (!order) return sendErr(res, 404, 'NOT_FOUND', 'Order not found.');
-      const paymentIntentId = `pi_${crypto.randomBytes(6).toString('hex')}`;
+      const gwResult = await gateways.createStripeCheckoutSession({
+        orderId: order.order_id,
+        amountCents: order.total_cents,
+        currency: order.currency,
+      });
+      const { paymentIntentId, sessionUrl } = gwResult;
       const paymentId = genId('pay');
       db.prepare(
         `INSERT INTO payments (payment_id, order_id, provider, provider_reference, currency, amount_cents, status)
@@ -1217,7 +1274,8 @@ export function createAppServer({
           orderId: order.order_id,
           paymentIntentId,
           paymentStatus: 'authorized',
-          sessionUrl: `https://checkout.stripe.test/pay/${paymentIntentId}`,
+          sessionUrl,
+          providerMode: gwResult.providerMode,
         },
         201
       );

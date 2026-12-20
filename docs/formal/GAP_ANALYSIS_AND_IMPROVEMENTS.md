@@ -16,25 +16,19 @@ An honest engineering audit produced from the formal SAD (Dennis, Wixom & Roth) 
 
 ## Detailed Improvement Register (10 Concrete Items)
 
-### `IMP-01` (`P0`, `RSK-01`, $RC = 4.50$) — Missing Frontend Auth & Checkout Payment UI
-- **Where:** `src/app.js` (`#sign-in-btn` displays toast `"Sign in modal coming soon ♡"`; `handleCheckout` calls `POST /api/v1/checkout/session` directly with no shipping zone, M-PESA phone input, or Stripe redirect modal).
-- **Gap:** The backend (`server/app.js`) already implements Argon2id registration/login, guest cart merge, shipping zones, M-PESA STK Push, and Stripe sessions, but shoppers cannot reach those flows from the Win98 UI.
-- **Remediation:** Add two zero-`innerHTML` Win98 modals (`#auth-modal` and `#checkout-modal`) reusing the focus-trap/Escape pattern from `#info-modal`: shipping zone selector, normalized Kenya phone (`+2547...`) for M-PESA STK polling, and Stripe redirect button for `USD`.
+### `IMP-01` (`P0`, `RSK-01`, $RC = 4.50$) — **DONE (Sprint A)** — Win98 Auth & Checkout Payment UI
+- **Delivered:** Built zero-`innerHTML` Win98 `#auth-modal` (Sign In / Register / Profile + DPA Export JSON + Delete & Anonymize + Sign Out), `#cart-shipping-zone` selector, and `#checkout-modal` (M-PESA STK Push phone form + Stripe Checkout USD button + live status box) in `index.html` and `src/app.js`. Verified end-to-end in `tests/e2e/sprint-a-auth-checkout.spec.js`.
 
-### `IMP-02` (`P0`, `RSK-06`, $RC = 3.20$) — Live External Payment & Messaging Adapters
-- **Where:** `server/app.js` (`/payments/mpesa/stk-push`, `/payments/stripe/session`) & `src/engines/comms/adapters.js`.
-- **Gap:** Provider calls are deterministic local stubs (`https://checkout.stripe.test/pay/...`, mock `ws_CO_*` IDs, local in-memory channel delivery logs).
-- **Remediation:** Implement real HTTP adapter modules behind environment flags (`MPESA_MODE=sandbox|live`, `STRIPE_SECRET_KEY`, `RESEND_API_KEY`, `WHATSAPP_TOKEN`, `AFRICASTALKING_API_KEY`) with strict timeouts, retry-safe idempotency keys, and sandbox integration tests.
+### `IMP-02` (`P0`, `RSK-06`, $RC = 3.20$) — **DONE (Sprint A — Live Adapters Wired Behind Env Flags)** — External Payment & Messaging Adapters
+- **Delivered:** Added `server/payments/gateways.js` (`PAYMENT_MODE=stub|live` for Daraja OAuth/STK Push & Stripe Checkout API with `Idempotency-Key`) and upgraded `src/engines/comms/adapters.js` (`COMMS_MODE=stub|live` for Resend Email, WhatsApp Cloud API, Africa's Talking SMS, and HMAC-signed Webhook). Verified with contract tests in `tests/unit/sprint-a.test.js`. *(Supply live/sandbox keys via environment variables when connecting real external sandboxes.)*
 
 ### `IMP-03` (`P0`, `RSK-02`, $RC = 3.15$) — Multi-Instance State Durability (SQLite, Rate Limiter, Comms Queue)
 - **Where:** `db/index.js` (`node:sqlite` single-file DB), `server/auth/security.js` (`createRateLimiter` in-memory `Map`), `src/engines/comms/broker.js` (in-memory priority queue, 24h dedup `Map`, circuit breaker state, DLQ).
 - **Gap:** Horizontal scaling across multiple containers or process restarts drops in-flight comms queue items, resets rate-limit counters, loses circuit-breaker state, and hits single-writer SQLite lock contention.
 - **Remediation:** Target Managed Postgres (reusing existing 3NF DDL with minimal dialect adjustments) + Redis (rate limits & dedup TTLs) or a durable SQL `comms_jobs` outbox table polled by worker processes.
 
-### `IMP-04` (`P0`, `RSK-04`, $RC = 1.57$ — Escalated Defense-in-Depth) — Explicit CSRF Enforcement
-- **Where:** `server/app.js` state-mutating routes (`POST`/`PATCH`/`DELETE`) & `src/data/legalCopy.js` (`COOKIE_CATEGORIES` mentions `csrf_token`).
-- **Gap:** Session cookies use `HttpOnly; SameSite=Lax`, which blocks most cross-site POSTs, but there is no `Origin`/`Referer` verification or double-submit `X-CSRF-Token` validation matching what the Cookie Policy describes.
-- **Remediation:** Issue a signed `csrf_token` cookie on bootstrap and require matching `X-CSRF-Token` header + strict `Origin` check on mutating authenticated/cart routes.
+### `IMP-04` (`P0`, `RSK-04`, $RC = 1.57$) — **DONE (Sprint A)** — Explicit CSRF Enforcement
+- **Delivered:** Added `verifyOrigin` + `verifyCsrfDoubleSubmit` in `server/auth/security.js`, `GET /api/v1/auth/csrf` issuing readable signed `dh_csrf` cookie (+ session summary), CSRF protection across mutating `/api/v1` routes (exempting `/webhooks/*`) in `server/app.js`, and automatic `X-CSRF-Token` mirroring in `apiClient.js`. Verified in `tests/unit/sprint-a.test.js` & live E2E with `enforceCsrf: true`.
 
 ### `IMP-05` (`P1`, `RSK-05`, $RC = 1.75$) — **DONE** — Self-Serve Kenya DPA / GDPR Data Rights Endpoints
 - **Delivered:** Added authenticated `GET /api/v1/me/export?format=json|csv` (excluding `password_hash`) and `DELETE /api/v1/me` (atomic anonymization, revokes sessions, clears cart, clears `dh_session`, preserves statutory `orders` rows) in `server/app.js`, verified in `tests/unit/hardening-p1-p2.test.js`.

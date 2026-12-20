@@ -43,10 +43,10 @@ Total indexed cards: **285** across **27** source files (`dim=256`, L2-normalize
 | `RAG-DOC-0037` | docs | `docs/qa-signoff-manifest.md` | 5. Customer Support SLA Matrix (`Doc 12` §3.2) |
 | `RAG-DOC-0038` | docs | `docs/formal/GAP_ANALYSIS_AND_IMPROVEMENTS.md` | dollhouse Y2K (`DHY2K`) — Codebase-Grounded Gap Analysis & Improvement Register |
 | `RAG-DOC-0039` | docs | `docs/formal/GAP_ANALYSIS_AND_IMPROVEMENTS.md` | Executive Priority Summary |
-| `RAG-DOC-0040` | docs | `docs/formal/GAP_ANALYSIS_AND_IMPROVEMENTS.md` | IMP-01` (`P0`, `RSK-01`, $RC = 4.50$) — Missing Frontend Auth & Checkout Payment UI |
-| `RAG-DOC-0041` | docs | `docs/formal/GAP_ANALYSIS_AND_IMPROVEMENTS.md` | IMP-02` (`P0`, `RSK-06`, $RC = 3.20$) — Live External Payment & Messaging Adapters |
+| `RAG-DOC-0040` | docs | `docs/formal/GAP_ANALYSIS_AND_IMPROVEMENTS.md` | IMP-01` (`P0`, `RSK-01`, $RC = 4.50$) — **DONE (Sprint A)** — Win98 Auth & Checkout Payment UI |
+| `RAG-DOC-0041` | docs | `docs/formal/GAP_ANALYSIS_AND_IMPROVEMENTS.md` | IMP-02` (`P0`, `RSK-06`, $RC = 3.20$) — **DONE (Sprint A — Live Adapters Wired Behind Env Flags)** — |
 | `RAG-DOC-0042` | docs | `docs/formal/GAP_ANALYSIS_AND_IMPROVEMENTS.md` | IMP-03` (`P0`, `RSK-02`, $RC = 3.15$) — Multi-Instance State Durability (SQLite, Rate Limiter, Comms |
-| `RAG-DOC-0043` | docs | `docs/formal/GAP_ANALYSIS_AND_IMPROVEMENTS.md` | IMP-04` (`P0`, `RSK-04`, $RC = 1.57$ — Escalated Defense-in-Depth) — Explicit CSRF Enforcement |
+| `RAG-DOC-0043` | docs | `docs/formal/GAP_ANALYSIS_AND_IMPROVEMENTS.md` | IMP-04` (`P0`, `RSK-04`, $RC = 1.57$) — **DONE (Sprint A)** — Explicit CSRF Enforcement |
 | `RAG-DOC-0044` | docs | `docs/formal/GAP_ANALYSIS_AND_IMPROVEMENTS.md` | IMP-05` (`P1`, `RSK-05`, $RC = 1.75$) — **DONE** — Self-Serve Kenya DPA / GDPR Data Rights Endpoints |
 | `RAG-DOC-0045` | docs | `docs/formal/GAP_ANALYSIS_AND_IMPROVEMENTS.md` | IMP-06` (`P1`, `RSK-07`, $RC = 1.62$) — **DONE** — Consent-Gated Frontend Analytics Telemetry Wiring |
 | `RAG-DOC-0046` | docs | `docs/formal/GAP_ANALYSIS_AND_IMPROVEMENTS.md` | IMP-07` (`P1`, `RSK-08`, $RC = 1.20$) — **PARTIAL (Inline Styles Done; Self-Hosted Fonts Pending)**  |

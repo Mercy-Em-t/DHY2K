@@ -112,6 +112,41 @@ export function hasPermission(role, permission) {
   return set.has(permission);
 }
 
+export function verifyOrigin(req, allowedOrigins = []) {
+  const originHeader = req.headers?.origin || '';
+  const refererHeader = req.headers?.referer || '';
+  if (!originHeader && !refererHeader) return true;
+
+  const host = String(req.headers?.host || '').toLowerCase();
+  const candidate = originHeader || refererHeader;
+  try {
+    const parsed = new URL(candidate);
+    if (host && parsed.host.toLowerCase() === host) return true;
+    const originStr = parsed.origin.toLowerCase();
+    return allowedOrigins.some((o) => String(o).toLowerCase() === originStr);
+  } catch {
+    return false;
+  }
+}
+
+export function verifyCsrfDoubleSubmit(req, secret, { required = false } = {}) {
+  const cookies = parseCookies(req.headers?.cookie);
+  const cookieToken = cookies.dh_csrf;
+  if (!cookieToken) {
+    return !required;
+  }
+  const verifiedCookieVal = verifySignedToken(cookieToken, secret);
+  if (!verifiedCookieVal) return false;
+
+  const headerToken = String(req.headers?.['x-csrf-token'] || '');
+  if (!headerToken) return false;
+
+  const a = Buffer.from(cookieToken, 'utf8');
+  const b = Buffer.from(headerToken, 'utf8');
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
+}
+
 export function createRateLimiter(overrides = {}) {
   const limits = {
     auth: { max: 20, windowMs: 60_000 },
