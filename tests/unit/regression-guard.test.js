@@ -236,8 +236,11 @@ describe('Regression Guard — 5-Ring Blast Radius Protection', () => {
   describe('Ring 4 — Y2K Theme Tokens, Win98 Chrome & Critical DOM Hooks (Pre-BKL-004 Guard)', () => {
     it('preserves all 9 Y2K brand colors, Win98 classes, reduced-motion CSS, and critical DOM IDs', () => {
       const html = fs.readFileSync(path.resolve(rootDir, 'index.html'), 'utf-8');
+      expect(html).not.toContain('cdn.tailwindcss.com');
+      expect(html).toContain('./assets/styles.css');
+      expect(fs.existsSync(path.resolve(rootDir, 'assets/styles.css'))).toBe(true);
       const cssSources = [html];
-      for (const candidate of ['assets/styles.css', 'src/styles/input.css']) {
+      for (const candidate of ['tailwind.config.cjs', 'assets/styles.css', 'src/styles/input.css']) {
         const full = path.resolve(rootDir, candidate);
         if (fs.existsSync(full)) {
           cssSources.push(fs.readFileSync(full, 'utf-8'));
@@ -304,7 +307,12 @@ describe('Regression Guard — 5-Ring Blast Radius Protection', () => {
           expect(res.headers.get('x-content-type-options')).toBe('nosniff');
           expect(res.headers.get('x-frame-options')).toBe('DENY');
           expect(res.headers.get('referrer-policy')).toBe('strict-origin-when-cross-origin');
-          expect(res.headers.get('content-security-policy')).toContain("default-src 'self'");
+          const csp = res.headers.get('content-security-policy') || '';
+          expect(csp).toContain("default-src 'self'");
+          expect(csp).toContain("script-src 'self'");
+          expect(csp).not.toContain('cdn.tailwindcss.com');
+          const scriptSrc = csp.split(';').find((d) => d.trim().startsWith('script-src')) || '';
+          expect(scriptSrc).not.toContain('unsafe-inline');
         }
       } finally {
         await app.close();

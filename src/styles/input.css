@@ -1,0 +1,230 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Global Retro Grid Background */
+html,
+body {
+  overflow-x: hidden;
+}
+body {
+  background-color: #fbfaff;
+  background-image:
+    linear-gradient(to right, rgba(168, 178, 255, 0.22) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(168, 178, 255, 0.22) 1px, transparent 1px);
+  background-size: 28px 28px;
+  color: #222222;
+  font-family: 'Space Grotesk', sans-serif;
+  padding-bottom: 52px; /* Space for fixed taskbar */
+  overflow-x: hidden;
+}
+
+/* Windows 98 / Y2K Window Frame */
+.win-box {
+  background: #ffffff;
+  border: 2px solid #222222;
+  box-shadow: 4px 4px 0px #222222;
+  border-radius: 6px;
+  overflow: hidden;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.win-titlebar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 8px;
+  border-bottom: 2px solid #222222;
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 700;
+  font-size: 13px;
+  user-select: none;
+}
+
+.win-btn {
+  width: 19px;
+  height: 19px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #e9e9f2;
+  border: 1.5px solid #222222;
+  box-shadow: inset 1px 1px 0 #ffffff, inset -1px -1px 0 #9e9eb0;
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  border-radius: 2px;
+}
+.win-btn:hover {
+  background: #ffd6ee;
+}
+.win-btn:active {
+  box-shadow: inset 1px 1px 0 #8a8a9e;
+  transform: translateY(1px);
+}
+
+/* Retro Buttons */
+.retro-btn {
+  border: 2px solid #222222;
+  box-shadow: 3px 3px 0px #222222;
+  transition: all 0.12s ease;
+  cursor: pointer;
+}
+.retro-btn:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0px #222222;
+}
+.retro-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0px #222222;
+}
+
+/* Titlebar Gradients */
+.grad-periwinkle { background: linear-gradient(90deg, #9db4ff 0%, #d2ddff 100%); }
+.grad-pink { background: linear-gradient(90deg, #ff6bc4 0%, #ffb5e2 100%); }
+.grad-cyan { background: linear-gradient(90deg, #7be4f6 0%, #ccf6ff 100%); }
+.grad-lavender { background: linear-gradient(90deg, #b898ff 0%, #e5d8ff 100%); }
+.grad-topbar { background: linear-gradient(90deg, #ff8fd2 0%, #c8b6ff 50%, #ff9ed8 100%); }
+.grad-trust { background: linear-gradient(90deg, #ffe3f3 0%, #d6e9ff 50%, #ffe6f5 100%); }
+
+/* Checkered Border Pattern */
+.checker-border {
+  height: 12px;
+  background-image:
+    linear-gradient(45deg, #222222 25%, transparent 25%),
+    linear-gradient(-45deg, #222222 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #222222 75%),
+    linear-gradient(-45deg, transparent 75%, #222222 75%);
+  background-size: 12px 12px;
+  background-position: 0 0, 0 6px, 6px -6px, -6px 0px;
+  background-color: #ffffff;
+}
+
+/* Marquee Animation */
+.marquee-wrap {
+  overflow: hidden;
+  white-space: nowrap;
+}
+.marquee-track {
+  display: inline-flex;
+  gap: 2rem;
+  animation: marquee 22s linear infinite;
+}
+.marquee-wrap:hover .marquee-track {
+  animation-play-state: paused;
+}
+@keyframes marquee {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+/* Hero Y2K Tilted Outlined Text */
+.y2k-hero-text {
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  -webkit-text-stroke: 2.5px #222222;
+  paint-order: stroke fill;
+  text-shadow: 4px 4px 0px #222222;
+}
+
+/* Equalizer Bars */
+.eq-bar {
+  width: 4px;
+  background: #ff4fb3;
+  border: 1px solid #222222;
+  border-radius: 1px;
+  height: 6px;
+  transition: height 0.15s ease;
+}
+.eq-playing .eq-bar:nth-child(1) { animation: eq 0.6s infinite ease-in-out alternate; }
+.eq-playing .eq-bar:nth-child(2) { animation: eq 0.45s 0.1s infinite ease-in-out alternate; }
+.eq-playing .eq-bar:nth-child(3) { animation: eq 0.7s 0.2s infinite ease-in-out alternate; }
+.eq-playing .eq-bar:nth-child(4) { animation: eq 0.5s 0.05s infinite ease-in-out alternate; }
+.eq-playing .eq-bar:nth-child(5) { animation: eq 0.65s 0.15s infinite ease-in-out alternate; }
+
+@keyframes eq {
+  0% { height: 5px; }
+  100% { height: 22px; }
+}
+
+/* Slow Spin for CD-ROM */
+.spin-slow {
+  animation: spin 9s linear infinite;
+}
+@keyframes spin {
+  100% { transform: rotate(360deg); }
+}
+
+/* Custom Scrollbar for Playlist */
+.retro-scroll::-webkit-scrollbar {
+  width: 10px;
+}
+.retro-scroll::-webkit-scrollbar-track {
+  background: #f0f2ff;
+  border-left: 1.5px solid #222222;
+}
+.retro-scroll::-webkit-scrollbar-thumb {
+  background: #b898ff;
+  border: 1.5px solid #222222;
+}
+
+/* Taskbar Windows 98 Bevel */
+.taskbar {
+  background: #e4e6f2;
+  border-top: 2px solid #222222;
+  box-shadow: inset 0 2px 0 #ffffff;
+}
+.task-tab {
+  background: #f2f3fa;
+  border: 1.5px solid #222222;
+  box-shadow: inset 1px 1px 0 #ffffff, 1px 1px 0 #b8bad1;
+}
+.task-tab.active {
+  background: #ffffff;
+  box-shadow: inset 1.5px 1.5px 0 #b8bad1;
+  font-weight: 700;
+}
+
+/* Minimized Window Body */
+.win-minimized .win-body {
+  display: none;
+}
+.win-closed {
+  display: none !important;
+}
+
+/* Blue Pixel Cloud Banner */
+.dollhouse-sky {
+  background: linear-gradient(180deg, #5da9ff 0%, #8bc8ff 60%, #d8efff 100%);
+  background-image:
+    radial-gradient(circle at 20% 35%, rgba(255,255,255,0.85) 0 36px, transparent 37px),
+    radial-gradient(circle at 27% 32%, rgba(255,255,255,0.9) 0 42px, transparent 43px),
+    radial-gradient(circle at 80% 45%, rgba(255,255,255,0.8) 0 40px, transparent 41px),
+    radial-gradient(circle at 72% 40%, rgba(255,255,255,0.85) 0 32px, transparent 33px),
+    linear-gradient(180deg, #5da9ff 0%, #99ceff 100%);
+}
+
+/* Accessible Focus Rings (WCAG 2.1 AA) */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible {
+  outline: 3px solid #222222;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px #8ee8f8;
+}
+
+/* Respect Reduced Motion Preferences */
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track,
+  .spin-slow,
+  .eq-playing .eq-bar {
+    animation: none !important;
+  }
+  * {
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -26,6 +26,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Build local Tailwind CSS bundle
+        run: npm run build:css
+
       - name: Run 5-ring regression guard
         run: npm run verify:regression
 
@@ -50,6 +53,9 @@ jobs:
 
       - name: Install Chromium for Playwright
         run: npx playwright install --with-deps chromium
+
+      - name: Build local Tailwind CSS bundle
+        run: npm run build:css
 
       - name: Run Playwright E2E suite
         env:
