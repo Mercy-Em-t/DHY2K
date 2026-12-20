@@ -37,6 +37,7 @@ import {
   normalizeKenyaPhone,
   verifyStripeSignature,
 } from './payments/paymentFSM.js';
+import { createCommsBroker } from '../src/engines/comms/index.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -139,6 +140,7 @@ export function createAppServer({
 } = {}) {
   const db = bootstrapDatabase(dbPath);
   const limiter = createRateLimiter(rateLimits);
+  const comms = createCommsBroker({ db, webhookSecret: stripeWebhookSecret });
   const SESSION_COOKIE = 'dh_session';
   const GUEST_COOKIE = 'dh_guest';
 
@@ -629,6 +631,15 @@ export function createAppServer({
 
         db.prepare("UPDATE payment_events SET status = 'PROCESSED' WHERE provider = 'mpesa' AND provider_event_id = ?").run(eventKey);
         db.exec('COMMIT;');
+        if (payment && cb.ResultCode !== 0) {
+          comms.publishEvent({
+            eventType: 'PAYMENT_FAILED',
+            correlationId: `pay_fail_${eventKey}`,
+            recipient: payment.order_id,
+            payload: { orderId: payment.order_id, resultCode: cb.ResultCode, resultDesc: cb.ResultDesc },
+          });
+          await comms.drainQueue();
+        }
         return sendJson(res, 200, { ResultCode: 0, ResultDesc: 'Accepted' });
       } catch (err) {
         db.exec('ROLLBACK;');
@@ -729,6 +740,26 @@ export function createAppServer({
       ).run(productId, sku, categoryId, title, description, priceCentsKes, priceCentsUsd, stockQty, `/assets/products/${productId}.webp`);
       const row = db.prepare('SELECT p.*, c.slug AS category_slug FROM products p JOIN categories c ON c.category_id = p.category_id WHERE p.product_id = ?').get(productId);
       return sendOk(res, mapProductRow(row, 'KES'), 201);
+    }
+
+    // ADMIN: Comms Dead-Letter Queue (RBAC: dlq:replay)
+    if (method === 'GET' && pathname === '/admin/comms/dlq') {
+      const authUser = getAuthUser(req);
+      if (!authUser) return sendErr(res, 401, 'UNAUTHORIZED', 'Authentication required.');
+      if (!hasPermission(authUser.role, 'dlq:replay')) {
+        return sendErr(res, 403, 'FORBIDDEN', 'Admin role required.');
+      }
+      return sendOk(res, { items: comms.getDlq() });
+    }
+
+    if (method === 'POST' && pathname === '/admin/comms/dlq/replay') {
+      const authUser = getAuthUser(req);
+      if (!authUser) return sendErr(res, 401, 'UNAUTHORIZED', 'Authentication required.');
+      if (!hasPermission(authUser.role, 'dlq:replay')) {
+        return sendErr(res, 403, 'FORBIDDEN', 'Admin role required.');
+      }
+      const result = await comms.replayDlq(body.messageId || null);
+      return sendOk(res, result);
     }
 
     // CART Endpoints
@@ -841,6 +872,13 @@ export function createAppServer({
         genId('sub'),
         check.value
       );
+      comms.publishEvent({
+        eventType: 'NEWSLETTER_SUBSCRIBED',
+        correlationId: `nl_${check.value}`,
+        recipient: check.value,
+        payload: { email: check.value },
+      });
+      await comms.drainQueue();
       return sendOk(res, { email: check.value, message: 'welcome 2 the club!' }, 201);
     }
 
@@ -913,6 +951,24 @@ export function createAppServer({
         db.prepare('UPDATE carts SET promo_id = NULL WHERE cart_id = ?').run(cart.cart_id);
 
         db.exec('COMMIT;');
+        comms.publishEvent({
+          eventType: 'ORDER_CREATED',
+          correlationId: `ord_created_${orderId}`,
+          recipient: user ? user.email : 'guest',
+          payload: { orderId, currency, totalCents: totals.totalCents },
+        });
+        for (const item of snapshot.items) {
+          const updatedStock = db.prepare('SELECT stock_qty FROM products WHERE product_id = ?').get(item.productId)?.stock_qty ?? 0;
+          if (updatedStock <= 5) {
+            comms.publishEvent({
+              eventType: 'STOCK_LOW',
+              correlationId: `stock_low_${item.productId}_${orderId}`,
+              recipient: 'ops',
+              payload: { productId: item.productId, sku: item.sku, stockQty: updatedStock },
+            });
+          }
+        }
+        await comms.drainQueue();
         return sendOk(
           res,
           {
@@ -1052,6 +1108,7 @@ export function createAppServer({
   return {
     server,
     db,
+    comms,
     listen(port = 0, host = '127.0.0.1') {
       return new Promise((resolve) => {
         server.listen(port, host, () => {
