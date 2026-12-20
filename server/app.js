@@ -18,6 +18,8 @@ import {
   sanitizePromoCode,
   sanitizeEmail,
   sanitizeQuantity,
+  sanitizeFullName,
+  sanitizePassword,
 } from '../src/utils/sanitize.js';
 import {
   hashPassword,
@@ -271,7 +273,7 @@ export function createAppServer({
         `SELECT s.session_id, s.expires_at, s.revoked_at, u.user_id, u.email, u.full_name, u.role
          FROM user_sessions s
          JOIN users u ON u.user_id = s.user_id
-         WHERE s.token_hash = ?`
+         WHERE s.token_hash = ? AND u.deleted_at IS NULL`
       )
       .get(tokenHash);
     if (!row || row.revoked_at) return null;
@@ -296,7 +298,7 @@ export function createAppServer({
 
   function getOrCreateCart(user, guestToken, currency) {
     if (user) {
-      let cart = db.prepare('SELECT * FROM carts WHERE user_id = ?').get(user.userId);
+      let cart = db.prepare('SELECT * FROM carts WHERE user_id = ? AND deleted_at IS NULL').get(user.userId);
       if (!cart) {
         const cartId = genId('c');
         db.prepare('INSERT INTO carts (cart_id, user_id, guest_token, currency) VALUES (?, ?, NULL, ?)').run(
@@ -329,7 +331,7 @@ export function createAppServer({
 
     db.exec('BEGIN IMMEDIATE;');
     try {
-      let userCart = db.prepare('SELECT * FROM carts WHERE user_id = ?').get(userId);
+      let userCart = db.prepare('SELECT * FROM carts WHERE user_id = ? AND deleted_at IS NULL').get(userId);
       if (!userCart) {
         const newCartId = genId('c');
         db.prepare('INSERT INTO carts (cart_id, user_id, guest_token, promo_id, currency) VALUES (?, ?, NULL, ?, ?)').run(
@@ -769,19 +771,23 @@ export function createAppServer({
       }
     }
 
-    // AUTH: Register
+    // AUTH: Register (distinct codes, strict password/name validation)
     if (method === 'POST' && pathname === '/auth/register') {
+      const nameCheck = sanitizeFullName(body.fullName === undefined ? 'Dollhouse Babe' : body.fullName);
+      if (!nameCheck.valid) return sendErr(res, 400, 'INVALID_NAME', nameCheck.error);
       const emailCheck = sanitizeEmail(body.email);
       if (!emailCheck.valid) return sendErr(res, 400, 'INVALID_EMAIL', emailCheck.error);
-      if (typeof body.password !== 'string' || body.password.length < 6) {
-        return sendErr(res, 400, 'BAD_REQUEST', 'Password must be at least 6 characters.');
+      const pwCheck = sanitizePassword(body.password, { isRegister: true });
+      if (!pwCheck.valid) return sendErr(res, 400, pwCheck.code, pwCheck.error);
+
+      const existing = db.prepare('SELECT user_id, deleted_at FROM users WHERE email = ?').get(emailCheck.value);
+      if (existing) {
+        return sendErr(res, 409, 'EMAIL_EXISTS', 'An account with this email already exists.');
       }
-      const existing = db.prepare('SELECT 1 FROM users WHERE email = ?').get(emailCheck.value);
-      if (existing) return sendErr(res, 409, 'EMAIL_EXISTS', 'Account already exists for that email.');
 
       const userId = genId('u');
-      const fullName = String(body.fullName || 'Dollhouse Babe').trim().slice(0, 120);
-      const pwHash = hashPassword(body.password);
+      const fullName = nameCheck.value;
+      const pwHash = hashPassword(pwCheck.value);
       db.prepare('INSERT INTO users (user_id, email, password_hash, full_name, role) VALUES (?, ?, ?, ?, \'customer\')').run(
         userId,
         emailCheck.value,
@@ -798,15 +804,22 @@ export function createAppServer({
       return sendOk(res, { user: { userId, email: emailCheck.value, fullName, role: 'customer' } }, 201, cookieHeaders());
     }
 
-    // AUTH: Login
+    // AUTH: Login (rejects deactivated soft-deleted users & returns distinct codes)
     if (method === 'POST' && pathname === '/auth/login') {
       const emailCheck = sanitizeEmail(body.email);
-      if (!emailCheck.valid || typeof body.password !== 'string') {
-        return sendErr(res, 400, 'BAD_REQUEST', 'Invalid credentials payload.');
-      }
+      if (!emailCheck.valid) return sendErr(res, 400, 'INVALID_EMAIL', emailCheck.error);
+      const pwCheck = sanitizePassword(body.password, { isRegister: false });
+      if (!pwCheck.valid) return sendErr(res, 400, pwCheck.code, pwCheck.error);
+
       const user = db.prepare('SELECT * FROM users WHERE email = ?').get(emailCheck.value);
-      if (!user || !verifyPassword(body.password, user.password_hash)) {
-        return sendErr(res, 401, 'UNAUTHORIZED', 'Invalid email or password.');
+      if (!user) {
+        return sendErr(res, 401, 'INVALID_CREDENTIALS', 'Invalid email or password.');
+      }
+      if (user.deleted_at) {
+        return sendErr(res, 401, 'ACCOUNT_DEACTIVATED', 'This account has been deactivated.');
+      }
+      if (!verifyPassword(pwCheck.value, user.password_hash)) {
+        return sendErr(res, 401, 'INVALID_CREDENTIALS', 'Invalid email or password.');
       }
 
       const cookies = parseCookies(req.headers.cookie);
@@ -890,29 +903,27 @@ export function createAppServer({
       });
     }
 
-    // DPA / GDPR: DELETE /me — anonymize account, revoke sessions, preserve statutory orders (IMP-05)
+    // DPA / GDPR: DELETE /me — TRUE SOFT DELETE ONLY (never permanently deletes records)
     if (method === 'DELETE' && pathname === '/me') {
       const user = getAuthUser(req);
       if (!user) return sendErr(res, 401, 'UNAUTHORIZED', 'Authentication required.');
-      const anonEmail = `deleted_${user.userId}@anonymized.local`;
-      const randomPw = hashPassword(crypto.randomBytes(24).toString('hex'));
+      const deletedAt = new Date().toISOString();
 
       db.exec('BEGIN IMMEDIATE;');
       try {
-        db.prepare('UPDATE users SET email = ?, full_name = ?, password_hash = ? WHERE user_id = ?').run(
-          anonEmail,
-          'Deleted User',
-          randomPw,
+        db.prepare('UPDATE users SET deleted_at = ?, updated_at = ? WHERE user_id = ?').run(
+          deletedAt,
+          deletedAt,
           user.userId
         );
         db.prepare(
-          "UPDATE user_sessions SET revoked_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE user_id = ? AND revoked_at IS NULL"
-        ).run(user.userId);
-        const userCart = db.prepare('SELECT cart_id FROM carts WHERE user_id = ?').get(user.userId);
-        if (userCart) {
-          db.prepare('DELETE FROM cart_items WHERE cart_id = ?').run(userCart.cart_id);
-          db.prepare('DELETE FROM carts WHERE cart_id = ?').run(userCart.cart_id);
-        }
+          "UPDATE user_sessions SET revoked_at = ? WHERE user_id = ? AND revoked_at IS NULL"
+        ).run(deletedAt, user.userId);
+        db.prepare('UPDATE carts SET deleted_at = ?, updated_at = ? WHERE user_id = ? AND deleted_at IS NULL').run(
+          deletedAt,
+          deletedAt,
+          user.userId
+        );
         db.exec('COMMIT;');
       } catch (err) {
         db.exec('ROLLBACK;');
@@ -920,7 +931,7 @@ export function createAppServer({
       }
 
       pendingCookies.push(buildSetCookie(SESSION_COOKIE, '', { maxAge: 0 }));
-      return sendOk(res, { anonymized: true, userId: user.userId }, 200, cookieHeaders());
+      return sendOk(res, { softDeleted: true, userId: user.userId, deletedAt }, 200, cookieHeaders());
     }
 
     // ADMIN: Create Product (RBAC protected)
@@ -1348,6 +1359,18 @@ export function createAppServer({
       });
     });
 
+    if (req.method === 'GET' && url.pathname === '/runtime-config.js') {
+      res.writeHead(200, {
+        ...SECURITY_HEADERS,
+        'Content-Type': 'text/javascript; charset=utf-8',
+        'Cache-Control': 'no-store',
+      });
+      res.end(
+        "window.DOLLHOUSE_CONFIG = Object.assign({ apiBaseUrl: '/api/v1', useMockApi: false, timeoutMs: 8000 }, window.DOLLHOUSE_CONFIG || {});\n"
+      );
+      return;
+    }
+
     if (req.method === 'GET' && url.pathname === '/health/live') {
       return handleHealthLive(res);
     }
@@ -1393,6 +1416,9 @@ export function createAppServer({
     },
     close() {
       return new Promise((resolve) => {
+        if (typeof server.closeAllConnections === 'function') {
+          server.closeAllConnections();
+        }
         server.close(() => {
           db.close();
           resolve();

@@ -27,6 +27,8 @@ import {
   createWindowManagerState,
   transitionWindow,
   getWindowView,
+  createAuthFsmState,
+  transitionAuthFsm,
 } from './fsm/index.js';
 
 const WINDOW_DOM_MAP = Object.freeze({
@@ -126,6 +128,7 @@ export function initDollhouseApp(doc = document) {
   let authOpen = false;
   let lastAuthTrigger = null;
   let currentUser = null;
+  let authFsm = createAuthFsmState();
   let checkoutOpen = false;
   let lastCheckoutTrigger = null;
   let pendingOrder = null;
@@ -293,16 +296,104 @@ export function initDollhouseApp(doc = document) {
     lastInfoTrigger = null;
   }
 
+  const AUTH_FIELD_MAP = Object.freeze({
+    loginEmail: { inputId: 'auth-login-email', errId: 'auth-login-email-err' },
+    loginPassword: { inputId: 'auth-login-password', errId: 'auth-login-password-err' },
+    regName: { inputId: 'auth-reg-name', errId: 'auth-reg-name-err' },
+    regEmail: { inputId: 'auth-reg-email', errId: 'auth-reg-email-err' },
+    regPassword: { inputId: 'auth-reg-password', errId: 'auth-reg-password-err' },
+  });
+
+  function clearAuthPasswords() {
+    const loginPw = byId('auth-login-password');
+    const regPw = byId('auth-reg-password');
+    if (loginPw) {
+      loginPw.value = '';
+      loginPw.type = 'password';
+    }
+    if (regPw) {
+      regPw.value = '';
+      regPw.type = 'password';
+    }
+  }
+
+  function applyAuthEffects(effects) {
+    effects.forEach((ef) => {
+      if (ef.type === 'CLEAR_PASSWORDS') {
+        clearAuthPasswords();
+      } else if (ef.type === 'FOCUS_FIELD' && AUTH_FIELD_MAP[ef.field]) {
+        const node = byId(AUTH_FIELD_MAP[ef.field].inputId);
+        if (node) node.focus();
+      }
+    });
+  }
+
   function updateAuthUI() {
     const signInBtn = byId('sign-in-btn');
     const loginForm = byId('auth-login-form');
     const regForm = byId('auth-register-form');
     const tabs = byId('auth-tabs');
+    const loginTab = byId('auth-tab-login');
+    const regTab = byId('auth-tab-register');
     const profileView = byId('auth-profile-view');
     const errBox = byId('auth-error');
+    const loginSubmit = byId('auth-login-submit');
+    const regSubmit = byId('auth-reg-submit');
+    const confirmBox = byId('dpa-delete-confirm-box');
+    const confirmBtn = byId('dpa-delete-confirm-btn');
+    const deleteBtn = byId('dpa-delete-btn');
+    const loginPwInput = byId('auth-login-password');
+    const regPwInput = byId('auth-reg-password');
+    const toggleLoginBtn = byId('toggle-login-pw');
+    const toggleRegBtn = byId('toggle-reg-pw');
+
+    const busy = authFsm.status === 'submitting';
+    if (loginSubmit) {
+      loginSubmit.disabled = busy;
+      loginSubmit.setAttribute('aria-busy', busy ? 'true' : 'false');
+      loginSubmit.textContent = busy ? 'Signing in...' : 'Sign In →';
+    }
+    if (regSubmit) {
+      regSubmit.disabled = busy;
+      regSubmit.setAttribute('aria-busy', busy ? 'true' : 'false');
+      regSubmit.textContent = busy ? 'Creating...' : 'Create Account →';
+    }
+    if (confirmBtn) {
+      confirmBtn.disabled = busy;
+      confirmBtn.textContent = busy ? 'Deactivating...' : 'Confirm Deactivate';
+    }
+
+    if (loginPwInput) loginPwInput.type = authFsm.showLoginPw ? 'text' : 'password';
+    if (toggleLoginBtn) {
+      toggleLoginBtn.textContent = authFsm.showLoginPw ? 'Hide' : 'Show';
+      toggleLoginBtn.setAttribute('aria-pressed', authFsm.showLoginPw ? 'true' : 'false');
+      toggleLoginBtn.setAttribute('aria-label', authFsm.showLoginPw ? 'Hide password' : 'Show password');
+    }
+    if (regPwInput) regPwInput.type = authFsm.showRegPw ? 'text' : 'password';
+    if (toggleRegBtn) {
+      toggleRegBtn.textContent = authFsm.showRegPw ? 'Hide' : 'Show';
+      toggleRegBtn.setAttribute('aria-pressed', authFsm.showRegPw ? 'true' : 'false');
+      toggleRegBtn.setAttribute('aria-label', authFsm.showRegPw ? 'Hide password' : 'Show password');
+    }
+
+    // Per-field error rendering & aria-invalid
+    Object.entries(AUTH_FIELD_MAP).forEach(([key, ids]) => {
+      const msg = authFsm.fieldErrors[key] || '';
+      const inputEl = byId(ids.inputId);
+      const errEl = byId(ids.errId);
+      if (inputEl) {
+        if (msg) inputEl.setAttribute('aria-invalid', 'true');
+        else inputEl.removeAttribute('aria-invalid');
+      }
+      if (errEl) {
+        errEl.textContent = msg;
+        errEl.classList.toggle('hidden', !msg);
+      }
+    });
+
     if (errBox) {
-      errBox.textContent = '';
-      errBox.classList.add('hidden');
+      errBox.textContent = authFsm.formError || '';
+      errBox.classList.toggle('hidden', !authFsm.formError);
     }
 
     if (currentUser) {
@@ -311,6 +402,8 @@ export function initDollhouseApp(doc = document) {
       if (loginForm) loginForm.classList.add('hidden');
       if (regForm) regForm.classList.add('hidden');
       if (profileView) profileView.classList.remove('hidden');
+      if (confirmBox) confirmBox.classList.toggle('hidden', !authFsm.confirmDeleteOpen);
+      if (deleteBtn) deleteBtn.classList.toggle('hidden', authFsm.confirmDeleteOpen);
       const nameEl = byId('auth-profile-name');
       const emailEl = byId('auth-profile-email');
       const roleEl = byId('auth-profile-role');
@@ -318,44 +411,48 @@ export function initDollhouseApp(doc = document) {
       if (emailEl) emailEl.textContent = currentUser.email || '';
       if (roleEl) roleEl.textContent = `role: ${currentUser.role || 'customer'}`;
     } else {
+      const isLogin = authFsm.tab === 'login';
       if (signInBtn) signInBtn.textContent = 'sign in';
       if (tabs) tabs.classList.remove('hidden');
       if (profileView) profileView.classList.add('hidden');
-      setAuthTab('login');
+      if (confirmBox) confirmBox.classList.add('hidden');
+      if (deleteBtn) deleteBtn.classList.remove('hidden');
+      if (loginTab) {
+        loginTab.setAttribute('aria-selected', isLogin ? 'true' : 'false');
+        loginTab.className = `flex-1 retro-btn ${isLogin ? 'bg-babyblue' : 'bg-white'} py-1 rounded font-bold`;
+      }
+      if (regTab) {
+        regTab.setAttribute('aria-selected', !isLogin ? 'true' : 'false');
+        regTab.className = `flex-1 retro-btn ${!isLogin ? 'bg-babyblue' : 'bg-white'} py-1 rounded font-bold`;
+      }
+      if (loginForm) loginForm.classList.toggle('hidden', !isLogin);
+      if (regForm) regForm.classList.toggle('hidden', isLogin);
     }
+  }
+
+  function dispatchAuth(event) {
+    const res = transitionAuthFsm(authFsm, event);
+    authFsm = res.state;
+    updateAuthUI();
+    applyAuthEffects(res.effects);
+    return res;
   }
 
   function setAuthTab(tab) {
-    const isLogin = tab === 'login';
-    const loginBtn = byId('auth-tab-login');
-    const regBtn = byId('auth-tab-register');
-    const loginForm = byId('auth-login-form');
-    const regForm = byId('auth-register-form');
-    const errBox = byId('auth-error');
-    if (errBox) errBox.classList.add('hidden');
-    if (loginBtn) {
-      loginBtn.setAttribute('aria-selected', isLogin ? 'true' : 'false');
-      loginBtn.className = `flex-1 retro-btn ${isLogin ? 'bg-babyblue' : 'bg-white'} py-1 rounded font-bold`;
-    }
-    if (regBtn) {
-      regBtn.setAttribute('aria-selected', !isLogin ? 'true' : 'false');
-      regBtn.className = `flex-1 retro-btn ${!isLogin ? 'bg-babyblue' : 'bg-white'} py-1 rounded font-bold`;
-    }
-    if (loginForm) loginForm.classList.toggle('hidden', !isLogin);
-    if (regForm) regForm.classList.toggle('hidden', isLogin);
+    dispatchAuth({ type: 'SWITCH_TAB', tab });
   }
 
   function showAuthError(msg) {
-    const errBox = byId('auth-error');
-    if (!errBox) return;
-    errBox.textContent = msg;
-    errBox.classList.remove('hidden');
+    dispatchAuth({ type: 'AUTH_FAIL', error: msg });
   }
 
   function openAuthModal(triggerEl = null) {
     const modal = byId('auth-modal');
     if (!modal) return;
     lastAuthTrigger = triggerEl || doc.activeElement;
+    if (currentUser && authFsm.status !== 'authenticated') {
+      authFsm = transitionAuthFsm(authFsm, { type: 'AUTH_SUCCESS' }).state;
+    }
     updateAuthUI();
     modal.classList.remove('hidden');
     modal.classList.add('flex');
@@ -370,6 +467,7 @@ export function initDollhouseApp(doc = document) {
     modal.classList.add('hidden');
     modal.classList.remove('flex');
     authOpen = false;
+    dispatchAuth({ type: 'CLOSE_MODAL' });
     if (lastAuthTrigger && typeof lastAuthTrigger.focus === 'function') {
       lastAuthTrigger.focus();
     }
@@ -1304,14 +1402,29 @@ export function initDollhouseApp(doc = document) {
   on('auth-modal-close', 'click', closeAuthModal);
   on('auth-tab-login', 'click', () => setAuthTab('login'));
   on('auth-tab-register', 'click', () => setAuthTab('register'));
+  on('auth-tabs', 'keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+      e.preventDefault();
+      const next = authFsm.tab === 'login' ? 'register' : 'login';
+      setAuthTab(next);
+      byId(next === 'login' ? 'auth-tab-login' : 'auth-tab-register')?.focus();
+    }
+  });
+  on('toggle-login-pw', 'click', () => dispatchAuth({ type: 'TOGGLE_PW_VISIBILITY', field: 'login' }));
+  on('toggle-reg-pw', 'click', () => dispatchAuth({ type: 'TOGGLE_PW_VISIBILITY', field: 'register' }));
   on('auth-login-form', 'submit', async (e) => {
     e.preventDefault();
-    const email = byId('auth-login-email')?.value || '';
-    const password = byId('auth-login-password')?.value || '';
-    const res = await apiClient.login({ email, password });
+    const { effects } = dispatchAuth({
+      type: 'SUBMIT_LOGIN',
+      email: byId('auth-login-email')?.value || '',
+      password: byId('auth-login-password')?.value || '',
+    });
+    const callEf = effects.find((ef) => ef.type === 'CALL_LOGIN');
+    if (!callEf) return;
+    const res = await apiClient.login({ email: callEf.email, password: callEf.password });
     if (res.ok && res.data?.user) {
       currentUser = res.data.user;
-      updateAuthUI();
+      dispatchAuth({ type: 'AUTH_SUCCESS' });
       await refreshCart();
       showToast(`Welcome back, ${currentUser.fullName}! ♡`);
     } else {
@@ -1320,13 +1433,22 @@ export function initDollhouseApp(doc = document) {
   });
   on('auth-register-form', 'submit', async (e) => {
     e.preventDefault();
-    const fullName = byId('auth-reg-name')?.value || '';
-    const email = byId('auth-reg-email')?.value || '';
-    const password = byId('auth-reg-password')?.value || '';
-    const res = await apiClient.register({ email, password, fullName });
+    const { effects } = dispatchAuth({
+      type: 'SUBMIT_REGISTER',
+      fullName: byId('auth-reg-name')?.value || '',
+      email: byId('auth-reg-email')?.value || '',
+      password: byId('auth-reg-password')?.value || '',
+    });
+    const callEf = effects.find((ef) => ef.type === 'CALL_REGISTER');
+    if (!callEf) return;
+    const res = await apiClient.register({
+      email: callEf.email,
+      password: callEf.password,
+      fullName: callEf.fullName,
+    });
     if (res.ok && res.data?.user) {
       currentUser = res.data.user;
-      updateAuthUI();
+      dispatchAuth({ type: 'AUTH_SUCCESS' });
       await refreshCart();
       showToast(`Account created! Welcome, ${currentUser.fullName} ♡`);
     } else {
@@ -1336,7 +1458,7 @@ export function initDollhouseApp(doc = document) {
   on('auth-logout-btn', 'click', async () => {
     await apiClient.logout();
     currentUser = null;
-    updateAuthUI();
+    dispatchAuth({ type: 'LOGOUT' });
     showToast('Signed out cleanly. See u soon! ♡');
   });
   on('dpa-export-btn', 'click', async () => {
@@ -1350,14 +1472,24 @@ export function initDollhouseApp(doc = document) {
       showAuthError(formatApiError(res.error));
     }
   });
-  on('dpa-delete-btn', 'click', async () => {
+  on('dpa-delete-btn', 'click', () => {
+    dispatchAuth({ type: 'REQUEST_DELETE' });
+    byId('dpa-delete-cancel-btn')?.focus();
+  });
+  on('dpa-delete-cancel-btn', 'click', () => {
+    dispatchAuth({ type: 'CANCEL_DELETE' });
+    byId('dpa-delete-btn')?.focus();
+  });
+  on('dpa-delete-confirm-btn', 'click', async () => {
+    const { effects } = dispatchAuth({ type: 'CONFIRM_DELETE_START' });
+    if (!effects.some((ef) => ef.type === 'CALL_SOFT_DELETE')) return;
     const res = await apiClient.deleteMyAccount();
     if (res.ok) {
       currentUser = null;
       const preview = byId('dpa-export-preview');
       if (preview) preview.classList.add('hidden');
-      updateAuthUI();
-      showToast('Account anonymized & sessions revoked.');
+      dispatchAuth({ type: 'DELETE_SUCCESS' });
+      showToast('Account deactivated (soft-deleted). Records preserved.');
     } else {
       showAuthError(formatApiError(res.error));
     }
@@ -1634,6 +1766,7 @@ export function initDollhouseApp(doc = document) {
       const csrfRes = await apiClient.getCsrfToken().catch(() => null);
       if (!runtimeConfig.useMockApi && csrfRes && csrfRes.ok && csrfRes.data?.user) {
         currentUser = csrfRes.data.user;
+        authFsm = transitionAuthFsm(authFsm, { type: 'AUTH_SUCCESS' }).state;
         updateAuthUI();
       }
     }

@@ -83,3 +83,37 @@ export function normalizeTrackIndex(index, length) {
   }
   return ((index % length) + length) % length;
 }
+
+export function sanitizeFullName(input) {
+  if (typeof input !== 'string') {
+    return { valid: false, value: '', error: 'Please enter your name (1–120 characters).' };
+  }
+  const cleaned = stripInvisibleChars(input)
+    .replace(CONTROL_CHARS_RE, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!cleaned.length || cleaned.length > 120) {
+    return {
+      valid: false,
+      value: cleaned.slice(0, 120),
+      error: 'Please enter your name (1–120 characters).',
+    };
+  }
+  return { valid: true, value: cleaned };
+}
+
+export function sanitizePassword(input, { isRegister = false } = {}) {
+  if (typeof input !== 'string' || input.length === 0) {
+    return { valid: false, code: 'INVALID_PASSWORD', error: 'Password is required.' };
+  }
+  if (input.trim().length === 0) {
+    return { valid: false, code: 'INVALID_PASSWORD', error: 'Password cannot be blank spaces.' };
+  }
+  if (input.length > 128) {
+    return { valid: false, code: 'INVALID_PASSWORD', error: 'Password must be 128 characters or fewer.' };
+  }
+  if (isRegister && input.length < 6) {
+    return { valid: false, code: 'PASSWORD_TOO_SHORT', error: 'Password must be at least 6 characters.' };
+  }
+  return { valid: true, value: input };
+}

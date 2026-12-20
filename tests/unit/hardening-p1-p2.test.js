@@ -94,7 +94,7 @@ describe('Pre-Sprint-A Hardening — IMP-05, IMP-06, IMP-07, IMP-08, IMP-10', ()
       expect(csvText).toContain('dpa.babe@dollhouse.world');
       expect(csvText).toContain(orderId);
 
-      // Account deletion / anonymization
+      // Account soft deletion (ZERO permanent record deletion)
       const delRes = await fetch(`${url}/api/v1/me`, {
         method: 'DELETE',
         headers: { Cookie: sessionCookie },
@@ -102,7 +102,8 @@ describe('Pre-Sprint-A Hardening — IMP-05, IMP-06, IMP-07, IMP-08, IMP-10', ()
       expect(delRes.status).toBe(200);
       const delBody = await delRes.json();
       expect(delBody.ok).toBe(true);
-      expect(delBody.data.anonymized).toBe(true);
+      expect(delBody.data.softDeleted).toBe(true);
+      expect(typeof delBody.data.deletedAt).toBe('string');
 
       // Session invalidated
       const meAfter = await fetch(`${url}/api/v1/auth/me`, {
@@ -110,12 +111,22 @@ describe('Pre-Sprint-A Hardening — IMP-05, IMP-06, IMP-07, IMP-08, IMP-10', ()
       });
       expect(meAfter.status).toBe(401);
 
-      // User row anonymized, order row preserved intact
-      const userRow = app.db.prepare('SELECT email, full_name FROM users WHERE user_id = ?').get(expJson.data.user.user_id);
-      expect(userRow.email).toBe(`deleted_${expJson.data.user.user_id}@anonymized.local`);
-      expect(userRow.full_name).toBe('Deleted User');
+      // User row soft-deleted with original email/name/order preserved intact
+      const userRow = app.db.prepare('SELECT email, full_name, deleted_at FROM users WHERE user_id = ?').get(expJson.data.user.user_id);
+      expect(userRow.email).toBe('dpa.babe@dollhouse.world');
+      expect(userRow.full_name).toBe('DPA Test Babe');
+      expect(userRow.deleted_at).toBeTruthy();
       const preservedOrder = app.db.prepare('SELECT order_id, total_cents FROM orders WHERE order_id = ?').get(orderId);
       expect(preservedOrder.order_id).toBe(orderId);
+
+      // Re-login blocked with ACCOUNT_DEACTIVATED
+      const relogin = await fetch(`${url}/api/v1/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: 'dpa.babe@dollhouse.world', password: 'securePassword123' }),
+      });
+      expect(relogin.status).toBe(401);
+      expect((await relogin.json()).error.code).toBe('ACCOUNT_DEACTIVATED');
     });
   });
 

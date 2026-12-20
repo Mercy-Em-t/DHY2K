@@ -4,3 +4,4 @@ export * from './promoApplyFSM.js';
 export * from './newsletterFSM.js';
 export * from './startMenuFSM.js';
 export * from './windowFSM.js';
+export * from './authFSM.js';

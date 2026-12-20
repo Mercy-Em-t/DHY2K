@@ -11,6 +11,8 @@ import {
   sanitizePromoCode,
   sanitizeEmail,
   sanitizeQuantity,
+  sanitizeFullName,
+  sanitizePassword,
 } from './src/utils/sanitize.js';
 import {
   createCartState,
@@ -39,6 +41,13 @@ export const API_ERROR_MESSAGES = Object.freeze({
   EMPTY_CART: 'Add something cute first!',
   RATE_LIMITED: 'whoa slow down! too many tries, wait a sec & retry.',
   INVALID_EMAIL: 'please enter a valid email',
+  INVALID_NAME: 'Please enter your name (1–120 characters).',
+  PASSWORD_TOO_SHORT: 'Password must be at least 6 characters.',
+  INVALID_PASSWORD: 'Please enter a valid password.',
+  INVALID_CREDENTIALS: 'Invalid email or password.',
+  EMAIL_EXISTS: 'An account with this email already exists.',
+  ACCOUNT_DEACTIVATED: 'This account has been deactivated.',
+  CSRF_FORBIDDEN: 'Security token expired — please refresh and try again.',
   ALREADY_SUBSCRIBED: 'already subscribed',
   UNAUTHORIZED: 'please sign in to continue ♡',
   NOT_FOUND: 'we couldn’t find that item.',
@@ -47,12 +56,27 @@ export const API_ERROR_MESSAGES = Object.freeze({
   NETWORK_ERROR: 'network hiccup! check ur connection — ur cart is safe.',
 });
 
+const PRESERVE_SERVER_MESSAGE_CODES = new Set([
+  'OUT_OF_STOCK',
+  'BAD_REQUEST',
+  'UNAUTHORIZED',
+  'INVALID_EMAIL',
+  'INVALID_NAME',
+  'PASSWORD_TOO_SHORT',
+  'INVALID_PASSWORD',
+  'INVALID_CREDENTIALS',
+  'EMAIL_EXISTS',
+  'ACCOUNT_DEACTIVATED',
+  'CSRF_FORBIDDEN',
+]);
+
 export function formatApiError(errorObj) {
   if (!errorObj) return API_ERROR_MESSAGES.SERVER_ERROR;
+  if (errorObj.code && PRESERVE_SERVER_MESSAGE_CODES.has(errorObj.code) && errorObj.message) {
+    return errorObj.message;
+  }
   if (errorObj.code && API_ERROR_MESSAGES[errorObj.code]) {
-    return errorObj.code === 'OUT_OF_STOCK' && errorObj.message
-      ? errorObj.message
-      : API_ERROR_MESSAGES[errorObj.code];
+    return API_ERROR_MESSAGES[errorObj.code];
   }
   return errorObj.message || API_ERROR_MESSAGES.SERVER_ERROR;
 }
@@ -237,6 +261,7 @@ export function createApiClient(configOverrides = {}, { fetchImpl } = {}) {
 
   let cachedCsrfToken = null;
   let mockUser = null;
+  const mockAccounts = new Map(); // email -> { userId, email, fullName, role, password, deletedAt }
 
   function readBrowserCsrfCookie() {
     const cookieStr = typeof globalThis !== 'undefined' && globalThis.document?.cookie;
@@ -585,20 +610,28 @@ export function createApiClient(configOverrides = {}, { fetchImpl } = {}) {
       return res;
     },
 
-    // 15. Auth & Account Data Rights (IMP-01 & IMP-05)
+    // 15. Auth & Account Data Rights (IMP-01, IMP-05 & Soft Delete)
     register({ email, password, fullName } = {}) {
       return request('POST', '/auth/register', { email, password, fullName }, () => {
+        const nameCheck = sanitizeFullName(fullName);
+        if (!nameCheck.valid) return errorEnvelope(400, 'INVALID_NAME', nameCheck.error);
         const check = sanitizeEmail(email);
         if (!check.valid) return errorEnvelope(400, 'INVALID_EMAIL', check.error);
-        if (typeof password !== 'string' || password.length < 6) {
-          return errorEnvelope(400, 'BAD_REQUEST', 'Password must be at least 6 characters.');
+        const pwCheck = sanitizePassword(password, { isRegister: true });
+        if (!pwCheck.valid) return errorEnvelope(400, pwCheck.code, pwCheck.error);
+        if (mockAccounts.has(check.value)) {
+          return errorEnvelope(409, 'EMAIL_EXISTS', 'An account with this email already exists.');
         }
-        mockUser = {
-          userId: 'u_mock',
+        const acct = {
+          userId: `u_mock_${mockAccounts.size + 1}`,
           email: check.value,
-          fullName: String(fullName || 'Dollhouse Babe').trim(),
+          fullName: nameCheck.value,
           role: 'customer',
+          password: pwCheck.value,
+          deletedAt: null,
         };
+        mockAccounts.set(check.value, acct);
+        mockUser = { userId: acct.userId, email: acct.email, fullName: acct.fullName, role: acct.role };
         return okEnvelope({ user: mockUser }, 201);
       });
     },
@@ -606,10 +639,20 @@ export function createApiClient(configOverrides = {}, { fetchImpl } = {}) {
     login({ email, password } = {}) {
       return request('POST', '/auth/login', { email, password }, () => {
         const check = sanitizeEmail(email);
-        if (!check.valid || typeof password !== 'string' || !password.length) {
-          return errorEnvelope(401, 'UNAUTHORIZED', 'Invalid email or password.');
+        if (!check.valid) return errorEnvelope(400, 'INVALID_EMAIL', check.error);
+        const pwCheck = sanitizePassword(password, { isRegister: false });
+        if (!pwCheck.valid) return errorEnvelope(400, pwCheck.code, pwCheck.error);
+        const acct = mockAccounts.get(check.value);
+        if (!acct) {
+          return errorEnvelope(401, 'INVALID_CREDENTIALS', 'Invalid email or password.');
         }
-        mockUser = { userId: 'u_mock', email: check.value, fullName: 'Dollhouse Babe', role: 'customer' };
+        if (acct.deletedAt) {
+          return errorEnvelope(401, 'ACCOUNT_DEACTIVATED', 'This account has been deactivated.');
+        }
+        if (acct.password !== pwCheck.value) {
+          return errorEnvelope(401, 'INVALID_CREDENTIALS', 'Invalid email or password.');
+        }
+        mockUser = { userId: acct.userId, email: acct.email, fullName: acct.fullName, role: acct.role };
         return okEnvelope({ user: mockUser });
       });
     },
@@ -643,9 +686,14 @@ export function createApiClient(configOverrides = {}, { fetchImpl } = {}) {
     deleteMyAccount() {
       return request('DELETE', '/me', undefined, () => {
         if (!mockUser) return errorEnvelope(401, 'UNAUTHORIZED', 'Authentication required.');
+        const deletedAt = new Date().toISOString();
         const userId = mockUser.userId;
+        const acct = mockAccounts.get(mockUser.email);
+        if (acct) {
+          acct.deletedAt = deletedAt; // soft-delete only; record preserved
+        }
         mockUser = null;
-        return okEnvelope({ anonymized: true, userId });
+        return okEnvelope({ softDeleted: true, userId, deletedAt });
       });
     },
 

@@ -6,8 +6,8 @@ const ARGON2_PARALLELISM = 1;
 const ARGON2_TAG_LENGTH = 32;
 
 export function hashPassword(password) {
-  if (typeof password !== 'string' || password.length < 6) {
-    throw new RangeError('Password must be at least 6 characters');
+  if (typeof password !== 'string' || password.length < 6 || password.trim().length === 0 || password.length > 128) {
+    throw new RangeError('Password must be 6–128 non-blank characters');
   }
   const salt = crypto.randomBytes(16);
   const key = crypto.argon2Sync('argon2id', {
