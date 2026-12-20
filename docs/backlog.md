@@ -1,0 +1,96 @@
+# dollhouse Y2K — Master Engineering Backlog
+
+Living orchestrator backlog for transitioning **dollhouse Y2K** from single-file prototype to production-grade dual-currency (`KES` / `USD`) e-commerce platform inside `DHY2K` (`main`).
+
+**Governing Sources:** `00 Master Agent Index`, `07 Agentic Execution Manual`, `11 Asset Bundle Manifest`, `T1`–`T5`, and `dollhouse Y2K - Phase 3 Seed Catalog (KES & USD)`.
+
+---
+
+## 1. Governance & Legend
+
+| Dimension | Values |
+| :--- | :--- |
+| **Priority** | `P0` Blocker / Gate-Required · `P1` High (Next Phase) · `P2` Medium · `P3` Low / Optimization |
+| **Severity (`T2`)** | `S1` Blocker · `S2` Major · `S3` Minor · `S4` Trivial |
+| **Roles (`07`)** | `Orchestrator` · `Frontend & FSM` · `Test & QA` · `Backend & Data` · `Engines & DSA` · `Comms & Reliability` · `MIS & Ops` |
+| **Gate Rule** | Phases execute strictly **0 → 7**. Zero open `S1`/`S2` defects before advancing. |
+
+---
+
+## 2. Completed Phases Ledger
+
+| Phase | Commit | Key Deliverables | Exit Gate Result |
+| :--- | :--- | :--- | :--- |
+| **Phase 0** | `b012e30` | Local git init on `main`, `.gitignore`, byte-for-byte `index.html` (`7a7387cd1f32cee01bc3374571fd61b15547c210f067585654d0f5479319d14b`), zero-dependency `scripts/serve.mjs`, `vitest@5.1.2`, `jsdom@31.3.0`, `@playwright/test@1.66.1`, baseline PNGs (`1280x720`, `375x812`). | **PASS** — 2/2 Vitest, 2/2 Playwright, 0 console/page errors, `375 === 375`. |
+| **Phase 1** | `0c97433` | Strict Red→Green→Refactor extraction: 6 pure FSM reducers (`T5`), `T4` sanitization & integer-cent currency guard, 12-SKU KES/USD Seed Catalog + `Y2KBABE10` + 8-track playlist, zero-`innerHTML` `src/app.js`, refactored `index.html` with `#currency-toggle`, promo drawer, `#minimized-tray`, ARIA & `prefers-reduced-motion`, fixed 1px mobile overflow on `#tamagotchi-svg`. | **PASS** — 46/46 Vitest (incl. static XSS/sink audit), 9/9 Playwright E2E (`TC-01`–`TC-16`), 0 S1/S2 defects. |
+
+---
+
+## 3. Phase 0–1 QA Observations & Tech-Debt Backlog
+
+| ID | Priority | Sev | Role | Target Phase | Item & Acceptance Criteria | Status |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `BKL-001` | `P1` | `S3` | Frontend & FSM | Phase 2 | **Wire Quick Links category navigation** (`clothing`, `accessories`, `beauty`, `sale`, `gift cards`, `best sellers`, `new arrivals`) to filter the catalog via `apiClient.getProducts({ category })` instead of anchor-scrolling only. | Open |
+| `BKL-002` | `P1` | `S3` | Frontend & FSM | Phase 2 | **Currency-aware bottom marquee & cart free-shipping meter**: Make bottom marquee (`FREE GIFTS OVER $75`) react to `KES`/`USD` toggle alongside the top banner (`KSh 2,500` / `$50`), and display a live progress bar inside `shopping_cart.exe` using `selectCartSummary().freeShippingEligible`. | Open |
+| `BKL-003` | `P1` | `S3` | Test & QA / Frontend | Phase 2 | **Keyboard accessibility polish**: Add `Enter`/`Space` key handler on `#tamagotchi-svg` (`role="button" tabindex="0"`) and add a `Tab`/`Shift+Tab` focus trap inside open `#cart-modal`. | Open |
+| `BKL-004` | `P2` | `S3` | Frontend & Ops | Phase 2 / 7 | **Replace Tailwind Play CDN** (`cdn.tailwindcss.com`) with a locally compiled CSS bundle to eliminate the production console warning, enable offline rendering, and support strict CSP headers (`09`, `10`). | Open |
+| `BKL-005` | `P2` | `S3` | Frontend & Media | Phase 2 / 4 | **Real asset slots & async audio fallback**: Populate `assets/products/` (WebP/AVIF + `alt_text`), `assets/svg/`, and `assets/audio/01..08` per Doc `11`; verify `playerButtonFSM` `loading` → `AUDIO_ERROR` (`"track unavailable"`) in E2E. | Open |
+| `BKL-006` | `P2` | `S3` | Frontend & Legal | Phase 4 / 7 | **In-app Help & Legal Win98 reader windows**: Wire footer links (`faq`, `shipping`, `returns`, `terms & conditions`, `privacy policy`, `cookie policy`) to modal windows populated from Docs `12` & `13`. | Open |
+| `BKL-007` | `P3` | `S4` | Orchestrator | Phase 2 | **Spec prefetch & local RAG index**: Export remaining Drive docs (`01`–`06`, `08`–`10`, `12`–`13`) into scratch and run the `ragerizing` skill to index them locally, avoiding Drive API rate limits and lowering context overhead during Phases 3–7. | Open |
+
+---
+
+## 4. Phases 2–7 Execution Roadmap & Epic Backlog
+
+### Phase 2 — API Adapter Decoupling (`apiClient.js`, Spec `T3`)
+- `P2-01` (`P0`, Frontend & FSM): Define `window.DOLLHOUSE_CONFIG = { apiBaseUrl: '/api/v1', useMockApi: true, timeoutMs: 8000 }`.
+- `P2-02` (`P0`, Frontend & FSM): Implement `src/api/apiClient.js` enforcing universal JSON envelopes (`{ ok: true, data, meta }` / `{ ok: false, error: { code, message, details } }`), `credentials: 'include'`, and `AbortController` 8,000ms timeout.
+- `P2-03` (`P0`, Frontend & FSM): Implement mock handlers for all 12 `/api/v1` endpoints (`GET /products`, `GET /products/:id`, `GET /cart`, `POST /cart/items`, `PATCH /cart/items/:id`, `DELETE /cart/items/:id`, `POST /cart/promo`, `DELETE /cart/promo`, `POST /newsletter/subscribe`, `GET /playlist`, `GET /messages/latest`, `POST /checkout/session`) — plus alias support for `/search?q=` and `/promo/validate` documented in `07`.
+- `P2-04` (`P0`, Test & QA): Add unit & E2E fault-injection tests for `400`, `401`, `404`, `409`, `429`, `500`, and timeout abort — verifying graceful Y2K toast/inline errors with **zero cart state loss**.
+- `P2-05` (`P1`, Frontend & FSM): Rewire `src/app.js` exclusively through `apiClient.js` (including 250ms debounced search, `BKL-001`–`BKL-003`).
+
+### Phase 3 — Database Provisioning & Core DSA (`03`, `04`, Seed Catalog)
+- `P3-01` (`P0`, Backend & Data): Author 3NF DDL migrations for all 13 tables (`PRODUCT`, `VARIANT`, `CATEGORY`, `PRODUCT_CATEGORY`, `CUSTOMER`, `CUSTOMER_SESSION`, `CART`, `CART_ITEM`, `ORDER`, `ORDER_ITEM`, `PROMO_CODE`, `PROMO_REDEMPTION`, `PLAYLIST_TRACK`) with integer-cent columns.
+- `P3-02` (`P0`, Backend & Data): Enforce FK B-Tree indexes, unique natural keys, `CHECK (stock_quantity >= 0)`, `CHECK (quantity > 0)`, and order total balance constraints.
+- `P3-03` (`P0`, Backend & Data): Seed 12 SKUs (KES & USD `priceCents`), `Y2KBABE10` (10% off), and 8-track playlist; verify idempotent re-seeding.
+- `P3-04` (`P0`, Engines & DSA): Implement & unit-test SKU Hash Map, Prefix Trie autocomplete, bounded LRU Cache (`capacity = 15`), Circular Doubly Linked List playlist, and Z-index window priority stack.
+- `P3-05` (`P0`, Test & QA): Automated migration-from-scratch tests asserting rejection of negative inventory, invalid quantities, and mismatched totals.
+
+### Phase 4 — Backend REST API, Payments & Auth (`T3`, `08`, `09`)
+- `P4-01` (`P0`, Backend & Data): Implement all `/api/v1` REST endpoints conforming strictly to `T3` JSON envelopes and `T4` boundary validation.
+- `P4-02` (`P0`, Backend & Data): Transactional `/checkout/session` with pessimistic row locks, immutable `ORDER_ITEM` snapshots, and atomic `ORDER` state commits.
+- `P4-03` (`P0`, Backend & Data): Integrate M-PESA Daraja STK Push (`KES`) & Stripe Checkout/PaymentIntents (`USD`), idempotent HMAC-verified webhooks, free-shipping thresholds (`KSh 2,500` / `$50.00`), and 16% inclusive VAT snapshots.
+- `P4-04` (`P0`, Backend & Data): Implement Argon2id auth, guest-to-user cart merge, 4-role RBAC matrix, rate limits, CSRF protection, and cookie consent (`09`).
+- `P4-05` (`P0`, Test & QA): Switch staging to `useMockApi: false` and pass the full Playwright E2E suite against the live API.
+- `P4-06` (`P2`, Frontend & Legal): Deliver `BKL-006` (in-app Legal/Help Center windows from Docs `12` & `13`).
+
+### Phase 5 — Networking & Communication Engine (`02`)
+- `P5-01` (`P0`, Comms & Reliability): Unified message envelope (`eventId`, `correlationId`, `eventType`, `priority`, `timestamp`).
+- `P5-02` (`P0`, Comms & Reliability): 4-tier priority queue (`P0_CRITICAL`, `P1_TRANSACTIONAL`, `P2_ENGAGEMENT`, `P3_MARKETING`).
+- `P5-03` (`P0`, Comms & Reliability): Channel adapters (`IN_APP`, `EMAIL`, `WHATSAPP`, `SMS`, `WEBHOOK`, `ADMIN_ALERT`).
+- `P5-04` (`P0`, Comms & Reliability): `correlationId` idempotency dedup, exponential backoff + full jitter, circuit breaker (5 sequential failures / 30s), Dead Letter Queue (DLQ) + `ADMIN_ALERT` escalation.
+- `P5-05` (`P0`, Test & QA): Chaos tests for duplicate events, dropped connections, retry exhaustion, and DLQ routing.
+
+### Phase 6 — Mathematical, Analytical & MIS Layer (`01`, `05`)
+- `P6-01` (`P0`, Engines & DSA): Safety stock & reorder point forecasting, two-proportion z-test A/B evaluator (95% CI, α = 0.05), item-to-item collaborative filtering, z-score order anomaly detection, boolean set-theoretic promo rules, exponential time-decay trending (`Volume * e^(-λΔt)`).
+- `P6-02` (`P0`, MIS & Ops): Three-tier `TPS` → `MIS` → `DSS/ESS` KPI pipeline exposing `CR`, `AOV` (cents), `CAR`, and `SR`.
+- `P6-03` (`P0`, Test & QA): Deterministic static-fixture tests verifying zero tolerance for floating-point drift.
+- `P6-04` (`P1`, MIS & Ops): Executive KPI reporting view & incident triage runbooks.
+
+### Phase 7 — VVT, Security Audit, SEO, DevOps & Cutover (`06`, `10`, `12`, `13`, `T2`)
+- `P7-01` (`P0`, Test & QA): Cross-browser matrix (Chromium, Firefox, WebKit) across `360x800`–`1440x900`.
+- `P7-02` (`P0`, Test & QA): Full WCAG 2.1 AA audit (contrast ≥ 4.5:1, focus traps, live regions, `prefers-reduced-motion`).
+- `P7-03` (`P0`, Backend & Ops): TLS 1.3, strict CSP (with `BKL-004` local CSS), HMAC-SHA256 webhooks, secret scanning across client/server bundles.
+- `P7-04` (`P1`, MIS & Ops): SEO & Discoverability (`meta`, Open Graph, Twitter cards, JSON-LD `Product` schema, `sitemap.xml`, `robots.txt`) + P0–P2 support SOP (`12`).
+- `P7-05` (`P0`, MIS & Ops): GitHub Actions CI/CD pipeline, structured JSON logs, health checks, automated backups, zero-downtime staging→prod cutover, instant rollback, and signed QA Sign-Off Table (`T2`).
+
+---
+
+## 5. Risk & Dependency Register
+
+| Risk | Impact | Mitigation |
+| :--- | :--- | :--- |
+| **Drive API shared-project rate limit (1/min)** | Slow spec exports | Prefer `gdocs` CLI for Docs reads, space `gdrive` exports, and execute `BKL-007` local RAG indexing once. |
+| **Prototype filename delta** | Reference confusion | `dollhouse_y2k_boutique_2.html` is absent from Drive/Trash; `dollhouse_y2k_boutique.html` is verified and pinned in `docs/phase0-baseline.md`. |
+| **Endpoint path mismatch (`T3` vs `07`)** | Contract drift in Phase 2/4 | Reconcile `POST /promo/validate` vs `POST /cart/promo` and `GET /search?q=` vs `GET /products?q=` explicitly at Phase 2 start (canonicalize on `T3` and keep aliases only if needed). |
+| **External payment credentials** | Blocks live Phase 4 checkout | Keep sandbox/mock adapters isolated behind `useMockApi`; prompt for M-PESA Daraja & Stripe keys via env vars before live staging tests (never commit secrets). |
