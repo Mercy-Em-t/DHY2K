@@ -26,6 +26,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Run 5-ring regression guard
+        run: npm run verify:regression
+
       - name: Run Vitest unit, DB, API, Comms, Math/MIS & security suites
         run: npm test
 
