@@ -780,11 +780,10 @@
             <option value="ZONE_NRB_STD">Nairobi Outskirts / Metros (KSh 250)</option>
             <option value="ZONE_NRB_SAME_DAY">Nairobi Core Same-Day (KSh 400)</option>
             <option value="ZONE_KE_REGIONAL">Rest of Kenya Regional (KSh 450)</option>
-            <option value="ZONE_INTL_STD">International Standard ($25.00)</option>
-            <option value="ZONE_INTL_EXP">International Express DHL ($45.00)</option>
           </select>
+          <p id="cart-shipping-estimate" class="text-[11px] font-mono text-ink/80" aria-live="polite"></p>
         </div>
-        <button id="checkout-btn" type="button" class="retro-btn w-full bg-bubblegum hover:bg-hotpink py-2 rounded font-bold text-sm">
+        <button id="checkout-btn" type="button" class="retro-btn w-full bg-bubblegum hover:bg-hotpink disabled:opacity-70 py-2 rounded font-bold text-sm">
           checkout now →
         </button>
       </div>
@@ -877,22 +876,30 @@
         <button id="checkout-modal-close" type="button" class="win-btn" aria-label="Close payment window">×</button>
       </div>
       <div class="p-4 space-y-3 overflow-y-auto text-xs">
-        <div class="p-2.5 rounded border-2 border-ink bg-pink-50 space-y-1">
+        <div class="p-2.5 rounded border-2 border-ink bg-pink-50 space-y-1.5">
           <p class="font-bold text-ink">Order <span id="checkout-order-id" class="font-mono"></span></p>
-          <p class="font-mono text-base font-bold text-pinkink" id="checkout-order-total"></p>
+          <div id="checkout-breakdown" class="space-y-0.5 text-[11px] border-t border-ink/15 pt-1.5"></div>
+          <div class="flex items-baseline justify-between border-t border-ink/15 pt-1">
+            <span class="font-bold text-ink">Total</span>
+            <p class="font-mono text-base font-bold text-pinkink" id="checkout-order-total"></p>
+          </div>
           <p class="text-[11px] text-ink/75" id="checkout-order-meta"></p>
         </div>
 
+        <p id="payment-error-box" class="hidden text-xs font-bold text-red-700 bg-pink-50 border border-red-700 rounded px-2.5 py-1.5" role="alert"></p>
+
         <form id="mpesa-pay-form" class="space-y-2 p-2.5 rounded border border-ink/30 bg-white" novalidate>
           <p class="font-bold text-ink">Pay with M-PESA STK Push (KES)</p>
+          <p id="mpesa-currency-note" class="hidden text-[11px] font-bold text-ink/75">M-PESA STK Push is for KES orders only — use Stripe below for USD.</p>
           <label for="mpesa-phone-input" class="sr-only">M-PESA phone number</label>
-          <input id="mpesa-phone-input" type="tel" placeholder="0712345678 or +254712345678" class="w-full bg-white border-2 border-ink rounded px-2.5 py-1.5 font-mono" />
-          <button id="mpesa-submit-btn" type="submit" class="retro-btn w-full bg-babyblue hover:bg-cyany2k py-1.5 rounded font-bold">Send STK Push</button>
+          <input id="mpesa-phone-input" type="tel" maxlength="20" autocomplete="tel" aria-describedby="mpesa-phone-err" placeholder="0712345678 or +254712345678" class="w-full bg-white border-2 border-ink rounded px-2.5 py-1.5 font-mono disabled:bg-gray-100 disabled:opacity-60" />
+          <p id="mpesa-phone-err" class="hidden text-[11px] font-bold text-red-700" role="alert"></p>
+          <button id="mpesa-submit-btn" type="submit" class="retro-btn w-full bg-babyblue hover:bg-cyany2k disabled:opacity-60 disabled:cursor-not-allowed py-1.5 rounded font-bold">Send STK Push</button>
         </form>
 
         <div class="p-2.5 rounded border border-ink/30 bg-white space-y-2">
           <p class="font-bold text-ink">Pay with Stripe Checkout (Cards / USD)</p>
-          <button id="stripe-pay-btn" type="button" class="retro-btn w-full bg-bubblegum hover:bg-hotpink py-1.5 rounded font-bold">Continue to Stripe →</button>
+          <button id="stripe-pay-btn" type="button" class="retro-btn w-full bg-bubblegum hover:bg-hotpink disabled:opacity-60 disabled:cursor-not-allowed py-1.5 rounded font-bold">Continue to Stripe →</button>
         </div>
 
         <p id="payment-status-box" class="hidden p-2 rounded border-2 border-ink bg-purple-50 font-mono text-[11px] break-all" role="status" aria-live="polite"></p>

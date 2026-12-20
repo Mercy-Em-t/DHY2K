@@ -5,7 +5,14 @@ import {
   DEFAULT_CURRENCY,
   resolveCurrency,
   getProductPriceCents,
+  computeCartTotals,
+  formatMoney,
 } from './src/utils/currency.js';
+import {
+  resolveShippingZone,
+  calculateShippingCents,
+  calculateVatSnapshot,
+} from './src/utils/shipping.js';
 import {
   stripInvisibleChars,
   sanitizePromoCode,
@@ -13,6 +20,7 @@ import {
   sanitizeQuantity,
   sanitizeFullName,
   sanitizePassword,
+  sanitizeKenyaPhone,
 } from './src/utils/sanitize.js';
 import {
   createCartState,
@@ -47,6 +55,10 @@ export const API_ERROR_MESSAGES = Object.freeze({
   INVALID_CREDENTIALS: 'Invalid email or password.',
   EMAIL_EXISTS: 'An account with this email already exists.',
   ACCOUNT_DEACTIVATED: 'This account has been deactivated.',
+  INVALID_PHONE: 'Enter a valid Kenyan M-PESA number (e.g. 0712345678 or +254712345678).',
+  INVALID_PAYMENT_CURRENCY: 'M-PESA STK Push is only available for KES orders.',
+  ORDER_NOT_PAYABLE: 'This order can no longer be paid.',
+  INCONSISTENT_LEDGER_STATE: 'Payment amount must match order total.',
   CSRF_FORBIDDEN: 'Security token expired — please refresh and try again.',
   ALREADY_SUBSCRIBED: 'already subscribed',
   UNAUTHORIZED: 'please sign in to continue ♡',
@@ -67,6 +79,10 @@ const PRESERVE_SERVER_MESSAGE_CODES = new Set([
   'INVALID_CREDENTIALS',
   'EMAIL_EXISTS',
   'ACCOUNT_DEACTIVATED',
+  'INVALID_PHONE',
+  'INVALID_PAYMENT_CURRENCY',
+  'ORDER_NOT_PAYABLE',
+  'INCONSISTENT_LEDGER_STATE',
   'CSRF_FORBIDDEN',
 ]);
 
@@ -222,6 +238,7 @@ export function createApiClient(configOverrides = {}, { fetchImpl } = {}) {
   let mockCart = createCartState(DEFAULT_CURRENCY);
   const mockSubscribers = new Set();
   const mockFaults = new Map();
+  const mockOrders = new Map();
   let orderCounter = 1000;
 
   if (config.mockFaults && typeof config.mockFaults === 'object') {
@@ -570,25 +587,38 @@ export function createApiClient(configOverrides = {}, { fetchImpl } = {}) {
         if (!summary.itemCount) {
           return errorEnvelope(400, 'EMPTY_CART', 'Add something cute first!');
         }
+        const resolvedZone = resolveShippingZone(shippingZone, summary.currency);
+        const shippingCents = calculateShippingCents({
+          subtotalCents: summary.subtotalCents,
+          discountCents: summary.discountCents,
+          currency: summary.currency,
+          zoneId: resolvedZone.id,
+        });
+        const totals = computeCartTotals({
+          items: summary.items,
+          discountRate: summary.promo ? summary.promo.discountRate : 0,
+          shippingCents,
+          taxCents: 0,
+        });
+        const vat = calculateVatSnapshot(totals.totalCents, summary.currency);
         orderCounter += 1;
         const orderId = `ord_${orderCounter}`;
-        const snapshot = serializeCart(mockCart, orderId);
+        const orderPayload = {
+          orderId,
+          status: 'pending',
+          currency: summary.currency,
+          shippingZone: resolvedZone.id,
+          ...totals,
+          ...vat,
+          formattedSubtotal: formatMoney(totals.subtotalCents, summary.currency),
+          formattedDiscount: formatMoney(totals.discountCents, summary.currency),
+          formattedShipping: totals.shippingCents === 0 ? 'FREE' : formatMoney(totals.shippingCents, summary.currency),
+          formattedTotal: formatMoney(totals.totalCents, summary.currency),
+          itemCount: summary.itemCount,
+        };
+        mockOrders.set(orderId, orderPayload);
         mockCart = clearCart(mockCart);
-        return okEnvelope(
-          {
-            orderId,
-            status: 'pending_payment',
-            currency: snapshot.currency,
-            subtotalCents: snapshot.subtotalCents,
-            discountCents: snapshot.discountCents,
-            shippingCents: snapshot.shippingCents,
-            taxCents: snapshot.taxCents,
-            totalCents: snapshot.totalCents,
-            formattedTotal: snapshot.formattedTotal,
-            itemCount: snapshot.itemCount,
-          },
-          201
-        );
+        return okEnvelope(orderPayload, 201);
       });
     },
 
@@ -700,15 +730,22 @@ export function createApiClient(configOverrides = {}, { fetchImpl } = {}) {
     // 16. Payments: M-PESA Daraja STK Push & Stripe Checkout Session (IMP-01 & IMP-02)
     initiateMpesaStkPush({ orderId, phoneE164, amountCents } = {}) {
       return request('POST', '/payments/mpesa/stk-push', { orderId, phoneE164, amountCents }, () => {
-        const digits = String(phoneE164 || '').replace(/\D/g, '');
-        if (!digits || digits.length < 9) {
-          return errorEnvelope(400, 'BAD_REQUEST', 'Valid Kenyan phone number required.');
+        const order = mockOrders.get(orderId);
+        if (order && order.currency !== 'KES') {
+          return errorEnvelope(400, 'INVALID_PAYMENT_CURRENCY', 'M-PESA STK Push is only available for KES orders.');
+        }
+        const phoneCheck = sanitizeKenyaPhone(phoneE164);
+        if (!phoneCheck.valid) {
+          return errorEnvelope(400, phoneCheck.code, phoneCheck.error);
+        }
+        if (order && amountCents !== order.totalCents) {
+          return errorEnvelope(400, 'INCONSISTENT_LEDGER_STATE', 'Payment amount must match order total.');
         }
         return okEnvelope({
           paymentId: 'pay_mock_mpesa',
           orderId,
           checkoutRequestId: `ws_CO_mock_${Date.now().toString(36)}`,
-          phone: digits,
+          phone: phoneCheck.value,
           status: 'awaiting_stk',
           providerMode: 'stub',
         });

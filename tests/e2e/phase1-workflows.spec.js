@@ -1,9 +1,5 @@
 import { test, expect } from '@playwright/test';
-import fs from 'node:fs';
-import path from 'node:path';
-
-const BASELINE_DIR = path.resolve(process.cwd(), 'tests/e2e/baselines');
-fs.mkdirSync(BASELINE_DIR, { recursive: true });
+import { saveE2eScreenshot } from './helpers/screenshots.js';
 
 function trackErrors(page) {
   const consoleErrors = [];
@@ -52,10 +48,7 @@ test.describe('Phase 1 E2E workflows (T1, T2, T4, T5)', () => {
     await expect(page.locator('#cart-items')).toContainText('your bag is empty!');
     await expect(page.locator('#cart-total')).toHaveText('$0.00');
 
-    await page.screenshot({
-      path: path.join(BASELINE_DIR, 'phase1-desktop-1280x720.png'),
-      fullPage: true,
-    });
+    await saveE2eScreenshot(page, 'phase1-desktop-1280x720.png', { fullPage: true });
 
     expect(consoleErrors).toEqual([]);
     expect(pageErrors).toEqual([]);
@@ -230,10 +223,7 @@ test.describe('Phase 1 E2E workflows (T1, T2, T4, T5)', () => {
       await expect(page.locator('#live-clock')).toBeVisible();
 
       if (vp.width === 375) {
-        await page.screenshot({
-          path: path.join(BASELINE_DIR, 'phase1-mobile-375x812.png'),
-          fullPage: true,
-        });
+        await saveE2eScreenshot(page, 'phase1-mobile-375x812.png', { fullPage: true });
       }
     }
 

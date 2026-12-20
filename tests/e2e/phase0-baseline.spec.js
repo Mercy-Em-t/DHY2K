@@ -1,9 +1,5 @@
 import { test, expect } from '@playwright/test';
-import fs from 'node:fs';
-import path from 'node:path';
-
-const BASELINE_DIR = path.resolve(process.cwd(), 'tests/e2e/baselines');
-fs.mkdirSync(BASELINE_DIR, { recursive: true });
+import { saveE2eScreenshot } from './helpers/screenshots.js';
 
 test.describe('Phase 0 baseline capture', () => {
   test('desktop 1280x720 boots cleanly with zero console/page errors and preserves baseline', async ({ page }) => {
@@ -30,10 +26,7 @@ test.describe('Phase 0 baseline capture', () => {
     const productCardsCount = await page.locator('#new-arrivals .product-card').count();
     expect(productCardsCount).toBeGreaterThan(0);
 
-    const baselinePath = path.join(BASELINE_DIR, 'desktop-1280x720.png');
-    if (!fs.existsSync(baselinePath)) {
-      await page.screenshot({ path: baselinePath, fullPage: true });
-    }
+    await saveE2eScreenshot(page, 'desktop-1280x720.png', { fullPage: true });
 
     expect(consoleErrors).toEqual([]);
     expect(pageErrors).toEqual([]);
@@ -65,10 +58,7 @@ test.describe('Phase 0 baseline capture', () => {
       innerWidth: window.innerWidth,
     }));
 
-    const baselinePath = path.join(BASELINE_DIR, 'mobile-375x812.png');
-    if (!fs.existsSync(baselinePath)) {
-      await page.screenshot({ path: baselinePath, fullPage: true });
-    }
+    await saveE2eScreenshot(page, 'mobile-375x812.png', { fullPage: true });
 
     expect(consoleErrors).toEqual([]);
     expect(pageErrors).toEqual([]);

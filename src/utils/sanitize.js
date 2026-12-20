@@ -117,3 +117,18 @@ export function sanitizePassword(input, { isRegister = false } = {}) {
   }
   return { valid: true, value: input };
 }
+
+export function sanitizeKenyaPhone(rawPhone) {
+  const invalid = {
+    valid: false,
+    value: '',
+    code: 'INVALID_PHONE',
+    error: 'Enter a valid Kenyan M-PESA number (e.g. 0712345678 or +254712345678).',
+  };
+  if (typeof rawPhone !== 'string') return invalid;
+  const digits = stripInvisibleChars(rawPhone).replace(/\D/g, '');
+  if (/^254[17]\d{8}$/.test(digits)) return { valid: true, value: digits };
+  if (/^0[17]\d{8}$/.test(digits)) return { valid: true, value: `254${digits.slice(1)}` };
+  if (/^[17]\d{8}$/.test(digits)) return { valid: true, value: `254${digits}` };
+  return invalid;
+}

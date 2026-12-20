@@ -1,9 +1,5 @@
 import { test, expect } from '@playwright/test';
-import fs from 'node:fs';
-import path from 'node:path';
-
-const BASELINE_DIR = path.resolve(process.cwd(), 'tests/e2e/baselines');
-fs.mkdirSync(BASELINE_DIR, { recursive: true });
+import { saveE2eScreenshot } from './helpers/screenshots.js';
 
 function trackErrors(page) {
   const consoleErrors = [];
@@ -53,10 +49,7 @@ test.describe('Phase 2 API Adapter Decoupling & Backlog BKL-001..003', () => {
     await expect(page.locator('#cart-shipping-label')).toContainText('Free shipping unlocked');
     await expect(page.locator('#cart-subtotal')).toHaveText('KSh 3,600');
 
-    await page.screenshot({
-      path: path.join(BASELINE_DIR, 'phase2-desktop-cart-shipping.png'),
-      fullPage: false,
-    });
+    await saveE2eScreenshot(page, 'phase2-desktop-cart-shipping.png', { fullPage: false });
 
     // Switch currency to USD -> verify bottom gift banner updates to $75
     await page.locator('#cart-close-btn').click();

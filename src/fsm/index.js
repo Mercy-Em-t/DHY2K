@@ -5,3 +5,4 @@ export * from './newsletterFSM.js';
 export * from './startMenuFSM.js';
 export * from './windowFSM.js';
 export * from './authFSM.js';
+export * from './checkoutFSM.js';

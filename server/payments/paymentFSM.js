@@ -1,5 +1,20 @@
 import crypto from 'node:crypto';
-import { CURRENCY_CONFIG, resolveCurrency } from '../../src/utils/currency.js';
+import {
+  SHIPPING_ZONES,
+  getShippingZonesForCurrency,
+  resolveShippingZone,
+  calculateShippingCents,
+  calculateVatSnapshot,
+} from '../../src/utils/shipping.js';
+import { sanitizeKenyaPhone } from '../../src/utils/sanitize.js';
+
+export {
+  SHIPPING_ZONES,
+  getShippingZonesForCurrency,
+  resolveShippingZone,
+  calculateShippingCents,
+  calculateVatSnapshot,
+};
 
 export const PAYMENT_TRANSITIONS = Object.freeze({
   pending: new Set(['authorized', 'awaiting_stk', 'failed', 'expired']),
@@ -28,45 +43,9 @@ export function transitionPaymentStatus(fromStatus, toStatus) {
   return toStatus;
 }
 
-export const SHIPPING_ZONES = Object.freeze({
-  ZONE_NRB_SAME_DAY: Object.freeze({ id: 'ZONE_NRB_SAME_DAY', currency: 'KES', baseRateCents: 40000, freeEligible: true }),
-  ZONE_NRB_STD: Object.freeze({ id: 'ZONE_NRB_STD', currency: 'KES', baseRateCents: 25000, freeEligible: true }),
-  ZONE_KE_REGIONAL: Object.freeze({ id: 'ZONE_KE_REGIONAL', currency: 'KES', baseRateCents: 45000, freeEligible: true }),
-  ZONE_INTL_STD: Object.freeze({ id: 'ZONE_INTL_STD', currency: 'USD', baseRateCents: 2500, freeEligible: true }),
-  ZONE_INTL_EXP: Object.freeze({ id: 'ZONE_INTL_EXP', currency: 'USD', baseRateCents: 4500, freeEligible: false }),
-});
-
-export function calculateShippingCents({ subtotalCents, discountCents = 0, currency = 'KES', zoneId = null }) {
-  const code = resolveCurrency(currency);
-  const netCents = Math.max(0, subtotalCents - discountCents);
-  const defaultZoneId = code === 'USD' ? 'ZONE_INTL_STD' : 'ZONE_NRB_STD';
-  const zone = SHIPPING_ZONES[zoneId] || SHIPPING_ZONES[defaultZoneId];
-  const threshold = CURRENCY_CONFIG[code].freeShippingThresholdCents;
-
-  if (zone.freeEligible && netCents >= threshold) {
-    return 0;
-  }
-  return zone.baseRateCents;
-}
-
-// Doc 08 §4.3: 16% inclusive VAT for domestic Kenya (KES), 0% zero-rated for USD export
-export function calculateVatSnapshot(totalCents, currency = 'KES') {
-  const code = resolveCurrency(currency);
-  if (code === 'USD') {
-    return { taxRateBps: 0, vatIncludedCents: 0 };
-  }
-  const taxRateBps = 1600;
-  const vatIncludedCents = totalCents - Math.round(totalCents / (1 + taxRateBps / 10000));
-  return { taxRateBps, vatIncludedCents };
-}
-
 export function normalizeKenyaPhone(rawPhone) {
-  if (typeof rawPhone !== 'string') return null;
-  const digits = rawPhone.replace(/\D/g, '');
-  if (/^254[17]\d{8}$/.test(digits)) return digits;
-  if (/^0[17]\d{8}$/.test(digits)) return `254${digits.slice(1)}`;
-  if (/^[17]\d{8}$/.test(digits)) return `254${digits}`;
-  return null;
+  const res = sanitizeKenyaPhone(rawPhone);
+  return res.valid ? res.value : null;
 }
 
 export function signStripePayload(rawBody, secret, timestamp = Math.floor(Date.now() / 1000)) {

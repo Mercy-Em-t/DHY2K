@@ -1,8 +1,6 @@
 import { test, expect } from '@playwright/test';
-import path from 'node:path';
+import { saveE2eScreenshot } from './helpers/screenshots.js';
 import { createAppServer } from '../../server/app.js';
-
-const baselinesDir = path.resolve(process.cwd(), 'tests/e2e/baselines');
 
 async function loadHome(page) {
   await page.goto('/', { waitUntil: 'domcontentloaded' });
@@ -49,7 +47,7 @@ test.describe('Phase 7 — VVT, USR-001 Mobile Header, BKL-006 Legal Modals & WC
       expect(metrics.anyClippedRight).toBe(false);
       expect(metrics.headerHeight).toBeLessThanOrEqual(195);
 
-      await page.screenshot({ path: path.join(baselinesDir, vp.shot), fullPage: false });
+      await saveE2eScreenshot(page, vp.shot, { fullPage: false });
     }
 
     // Desktop 1440x900 baseline & single-row check
@@ -60,7 +58,7 @@ test.describe('Phase 7 — VVT, USR-001 Mobile Header, BKL-006 Legal Modals & WC
       clientWidth: document.documentElement.clientWidth,
     }));
     expect(desktopOverflow.scrollWidth).toBeLessThanOrEqual(desktopOverflow.clientWidth);
-    await page.screenshot({ path: path.join(baselinesDir, 'phase7-desktop-1440x900.png'), fullPage: false });
+    await saveE2eScreenshot(page, 'phase7-desktop-1440x900.png', { fullPage: false });
 
     expect(errors).toEqual([]);
   });

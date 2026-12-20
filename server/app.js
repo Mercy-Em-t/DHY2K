@@ -37,6 +37,7 @@ import {
 import { createPaymentGateways } from './payments/gateways.js';
 import {
   transitionPaymentStatus,
+  resolveShippingZone,
   calculateShippingCents,
   calculateVatSnapshot,
   normalizeKenyaPhone,
@@ -1144,11 +1145,12 @@ export function createAppServer({
           }
         }
 
+        const resolvedZone = resolveShippingZone(body.shippingZone, currency);
         const shippingCents = calculateShippingCents({
           subtotalCents: snapshot.subtotalCents,
           discountCents: snapshot.discountCents,
           currency,
-          zoneId: body.shippingZone || null,
+          zoneId: resolvedZone.id,
         });
         const totals = computeCartTotals({
           items: snapshot.items,
@@ -1215,9 +1217,13 @@ export function createAppServer({
             orderId,
             status: 'pending',
             currency,
+            shippingZone: resolvedZone.id,
             ...totals,
             taxRateBps,
             vatIncludedCents,
+            formattedSubtotal: formatMoney(totals.subtotalCents, currency),
+            formattedDiscount: formatMoney(totals.discountCents, currency),
+            formattedShipping: totals.shippingCents === 0 ? 'FREE' : formatMoney(totals.shippingCents, currency),
             formattedTotal: formatMoney(totals.totalCents, currency),
             itemCount: snapshot.itemCount,
           },
@@ -1234,8 +1240,24 @@ export function createAppServer({
     if (method === 'POST' && pathname === '/payments/mpesa/stk-push') {
       const order = db.prepare('SELECT * FROM orders WHERE order_id = ?').get(body.orderId);
       if (!order) return sendErr(res, 404, 'NOT_FOUND', 'Order not found.');
+      if (order.user_id && (!user || (user.userId !== order.user_id && !hasPermission(user.role, 'orders:refund')))) {
+        return sendErr(res, 403, 'FORBIDDEN', 'You do not have permission to pay for this order.');
+      }
+      if (order.status !== 'pending') {
+        return sendErr(res, 409, 'ORDER_NOT_PAYABLE', 'This order can no longer be paid.');
+      }
+      if (order.currency !== 'KES') {
+        return sendErr(res, 400, 'INVALID_PAYMENT_CURRENCY', 'M-PESA STK Push is only available for KES orders.');
+      }
       const phone = normalizeKenyaPhone(body.phoneE164);
-      if (!phone) return sendErr(res, 400, 'BAD_REQUEST', 'Valid Kenyan phone number required.');
+      if (!phone) {
+        return sendErr(
+          res,
+          400,
+          'INVALID_PHONE',
+          'Enter a valid Kenyan M-PESA number (e.g. 0712345678 or +254712345678).'
+        );
+      }
       if (body.amountCents !== order.total_cents) {
         return sendErr(res, 400, 'INCONSISTENT_LEDGER_STATE', 'Payment amount must match order total.');
       }
@@ -1266,6 +1288,12 @@ export function createAppServer({
     if (method === 'POST' && pathname === '/payments/stripe/session') {
       const order = db.prepare('SELECT * FROM orders WHERE order_id = ?').get(body.orderId);
       if (!order) return sendErr(res, 404, 'NOT_FOUND', 'Order not found.');
+      if (order.user_id && (!user || (user.userId !== order.user_id && !hasPermission(user.role, 'orders:refund')))) {
+        return sendErr(res, 403, 'FORBIDDEN', 'You do not have permission to pay for this order.');
+      }
+      if (order.status !== 'pending') {
+        return sendErr(res, 409, 'ORDER_NOT_PAYABLE', 'This order can no longer be paid.');
+      }
       const gwResult = await gateways.createStripeCheckoutSession({
         orderId: order.order_id,
         amountCents: order.total_cents,

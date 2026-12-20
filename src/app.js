@@ -6,6 +6,11 @@ import {
   DEFAULT_CURRENCY,
   formatMoney,
 } from './utils/currency.js';
+import {
+  getShippingZonesForCurrency,
+  resolveShippingZone,
+  calculateShippingCents,
+} from './utils/shipping.js';
 import { sanitizeSearchQuery } from './utils/sanitize.js';
 import { createClockController } from './state/clock.js';
 import {
@@ -29,6 +34,9 @@ import {
   getWindowView,
   createAuthFsmState,
   transitionAuthFsm,
+  createCheckoutFsmState,
+  transitionCheckoutFsm,
+  getCheckoutFsmView,
 } from './fsm/index.js';
 
 const WINDOW_DOM_MAP = Object.freeze({
@@ -131,7 +139,8 @@ export function initDollhouseApp(doc = document) {
   let authFsm = createAuthFsmState();
   let checkoutOpen = false;
   let lastCheckoutTrigger = null;
-  let pendingOrder = null;
+  let checkoutFsm = createCheckoutFsmState();
+  const cartBusyProductIds = new Set();
   const COOKIE_STORAGE_KEY = 'dh_cookie_consent';
 
   function loadCookieConsent() {
@@ -474,25 +483,131 @@ export function initDollhouseApp(doc = document) {
     lastAuthTrigger = null;
   }
 
-  function openCheckoutModal(orderData, triggerEl = null) {
-    const modal = byId('checkout-modal');
-    if (!modal || !orderData) return;
-    pendingOrder = orderData;
-    lastCheckoutTrigger = triggerEl || doc.activeElement;
+  function renderCheckoutBreakdown(orderData) {
+    const container = byId('checkout-breakdown');
+    if (!container) return;
+    clearChildren(container);
+    if (!orderData) return;
+
+    const currency = orderData.currency || currentCurrency;
+    const subtotalText = orderData.formattedSubtotal || formatMoney(orderData.subtotalCents || 0, currency);
+    const addRow = (label, value, extraClass = '') => {
+      const row = el('div', `flex justify-between ${extraClass}`.trim());
+      row.appendChild(el('span', '', label));
+      row.appendChild(el('span', 'font-mono', value));
+      container.appendChild(row);
+    };
+
+    addRow('Subtotal', subtotalText);
+    if ((orderData.discountCents || 0) > 0) {
+      const discText = orderData.formattedDiscount || formatMoney(orderData.discountCents, currency);
+      addRow('Discount', discText.startsWith('-') ? discText : `-${discText}`, 'text-pinkink font-bold');
+    }
+    const shipCents = orderData.shippingCents || 0;
+    const shipText = shipCents === 0 ? 'FREE ✨' : (orderData.formattedShipping || formatMoney(shipCents, currency));
+    addRow('Shipping', shipText);
+  }
+
+  function updateCheckoutUI() {
+    const view = getCheckoutFsmView(checkoutFsm);
+    const checkoutBtn = byId('checkout-btn');
+    if (checkoutBtn) {
+      checkoutBtn.textContent = view.checkoutBtnLabel;
+      checkoutBtn.disabled = view.isSubmittingOrder;
+    }
+
+    const orderData = checkoutFsm.order;
     const idEl = byId('checkout-order-id');
     const totalEl = byId('checkout-order-total');
     const metaEl = byId('checkout-order-meta');
+    const payErrBox = byId('payment-error-box');
+    const phoneErrEl = byId('mpesa-phone-err');
+    const phoneInput = byId('mpesa-phone-input');
+    const mpesaNote = byId('mpesa-currency-note');
+    const mpesaBtn = byId('mpesa-submit-btn');
+    const stripeBtn = byId('stripe-pay-btn');
     const statusBox = byId('payment-status-box');
-    if (idEl) idEl.textContent = orderData.orderId || '';
-    if (totalEl) totalEl.textContent = orderData.formattedTotal || formatMoney(orderData.totalCents || 0, orderData.currency || currentCurrency);
-    if (metaEl) {
-      const vatNote = orderData.currency === 'KES' ? ' • Incl. 16% VAT' : ' • Export 0% VAT';
-      metaEl.textContent = `Currency: ${orderData.currency || currentCurrency}${vatNote}`;
+
+    if (orderData) {
+      const currency = orderData.currency || currentCurrency;
+      if (idEl) idEl.textContent = orderData.orderId || '';
+      renderCheckoutBreakdown(orderData);
+      if (totalEl) {
+        totalEl.textContent = orderData.formattedTotal || formatMoney(orderData.totalCents || 0, currency);
+      }
+      if (metaEl) {
+        const vatLabel =
+          currency === 'KES'
+            ? `Incl. 16% VAT${Number.isInteger(orderData.vatIncludedCents) ? ` (${formatMoney(orderData.vatIncludedCents, 'KES')})` : ''}`
+            : 'Export 0% VAT';
+        metaEl.textContent = `Currency: ${currency} • ${vatLabel}`;
+      }
+    }
+
+    if (mpesaNote) mpesaNote.classList.toggle('hidden', view.mpesaAllowed);
+    if (phoneInput) {
+      phoneInput.disabled = !view.mpesaAllowed || view.isSubmittingMpesa || view.isSubmittingStripe;
+      phoneInput.classList.toggle('hidden', !view.mpesaAllowed);
+    }
+    if (mpesaBtn) {
+      mpesaBtn.disabled = view.mpesaDisabled;
+      mpesaBtn.textContent = view.mpesaBtnLabel;
+    }
+    if (stripeBtn) {
+      stripeBtn.disabled = view.stripeDisabled;
+      stripeBtn.textContent = view.stripeBtnLabel;
+    }
+
+    if (payErrBox) {
+      if (checkoutFsm.paymentError) {
+        payErrBox.textContent = checkoutFsm.paymentError;
+        payErrBox.classList.remove('hidden');
+      } else {
+        payErrBox.textContent = '';
+        payErrBox.classList.add('hidden');
+      }
+    }
+    if (phoneErrEl) {
+      if (checkoutFsm.phoneError) {
+        phoneErrEl.textContent = checkoutFsm.phoneError;
+        phoneErrEl.classList.remove('hidden');
+      } else {
+        phoneErrEl.textContent = '';
+        phoneErrEl.classList.add('hidden');
+      }
     }
     if (statusBox) {
-      statusBox.textContent = '';
-      statusBox.classList.add('hidden');
+      if (checkoutFsm.paymentStatus) {
+        statusBox.textContent = checkoutFsm.paymentStatus;
+        statusBox.classList.remove('hidden');
+      } else {
+        statusBox.textContent = '';
+        statusBox.classList.add('hidden');
+      }
     }
+  }
+
+  function applyCheckoutEffects(effects) {
+    effects.forEach((ef) => {
+      if (ef.type === 'TOAST') showToast(ef.message);
+      if (ef.type === 'FOCUS_PHONE') byId('mpesa-phone-input')?.focus();
+      if (ef.type === 'OPEN_MODAL') openCheckoutModal(byId('taskbar-cart-btn'));
+    });
+  }
+
+  function dispatchCheckout(event) {
+    const res = transitionCheckoutFsm(checkoutFsm, event);
+    checkoutFsm = res.state;
+    updateCheckoutUI();
+    applyCheckoutEffects(res.effects);
+    return res;
+  }
+
+  function openCheckoutModal(triggerEl = null) {
+    const modal = byId('checkout-modal');
+    if (!modal || !checkoutFsm.order) return;
+    lastCheckoutTrigger = triggerEl || doc.activeElement;
+    updateCheckoutUI();
     modal.classList.remove('hidden');
     modal.classList.add('flex');
     checkoutOpen = true;
@@ -506,18 +621,61 @@ export function initDollhouseApp(doc = document) {
     modal.classList.add('hidden');
     modal.classList.remove('flex');
     checkoutOpen = false;
+    const phoneInput = byId('mpesa-phone-input');
+    if (phoneInput) phoneInput.value = '';
+    dispatchCheckout({ type: 'CLOSE_MODAL' });
     if (lastCheckoutTrigger && typeof lastCheckoutTrigger.focus === 'function') {
       lastCheckoutTrigger.focus();
     }
     lastCheckoutTrigger = null;
   }
 
-  function setPaymentStatus(text) {
-    const statusBox = byId('payment-status-box');
-    if (!statusBox) return;
-    statusBox.textContent = text;
-    statusBox.classList.remove('hidden');
-    announceSr(text);
+  function syncShippingZoneOptions() {
+    const zoneSel = byId('cart-shipping-zone');
+    const estEl = byId('cart-shipping-estimate');
+    const zones = getShippingZonesForCurrency(currentCurrency);
+    let selectedZoneId = zones[0]?.id;
+
+    if (zoneSel) {
+      const prev = zoneSel.value;
+      const matchesCurrent = zones.some((z) => z.id === prev);
+      selectedZoneId = matchesCurrent ? prev : zones[0]?.id;
+
+      const currentVals = Array.from(zoneSel.options).map((o) => o.value);
+      const expectedVals = zones.map((z) => z.id);
+      const sameOptions =
+        currentVals.length === expectedVals.length &&
+        currentVals.every((v, idx) => v === expectedVals[idx]);
+
+      if (!sameOptions) {
+        clearChildren(zoneSel);
+        zones.forEach((z) => {
+          const opt = doc.createElement('option');
+          opt.value = z.id;
+          opt.textContent = z.label;
+          zoneSel.appendChild(opt);
+        });
+      }
+      zoneSel.value = selectedZoneId;
+    }
+
+    if (estEl) {
+      if (!cartSnapshot.itemCount) {
+        estEl.textContent = '';
+      } else {
+        const resolved = resolveShippingZone(selectedZoneId, currentCurrency);
+        const shipCents = calculateShippingCents({
+          subtotalCents: cartSnapshot.subtotalCents || 0,
+          discountCents: cartSnapshot.discountCents || 0,
+          currency: currentCurrency,
+          zoneId: resolved.id,
+        });
+        estEl.textContent =
+          shipCents === 0
+            ? 'Est. shipping: FREE ✨'
+            : `Est. shipping: ${formatMoney(shipCents, currentCurrency)}`;
+      }
+    }
   }
 
   const byId = (id) => doc.getElementById(id);
@@ -584,6 +742,7 @@ export function initDollhouseApp(doc = document) {
     currentCurrency = currentCurrency === 'KES' ? 'USD' : 'KES';
     apiClient.setCurrency(currentCurrency);
     updateCurrencyBanners();
+    syncShippingZoneOptions();
     await Promise.all([refreshProducts(), refreshCart()]);
     showToast(`Currency switched to ${currentCurrency}`);
   }
@@ -874,6 +1033,7 @@ export function initDollhouseApp(doc = document) {
     if (totalEl) totalEl.textContent = cartSnapshot.formattedTotal;
 
     updateShippingProgressUI();
+    syncShippingZoneOptions();
 
     if (list) {
       clearChildren(list);
@@ -902,50 +1062,58 @@ export function initDollhouseApp(doc = document) {
           left.appendChild(meta);
 
           const actions = el('div', 'flex items-center gap-1 shrink-0');
-          const decBtn = el('button', 'win-btn text-xs', '−');
+          const rowBusy = cartBusyProductIds.has(item.productId);
+          const runCartItemMutation = async (fn) => {
+            if (cartBusyProductIds.has(item.productId)) return;
+            cartBusyProductIds.add(item.productId);
+            updateCartUI();
+            try {
+              const res = await fn();
+              if (res.ok && res.data) {
+                cartSnapshot = res.data;
+              } else {
+                showToast(formatApiError(res.error));
+              }
+            } finally {
+              cartBusyProductIds.delete(item.productId);
+              updateCartUI();
+            }
+          };
+          const decBtn = el('button', 'win-btn text-xs disabled:opacity-50', '−');
           decBtn.type = 'button';
+          decBtn.disabled = rowBusy;
           decBtn.setAttribute('aria-label', `Decrease quantity of ${item.name}`);
-          decBtn.addEventListener('click', async () => {
-            const res = await apiClient.updateCartItem(item.productId, {
-              quantity: item.quantity - 1,
-              currency: currentCurrency,
-            });
-            if (res.ok && res.data) {
-              cartSnapshot = res.data;
-              updateCartUI();
-            } else {
-              showToast(formatApiError(res.error));
-            }
-          });
-          const incBtn = el('button', 'win-btn text-xs', '+');
+          decBtn.addEventListener('click', () =>
+            runCartItemMutation(() =>
+              apiClient.updateCartItem(item.productId, {
+                quantity: item.quantity - 1,
+                currency: currentCurrency,
+              })
+            )
+          );
+          const incBtn = el('button', 'win-btn text-xs disabled:opacity-50', '+');
           incBtn.type = 'button';
+          incBtn.disabled = rowBusy;
           incBtn.setAttribute('aria-label', `Increase quantity of ${item.name}`);
-          incBtn.addEventListener('click', async () => {
-            const res = await apiClient.updateCartItem(item.productId, {
-              quantity: item.quantity + 1,
-              currency: currentCurrency,
-            });
-            if (res.ok && res.data) {
-              cartSnapshot = res.data;
-              updateCartUI();
-            } else {
-              showToast(formatApiError(res.error));
-            }
-          });
-          const rmBtn = el('button', 'win-btn text-xs', '×');
+          incBtn.addEventListener('click', () =>
+            runCartItemMutation(() =>
+              apiClient.updateCartItem(item.productId, {
+                quantity: item.quantity + 1,
+                currency: currentCurrency,
+              })
+            )
+          );
+          const rmBtn = el('button', 'win-btn text-xs disabled:opacity-50', '×');
           rmBtn.type = 'button';
+          rmBtn.disabled = rowBusy;
           rmBtn.setAttribute('aria-label', `Remove ${item.name} from cart`);
-          rmBtn.addEventListener('click', async () => {
-            const res = await apiClient.removeCartItem(item.productId, {
-              currency: currentCurrency,
-            });
-            if (res.ok && res.data) {
-              cartSnapshot = res.data;
-              updateCartUI();
-            } else {
-              showToast(formatApiError(res.error));
-            }
-          });
+          rmBtn.addEventListener('click', () =>
+            runCartItemMutation(() =>
+              apiClient.removeCartItem(item.productId, {
+                currency: currentCurrency,
+              })
+            )
+          );
           actions.appendChild(decBtn);
           actions.appendChild(incBtn);
           actions.appendChild(rmBtn);
@@ -1036,18 +1204,30 @@ export function initDollhouseApp(doc = document) {
   async function handleCheckout() {
     const zoneSel = byId('cart-shipping-zone');
     const shippingZone = zoneSel ? zoneSel.value : undefined;
-    const res = await apiClient.createCheckoutSession({ currency: currentCurrency, shippingZone });
+    const { effects } = dispatchCheckout({
+      type: 'START_ORDER',
+      itemCount: cartSnapshot.itemCount || 0,
+      currency: currentCurrency,
+      shippingZone,
+    });
+    const callEf = effects.find((ef) => ef.type === 'CALL_CHECKOUT');
+    if (!callEf) return;
+
+    const res = await apiClient.createCheckoutSession({
+      currency: callEf.currency,
+      shippingZone: callEf.shippingZone,
+    });
     if (res.ok && res.data) {
       promoFsm = createPromoApplyState();
       const input = byId('promo-input');
       if (input) input.value = '';
-      await refreshCart();
+      await Promise.all([refreshCart(), refreshProducts()]);
       setCartOpen(false);
       trackEvent('checkout_start', { orderId: res.data.orderId, currency: currentCurrency });
       showToast(`Order ${res.data.orderId} placed (${res.data.formattedTotal})! xoxo dollhouse ♡`);
-      openCheckoutModal(res.data, byId('taskbar-cart-btn'));
+      dispatchCheckout({ type: 'ORDER_CREATED', order: res.data });
     } else {
-      showToast(formatApiError(res.error));
+      dispatchCheckout({ type: 'ORDER_FAIL', error: formatApiError(res.error) });
     }
   }
 
@@ -1495,31 +1675,51 @@ export function initDollhouseApp(doc = document) {
     }
   });
 
+  on('cart-shipping-zone', 'change', () => syncShippingZoneOptions());
   on('checkout-modal-close', 'click', closeCheckoutModal);
+  on('mpesa-phone-input', 'input', () => dispatchCheckout({ type: 'PHONE_INPUT' }));
   on('mpesa-pay-form', 'submit', async (e) => {
     e.preventDefault();
-    if (!pendingOrder) return;
-    const phoneE164 = byId('mpesa-phone-input')?.value || '';
+    const { effects } = dispatchCheckout({
+      type: 'SUBMIT_MPESA',
+      phoneE164: byId('mpesa-phone-input')?.value || '',
+    });
+    const callEf = effects.find((ef) => ef.type === 'CALL_MPESA');
+    if (!callEf) return;
     const res = await apiClient.initiateMpesaStkPush({
-      orderId: pendingOrder.orderId,
-      phoneE164,
-      amountCents: pendingOrder.totalCents,
+      orderId: callEf.orderId,
+      phoneE164: callEf.phoneE164,
+      amountCents: callEf.amountCents,
     });
     if (res.ok && res.data) {
-      setPaymentStatus(`STK Push sent! Ref: ${res.data.checkoutRequestId} (status: ${res.data.status})`);
+      const msg = `STK Push sent! Ref: ${res.data.checkoutRequestId} (status: ${res.data.status})`;
+      dispatchCheckout({ type: 'MPESA_SUCCESS', message: msg });
+      announceSr(msg);
       showToast('Check ur phone for the M-PESA PIN prompt!');
     } else {
-      setPaymentStatus(formatApiError(res.error));
+      dispatchCheckout({
+        type: 'PAYMENT_FAIL',
+        code: res.error?.code,
+        error: formatApiError(res.error),
+      });
     }
   });
   on('stripe-pay-btn', 'click', async () => {
-    if (!pendingOrder) return;
-    const res = await apiClient.createStripeSession({ orderId: pendingOrder.orderId });
+    const { effects } = dispatchCheckout({ type: 'SUBMIT_STRIPE' });
+    const callEf = effects.find((ef) => ef.type === 'CALL_STRIPE');
+    if (!callEf) return;
+    const res = await apiClient.createStripeSession({ orderId: callEf.orderId });
     if (res.ok && res.data) {
-      setPaymentStatus(`Stripe session ready: ${res.data.paymentIntentId} — ${res.data.sessionUrl}`);
+      const msg = `Stripe session ready: ${res.data.paymentIntentId} — ${res.data.sessionUrl}`;
+      dispatchCheckout({ type: 'STRIPE_SUCCESS', message: msg });
+      announceSr(msg);
       showToast('Stripe Checkout session initialized!');
     } else {
-      setPaymentStatus(formatApiError(res.error));
+      dispatchCheckout({
+        type: 'PAYMENT_FAIL',
+        code: res.error?.code,
+        error: formatApiError(res.error),
+      });
     }
   });
   on('join-now-btn', 'click', () => {
