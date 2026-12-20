@@ -38,6 +38,7 @@ import {
   verifyStripeSignature,
 } from './payments/paymentFSM.js';
 import { createCommsBroker } from '../src/engines/comms/index.js';
+import { recordAnalyticsEvent, buildMisSnapshotFromDb } from '../src/engines/mis/index.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -760,6 +761,34 @@ export function createAppServer({
       }
       const result = await comms.replayDlq(body.messageId || null);
       return sendOk(res, result);
+    }
+
+    // ANALYTICS: Record TPS telemetry event
+    if (method === 'POST' && pathname === '/analytics/events') {
+      if (!body.sessionId || !body.eventName) {
+        return sendErr(res, 400, 'BAD_REQUEST', 'sessionId and eventName are required.');
+      }
+      const authUser = getAuthUser(req);
+      const eventId = recordAnalyticsEvent(db, {
+        sessionId: String(body.sessionId).slice(0, 64),
+        userId: authUser ? authUser.userId : null,
+        eventName: String(body.eventName).slice(0, 64),
+        entityType: body.entityType ? String(body.entityType).slice(0, 64) : null,
+        entityId: body.entityId ? String(body.entityId).slice(0, 64) : null,
+        metadata: body.metadata && typeof body.metadata === 'object' ? body.metadata : {},
+      });
+      return sendOk(res, { eventId }, 201);
+    }
+
+    // ADMIN: MIS / DSS KPIs (RBAC: mis:read)
+    if (method === 'GET' && pathname === '/admin/mis/kpis') {
+      const authUser = getAuthUser(req);
+      if (!authUser) return sendErr(res, 401, 'UNAUTHORIZED', 'Authentication required.');
+      if (!hasPermission(authUser.role, 'mis:read')) {
+        return sendErr(res, 403, 'FORBIDDEN', 'Admin role required.');
+      }
+      const currency = url.searchParams.get('currency') || DEFAULT_CURRENCY;
+      return sendOk(res, buildMisSnapshotFromDb(db, { currency }));
     }
 
     // CART Endpoints
