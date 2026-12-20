@@ -83,12 +83,30 @@ describe('Regression Guard — 5-Ring Blast Radius Protection', () => {
           expect(row.price_cents_usd).toBe(item.priceCentsUsd);
           expect(row.stock_qty).toBe(item.stock);
           expect(row.image_url).toMatch(/^\/assets\/products\/.+\.webp$/);
+          const imgDisk = path.resolve(rootDir, row.image_url.replace(/^\/+/, ''));
+          expect(fs.existsSync(imgDisk), `Missing product asset ${row.image_url}`).toBe(true);
+          expect(fs.statSync(imgDisk).size).toBeGreaterThan(0);
         }
 
         const tracks = db.prepare('SELECT * FROM playlist_tracks ORDER BY track_number ASC').all();
         expect(tracks).toHaveLength(8);
         for (const t of tracks) {
           expect(t.audio_url).toMatch(/^\/assets\/audio\/\d{2}-.+\.mp3$/);
+          const audioDisk = path.resolve(rootDir, t.audio_url.replace(/^\/+/, ''));
+          expect(fs.existsSync(audioDisk), `Missing audio asset ${t.audio_url}`).toBe(true);
+          expect(fs.statSync(audioDisk).size).toBeGreaterThan(0);
+        }
+
+        for (const rel of [
+          'assets/og-y2k-card.png',
+          'assets/svg/ui_tamagotchi.svg',
+          'assets/svg/ui_cd_rom.svg',
+          'assets/svg/ui_butterfly.svg',
+          'assets/svg/ui_flip_phone.svg',
+        ]) {
+          const disk = path.resolve(rootDir, rel);
+          expect(fs.existsSync(disk), `Missing static asset ${rel}`).toBe(true);
+          expect(fs.statSync(disk).size).toBeGreaterThan(0);
         }
       } finally {
         db.close();

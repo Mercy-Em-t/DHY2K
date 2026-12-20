@@ -488,16 +488,30 @@ export function initDollhouseApp(doc = document) {
       const top = el('div');
       const thumb = el(
         'div',
-        `${product.bg} border-1.5 border-ink rounded h-24 flex items-center justify-center relative mb-2`
+        `${product.bg} border-1.5 border-ink rounded h-24 flex items-center justify-center relative mb-2 overflow-hidden`
       );
-      const icon = el('span', 'text-4xl drop-shadow-[1px_1px_0_#222]', product.emoji);
-      icon.setAttribute('aria-hidden', 'true');
+      const fallbackIcon = el('span', 'text-4xl drop-shadow-[1px_1px_0_#222] hidden', product.emoji);
+      fallbackIcon.setAttribute('aria-hidden', 'true');
+      if (product.imageUrl) {
+        const img = doc.createElement('img');
+        img.src = product.imageUrl;
+        img.alt = product.name || product.shortName;
+        img.loading = 'lazy';
+        img.className = 'w-full h-full object-cover';
+        img.addEventListener('error', () => {
+          img.classList.add('hidden');
+          fallbackIcon.classList.remove('hidden');
+        }, { once: true });
+        thumb.appendChild(img);
+      } else {
+        fallbackIcon.classList.remove('hidden');
+      }
       const badge = el(
         'span',
         'absolute top-1 left-1 text-[9px] font-bold bg-white border border-ink px-1 rounded',
         product.badge
       );
-      thumb.appendChild(icon);
+      thumb.appendChild(fallbackIcon);
       thumb.appendChild(badge);
 
       const title = el('p', 'font-bold text-xs leading-tight', product.shortName);
@@ -810,10 +824,84 @@ export function initDollhouseApp(doc = document) {
     }, 400);
   }
 
+  const isRealBrowser = Boolean(
+    win && typeof win.Audio === 'function' && !/jsdom/i.test(win.navigator?.userAgent || '')
+  );
+  const audioEl = isRealBrowser ? new win.Audio() : null;
+  if (audioEl) {
+    audioEl.preload = 'none';
+  }
+  let audioLoadSeq = 0;
+
+  function resolveTrackAudioUrl(track) {
+    if (track && track.audioUrl) return track.audioUrl;
+    if (!track) return '';
+    const slug = track.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    return `/assets/audio/${track.num}-${slug}.mp3`;
+  }
+
+  function handleAudioReady() {
+    if (playerState.status !== 'loading') return;
+    const res = transitionPlayer(playerState, { type: 'AUDIO_READY' });
+    playerState = res.state;
+    applyPlayerEffects(res.effects);
+    updatePlayerUI();
+    if (audioEl) {
+      audioEl.play().catch(() => {});
+    }
+  }
+
+  function handleAudioError() {
+    if (playerState.status !== 'loading' && playerState.status !== 'playing') return;
+    const res = transitionPlayer(
+      playerState.status === 'loading' ? playerState : { ...playerState, status: 'loading' },
+      { type: 'AUDIO_ERROR' }
+    );
+    playerState = res.state;
+    applyPlayerEffects(res.effects);
+    updatePlayerUI();
+    showToast('Track unavailable — try another song!');
+  }
+
+  function loadTrackAsync(trackIndex) {
+    const track = playlistTracks[trackIndex] || playlistTracks[0];
+    if (!audioEl || !track) {
+      handleAudioReady();
+      return;
+    }
+    const seq = ++audioLoadSeq;
+    const url = resolveTrackAudioUrl(track);
+    const onReady = () => {
+      if (seq !== audioLoadSeq) return;
+      cleanup();
+      handleAudioReady();
+    };
+    const onErr = () => {
+      if (seq !== audioLoadSeq) return;
+      cleanup();
+      handleAudioError();
+    };
+    const cleanup = () => {
+      audioEl.removeEventListener('canplay', onReady);
+      audioEl.removeEventListener('loadeddata', onReady);
+      audioEl.removeEventListener('error', onErr);
+    };
+    audioEl.pause();
+    audioEl.addEventListener('canplay', onReady, { once: true });
+    audioEl.addEventListener('loadeddata', onReady, { once: true });
+    audioEl.addEventListener('error', onErr, { once: true });
+    audioEl.src = url;
+    audioEl.load();
+  }
+
   function applyPlayerEffects(effects) {
     effects.forEach((ef) => {
       if (ef.type === 'START_PROGRESS') startProgress();
-      if (ef.type === 'STOP_PROGRESS') stopProgress();
+      if (ef.type === 'STOP_PROGRESS') {
+        stopProgress();
+        if (audioEl) audioEl.pause();
+      }
+      if (ef.type === 'LOAD_TRACK') loadTrackAsync(ef.trackIndex);
     });
   }
 
@@ -842,7 +930,11 @@ export function initDollhouseApp(doc = document) {
       btn.appendChild(right);
 
       btn.addEventListener('click', () => {
-        const res = transitionPlayer(playerState, { type: 'SELECT_TRACK', trackIndex: idx });
+        const res = transitionPlayer(playerState, {
+          type: 'SELECT_TRACK',
+          trackIndex: idx,
+          asyncLoad: isRealBrowser,
+        });
         playerState = res.state;
         applyPlayerEffects(res.effects);
         updatePlayerUI();
@@ -1184,7 +1276,7 @@ export function initDollhouseApp(doc = document) {
 
   doc.querySelectorAll('[data-action="play-pause"]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      const res = transitionPlayer(playerState, { type: 'CLICK' });
+      const res = transitionPlayer(playerState, { type: 'CLICK', asyncLoad: isRealBrowser });
       playerState = res.state;
       applyPlayerEffects(res.effects);
       updatePlayerUI();
@@ -1326,6 +1418,11 @@ export function initDollhouseApp(doc = document) {
   function teardown() {
     clock.stop();
     stopProgress();
+    if (audioEl) {
+      audioLoadSeq += 1;
+      audioEl.pause();
+      audioEl.removeAttribute('src');
+    }
     if (toastTimer !== null) {
       clearTimeout(toastTimer);
       toastTimer = null;

@@ -21,7 +21,7 @@ export function transitionPlayer(state, event) {
 
   if (event.type === 'SELECT_TRACK') {
     const nextIdx = normalizeTrackIndex(event.trackIndex, len);
-    if (state.status === 'error') {
+    if (state.status === 'error' || event.asyncLoad) {
       return {
         state: { ...state, status: 'loading', trackIndex: nextIdx, progressPct: 0 },
         effects: [{ type: 'LOAD_TRACK', trackIndex: nextIdx }],
