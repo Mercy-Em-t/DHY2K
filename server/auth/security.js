@@ -147,7 +147,7 @@ export function verifyCsrfDoubleSubmit(req, secret, { required = false } = {}) {
   return crypto.timingSafeEqual(a, b);
 }
 
-export function createRateLimiter(overrides = {}) {
+export function createRateLimiter(overrides = {}, { db = null, nowFn = Date.now } = {}) {
   const limits = {
     auth: { max: 20, windowMs: 60_000 },
     promo: { max: 15, windowMs: 60_000 },
@@ -157,11 +157,36 @@ export function createRateLimiter(overrides = {}) {
   };
   const buckets = new Map();
 
+  let countStmt = null;
+  let insertStmt = null;
+  if (db) {
+    try {
+      countStmt = db.prepare(
+        'SELECT COUNT(*) AS c FROM rate_limit_hits WHERE bucket_key = ? AND created_at_ms > ?'
+      );
+      insertStmt = db.prepare(
+        'INSERT INTO rate_limit_hits (bucket_key, created_at_ms) VALUES (?, ?)'
+      );
+    } catch {
+      countStmt = null;
+      insertStmt = null;
+    }
+  }
+
   return {
     check(bucketName, key) {
       const rule = limits[bucketName] || limits.api;
-      const now = Date.now();
+      const now = nowFn();
       const mapKey = `${bucketName}:${key}`;
+      if (countStmt && insertStmt) {
+        const cutoff = now - rule.windowMs;
+        const count = countStmt.get(mapKey, cutoff)?.c ?? 0;
+        if (count >= rule.max) {
+          return false;
+        }
+        insertStmt.run(mapKey, now);
+        return true;
+      }
       const existing = buckets.get(mapKey);
       const timestamps = existing ? existing.filter((t) => now - t < rule.windowMs) : [];
       if (timestamps.length >= rule.max) {

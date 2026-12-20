@@ -194,4 +194,33 @@ test.describe('Phase 7 — VVT, USR-001 Mobile Header, BKL-006 Legal Modals & WC
 
     expect(errors).toEqual([]);
   });
+
+  test('IMP-07: hero "the internet" stays on one line at 1094x800 and self-hosted fonts load under strict style-src CSP', async ({ page }) => {
+    const consoleErrors = [];
+    const pageErrors = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') consoleErrors.push(msg.text());
+    });
+    page.on('pageerror', (err) => pageErrors.push(err.message));
+
+    await page.setViewportSize({ width: 1094, height: 800 });
+    await loadHome(page);
+
+    const rectCount = await page.evaluate(() => {
+      const spans = Array.from(document.querySelectorAll('h1 span'));
+      const target = spans.find((s) => s.textContent?.trim() === 'the internet');
+      return target ? target.getClientRects().length : 0;
+    });
+    expect(rectCount).toBe(1);
+
+    const fontStatuses = await page.evaluate(async () => {
+      await document.fonts.ready;
+      return Array.from(document.fonts).map((f) => ({ family: f.family, status: f.status }));
+    });
+    expect(fontStatuses.some((f) => f.family.includes('Fredoka') && f.status === 'loaded')).toBe(true);
+    expect(fontStatuses.some((f) => f.family.includes('Space Grotesk') && f.status === 'loaded')).toBe(true);
+
+    expect(consoleErrors).toEqual([]);
+    expect(pageErrors).toEqual([]);
+  });
 });

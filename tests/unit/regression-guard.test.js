@@ -103,6 +103,12 @@ describe('Regression Guard — 5-Ring Blast Radius Protection', () => {
           'assets/svg/ui_cd_rom.svg',
           'assets/svg/ui_butterfly.svg',
           'assets/svg/ui_flip_phone.svg',
+          'assets/fonts/fredoka-latin.woff2',
+          'assets/fonts/fredoka-latin-ext.woff2',
+          'assets/fonts/space-grotesk-latin.woff2',
+          'assets/fonts/space-grotesk-latin-ext.woff2',
+          'assets/fonts/vt323-latin.woff2',
+          'assets/fonts/vt323-latin-ext.woff2',
         ]) {
           const disk = path.resolve(rootDir, rel);
           expect(fs.existsSync(disk), `Missing static asset ${rel}`).toBe(true);
@@ -332,6 +338,13 @@ describe('Regression Guard — 5-Ring Blast Radius Protection', () => {
           expect(csp).not.toContain('cdn.tailwindcss.com');
           const scriptSrc = csp.split(';').find((d) => d.trim().startsWith('script-src')) || '';
           expect(scriptSrc).not.toContain('unsafe-inline');
+          const styleSrc = csp.split(';').find((d) => d.trim().startsWith('style-src')) || '';
+          expect(styleSrc).toContain("'self'");
+          expect(styleSrc).not.toContain('unsafe-inline');
+          expect(styleSrc).not.toContain('fonts.googleapis.com');
+          const fontSrc = csp.split(';').find((d) => d.trim().startsWith('font-src')) || '';
+          expect(fontSrc).toContain("'self'");
+          expect(fontSrc).not.toContain('fonts.gstatic.com');
         }
       } finally {
         await app.close();

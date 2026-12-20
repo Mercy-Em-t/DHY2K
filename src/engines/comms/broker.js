@@ -49,8 +49,141 @@ export function createCommsBroker({
     return breakers.get(channel);
   }
 
+  function hasDurableDedup(key) {
+    if (!key) return false;
+    if (idempotency.has(key)) return true;
+    if (!db) return false;
+    try {
+      const row = db
+        .prepare('SELECT status, recorded_at_ms FROM comms_idempotency WHERE dedup_key = ?')
+        .get(key);
+      if (!row) return false;
+      if (nowFn() - row.recorded_at_ms > idempotencyTtlMs) {
+        return false;
+      }
+      idempotency.record(key, row.status);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function recordDurableDedup(key, status = 'QUEUED') {
+    if (!key) return;
+    const now = nowFn();
+    idempotency.record(key, status);
+    if (!db) return;
+    try {
+      db.prepare(
+        `INSERT OR REPLACE INTO comms_idempotency (dedup_key, status, recorded_at_ms)
+         VALUES (?, ?, ?)`
+      ).run(key, status, now);
+    } catch {
+      // Non-fatal dedup write error keeps broker resilient
+    }
+  }
+
+  function persistOutbox(msg) {
+    if (!db) return;
+    const rank = PRIORITY_RANK[msg.priority] ?? 2;
+    const createdMs =
+      typeof msg.createdAtMs === 'number'
+        ? msg.createdAtMs
+        : msg.createdAt
+        ? Date.parse(msg.createdAt) || nowFn()
+        : nowFn();
+    try {
+      db.prepare(
+        `INSERT OR REPLACE INTO comms_outbox
+          (message_id, correlation_id, event_type, channel, priority, priority_rank, recipient, template_id, payload_json, status, retry_count, last_error, delivered_channel, used_fallback, created_at_ms, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`
+      ).run(
+        msg.messageId,
+        msg.correlationId,
+        msg.eventType,
+        msg.channel,
+        msg.priority,
+        rank,
+        msg.recipient,
+        msg.templateId,
+        JSON.stringify(msg.payload || {}),
+        msg.status,
+        msg.retryCount || 0,
+        msg.lastError || null,
+        msg.deliveredChannel || null,
+        msg.usedFallback ? 1 : 0,
+        createdMs
+      );
+    } catch {
+      // Non-fatal outbox write error keeps broker resilient
+    }
+  }
+
+  function rowToEnvelope(row) {
+    let payload = {};
+    try {
+      payload = JSON.parse(row.payload_json || '{}');
+    } catch {
+      payload = {};
+    }
+    const env = {
+      messageId: row.message_id,
+      correlationId: row.correlation_id,
+      eventType: row.event_type,
+      channel: row.channel,
+      priority: row.priority,
+      recipient: row.recipient,
+      templateId: row.template_id,
+      payload,
+      status: row.status,
+      retryCount: row.retry_count || 0,
+      usedFallback: Boolean(row.used_fallback),
+      createdAtMs: row.created_at_ms,
+      createdAt: new Date(row.created_at_ms).toISOString(),
+    };
+    if (row.last_error) env.lastError = row.last_error;
+    if (row.delivered_channel) env.deliveredChannel = row.delivered_channel;
+    return env;
+  }
+
+  function hydrateFromDb() {
+    if (!db) return;
+    try {
+      const minTs = nowFn() - idempotencyTtlMs;
+      const dedupRows = db
+        .prepare('SELECT dedup_key, status FROM comms_idempotency WHERE recorded_at_ms >= ?')
+        .all(minTs);
+      for (const r of dedupRows) {
+        idempotency.record(r.dedup_key, r.status);
+      }
+
+      const pendingRows = db
+        .prepare(
+          `SELECT * FROM comms_outbox
+           WHERE status IN ('QUEUED', 'FAILED')
+           ORDER BY priority_rank ASC, created_at_ms ASC`
+        )
+        .all();
+      for (const row of pendingRows) {
+        queue.push(rowToEnvelope(row), row.priority_rank);
+      }
+
+      const deadRows = db
+        .prepare("SELECT * FROM comms_outbox WHERE status = 'DEAD' ORDER BY created_at_ms ASC")
+        .all();
+      for (const row of deadRows) {
+        dlq.push(rowToEnvelope(row));
+      }
+    } catch {
+      // Tables may not exist in legacy test fixtures
+    }
+  }
+
+  hydrateFromDb();
+
   function persistMessage(msg) {
     if (!db) return;
+    persistOutbox(msg);
     try {
       db.prepare(
         `INSERT OR REPLACE INTO message_notifications
@@ -81,16 +214,16 @@ export function createCommsBroker({
   function dispatchMessage(input, { skipIdempotency = false } = {}) {
     const msg = buildMessageEnvelope({ ...input, nowFn });
     const dedupKey = `${msg.correlationId}:${msg.channel}`;
-    if (!skipIdempotency && idempotency.has(msg.correlationId)) {
+    if (!skipIdempotency && hasDurableDedup(msg.correlationId)) {
       return { status: 'SKIPPED_DUPLICATE', message: null };
     }
-    if (!skipIdempotency && idempotency.has(dedupKey)) {
+    if (!skipIdempotency && hasDurableDedup(dedupKey)) {
       return { status: 'SKIPPED_DUPLICATE', message: null };
     }
 
     if (!skipIdempotency) {
-      idempotency.record(msg.correlationId, 'QUEUED');
-      idempotency.record(dedupKey, 'QUEUED');
+      recordDurableDedup(msg.correlationId, 'QUEUED');
+      recordDurableDedup(dedupKey, 'QUEUED');
     }
 
     enqueueEnvelope(msg);
@@ -113,11 +246,11 @@ export function createCommsBroker({
         nowFn,
       });
       const dedupKey = `${correlationId}:${channel}`;
-      if (idempotency.has(dedupKey)) {
+      if (hasDurableDedup(dedupKey)) {
         results.push({ status: 'SKIPPED_DUPLICATE', channel, message: null });
         continue;
       }
-      idempotency.record(dedupKey, 'QUEUED');
+      recordDurableDedup(dedupKey, 'QUEUED');
       enqueueEnvelope(msg);
       results.push({ status: 'QUEUED', channel, message: msg });
     }
@@ -225,10 +358,25 @@ export function createCommsBroker({
     return outcomes;
   }
 
+  function getDlq() {
+    if (db) {
+      try {
+        return db
+          .prepare("SELECT * FROM comms_outbox WHERE status = 'DEAD' ORDER BY created_at_ms ASC")
+          .all()
+          .map(rowToEnvelope);
+      } catch {
+        // Fallback to in-memory DLQ if table unavailable
+      }
+    }
+    return [...dlq];
+  }
+
   async function replayDlq(messageId = null) {
-    const toReplay = messageId ? dlq.filter((m) => m.messageId === messageId) : [...dlq];
+    const source = getDlq();
+    const toReplay = messageId ? source.filter((m) => m.messageId === messageId) : [...source];
     for (const item of toReplay) {
-      const idx = dlq.indexOf(item);
+      const idx = dlq.findIndex((d) => d.messageId === item.messageId);
       if (idx !== -1) dlq.splice(idx, 1);
       item.status = 'QUEUED';
       item.retryCount = 0;
@@ -238,7 +386,7 @@ export function createCommsBroker({
     if (toReplay.length > 0) {
       await drainQueue();
     }
-    return { replayed: toReplay.length, remainingDlq: dlq.length };
+    return { replayed: toReplay.length, remainingDlq: getDlq().length };
   }
 
   return {
@@ -247,7 +395,7 @@ export function createCommsBroker({
     processNext,
     drainQueue,
     replayDlq,
-    getDlq: () => [...dlq],
+    getDlq,
     getDelivered: () => [...delivered],
     getRetryHistory: () => [...retryHistory],
     getCircuitState: (channel) => getBreaker(channel).getState(),

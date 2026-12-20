@@ -64,6 +64,7 @@ const MIME_TYPES = {
   '.jpeg': 'image/jpeg',
   '.webp': 'image/webp',
   '.avif': 'image/avif',
+  '.woff2': 'font/woff2',
   '.mp3': 'audio/mpeg',
   '.ico': 'image/x-icon',
   '.txt': 'text/plain; charset=utf-8',
@@ -147,7 +148,7 @@ export function createAppServer({
   paymentGateways = null,
 } = {}) {
   const db = bootstrapDatabase(dbPath);
-  const limiter = createRateLimiter(rateLimits);
+  const limiter = createRateLimiter(rateLimits, { db });
   const comms = createCommsBroker({ db, webhookSecret: stripeWebhookSecret });
   const gateways = paymentGateways || createPaymentGateways();
   const logger = createLogger({ sink: logSink });
