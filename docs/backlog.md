@@ -23,11 +23,21 @@ Living orchestrator backlog for transitioning **dollhouse Y2K** from single-file
 | :--- | :--- | :--- | :--- |
 | **Phase 0** | `b012e30` | Local git init on `main`, `.gitignore`, byte-for-byte `index.html` (`7a7387cd1f32cee01bc3374571fd61b15547c210f067585654d0f5479319d14b`), zero-dependency `scripts/serve.mjs`, `vitest@5.1.2`, `jsdom@31.3.0`, `@playwright/test@1.66.1`, baseline PNGs (`1280x720`, `375x812`). | **PASS** — 2/2 Vitest, 2/2 Playwright, 0 console/page errors, `375 === 375`. |
 | **Phase 1** | `0c97433` | Strict Red→Green→Refactor extraction: 6 pure FSM reducers (`T5`), `T4` sanitization & integer-cent currency guard, 12-SKU KES/USD Seed Catalog + `Y2KBABE10` + 8-track playlist, zero-`innerHTML` `src/app.js`, refactored `index.html` with `#currency-toggle`, promo drawer, `#minimized-tray`, ARIA & `prefers-reduced-motion`, fixed 1px mobile overflow on `#tamagotchi-svg`. | **PASS** — 46/46 Vitest (incl. static XSS/sink audit), 9/9 Playwright E2E (`TC-01`–`TC-16`), 0 S1/S2 defects. |
-| **Phase 2** | *(HEAD)* | Decoupled all reads/writes through root `apiClient.js` (`window.DOLLHOUSE_CONFIG`, 12 `T3` endpoints, `{ ok, data, meta }` / `{ ok, error }` envelopes, 8,000ms `AbortController`, fault injection `400`/`401`/`404`/`409`/`429`/`500` + `204` suppression + playlist `5xx` fallback), 250ms debounced search, plus `BKL-001`, `BKL-002`, and `BKL-003`. | **PASS** — 56/56 Vitest (incl. `apiClient.js` security audit), 13/13 Playwright E2E, 0 S1/S2 defects. |
+| **Phase 2** | `453537e` | Decoupled all reads/writes through root `apiClient.js` (`window.DOLLHOUSE_CONFIG`, 12 `T3` endpoints, `{ ok, data, meta }` / `{ ok, error }` envelopes, 8,000ms `AbortController`, fault injection `400`/`401`/`404`/`409`/`429`/`500` + `204` suppression + playlist `5xx` fallback), 250ms debounced search, plus `BKL-001`, `BKL-002`, and `BKL-003`. | **PASS** — 56/56 Vitest (incl. `apiClient.js` security audit), 13/13 Playwright E2E, 0 S1/S2 defects. |
 
 ---
 
-## 3. Phase 0–1 QA Observations & Tech-Debt Backlog
+## 3A. User / Product Owner Backlog (Revisit After Every Phase)
+
+> **Standing Orchestrator Rule:** Revisit and triage every open `USR-*` item at the close of each phase exit gate before advancing to the next phase.
+
+| ID | Priority | Sev | Role | Target Phase | Issue & Proposed Fix | Status |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `USR-001` | `P1` | `S2` | Frontend & UX | Revisit pre-Phase 3 / Phase 3 | **Mobile `<header>` card is disproportionately tall & wraps `contact` to an orphan row** (user screenshot on mobile `375x812`/`360x800`). **Proposed Fix:** Below `lg`, tighten card padding/gap (`py-2 gap-2`), scale down the wordmark slightly on `xs`, fit all 6 nav links in one balanced row (`grid grid-cols-6 gap-1` with compact `w-7 h-7` icon tiles and `text-[10px]` labels — zero orphan second row), and reduce search input height while keeping desktop (`lg+`) unchanged. | Open |
+
+---
+
+## 3B. Phase 0–1 QA Observations & Tech-Debt Backlog
 
 | ID | Priority | Sev | Role | Target Phase | Item & Acceptance Criteria | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
