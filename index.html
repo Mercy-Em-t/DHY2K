@@ -1,0 +1,1157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>dollhouse :: made 4 the internet</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Fredoka (playful Y2K display), VT323 (pixel/mono), Space Grotesk (clean body) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=VT323&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['Fredoka', 'sans-serif'],
+            mono: ['VT323', 'monospace'],
+            sans: ['Space Grotesk', 'sans-serif'],
+          },
+          colors: {
+            bubblegum: '#ff7ec6',
+            hotpink: '#ff4fb3',
+            babypink: '#ffe4f2',
+            periwinkle: '#9fb4ff',
+            babyblue: '#bce3ff',
+            cyany2k: '#8ee8f8',
+            lavender: '#cbb4ff',
+            sticky: '#fff7a8',
+            ink: '#222222',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* Global Retro Grid Background */
+    body {
+      background-color: #fbfaff;
+      background-image:
+        linear-gradient(to right, rgba(168, 178, 255, 0.22) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(168, 178, 255, 0.22) 1px, transparent 1px);
+      background-size: 28px 28px;
+      color: #222222;
+      font-family: 'Space Grotesk', sans-serif;
+      padding-bottom: 52px; /* Space for fixed taskbar */
+      overflow-x: hidden;
+    }
+
+    /* Windows 98 / Y2K Window Frame */
+    .win-box {
+      background: #ffffff;
+      border: 2px solid #222222;
+      box-shadow: 4px 4px 0px #222222;
+      border-radius: 6px;
+      overflow: hidden;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .win-titlebar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 8px;
+      border-bottom: 2px solid #222222;
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 700;
+      font-size: 13px;
+      user-select: none;
+    }
+
+    .win-btn {
+      width: 19px;
+      height: 19px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: #e9e9f2;
+      border: 1.5px solid #222222;
+      box-shadow: inset 1px 1px 0 #ffffff, inset -1px -1px 0 #9e9eb0;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1;
+      cursor: pointer;
+      border-radius: 2px;
+    }
+    .win-btn:hover {
+      background: #ffd6ee;
+    }
+    .win-btn:active {
+      box-shadow: inset 1px 1px 0 #8a8a9e;
+      transform: translateY(1px);
+    }
+
+    /* Retro Buttons */
+    .retro-btn {
+      border: 2px solid #222222;
+      box-shadow: 3px 3px 0px #222222;
+      transition: all 0.12s ease;
+      cursor: pointer;
+    }
+    .retro-btn:hover {
+      transform: translate(-1px, -1px);
+      box-shadow: 4px 4px 0px #222222;
+    }
+    .retro-btn:active {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0px #222222;
+    }
+
+    /* Titlebar Gradients */
+    .grad-periwinkle { background: linear-gradient(90deg, #9db4ff 0%, #d2ddff 100%); }
+    .grad-pink { background: linear-gradient(90deg, #ff6bc4 0%, #ffb5e2 100%); }
+    .grad-cyan { background: linear-gradient(90deg, #7be4f6 0%, #ccf6ff 100%); }
+    .grad-lavender { background: linear-gradient(90deg, #b898ff 0%, #e5d8ff 100%); }
+    .grad-topbar { background: linear-gradient(90deg, #ff8fd2 0%, #c8b6ff 50%, #ff9ed8 100%); }
+    .grad-trust { background: linear-gradient(90deg, #ffe3f3 0%, #d6e9ff 50%, #ffe6f5 100%); }
+
+    /* Checkered Border Pattern */
+    .checker-border {
+      height: 12px;
+      background-image:
+        linear-gradient(45deg, #222222 25%, transparent 25%),
+        linear-gradient(-45deg, #222222 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #222222 75%),
+        linear-gradient(-45deg, transparent 75%, #222222 75%);
+      background-size: 12px 12px;
+      background-position: 0 0, 0 6px, 6px -6px, -6px 0px;
+      background-color: #ffffff;
+    }
+
+    /* Marquee Animation */
+    .marquee-wrap {
+      overflow: hidden;
+      white-space: nowrap;
+    }
+    .marquee-track {
+      display: inline-flex;
+      gap: 2rem;
+      animation: marquee 22s linear infinite;
+    }
+    .marquee-wrap:hover .marquee-track {
+      animation-play-state: paused;
+    }
+    @keyframes marquee {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+
+    /* Hero Y2K Tilted Outlined Text */
+    .y2k-hero-text {
+      font-family: 'Fredoka', sans-serif;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      -webkit-text-stroke: 2.5px #222222;
+      paint-order: stroke fill;
+      text-shadow: 4px 4px 0px #222222;
+    }
+
+    /* Equalizer Bars */
+    .eq-bar {
+      width: 4px;
+      background: #ff4fb3;
+      border: 1px solid #222222;
+      border-radius: 1px;
+      height: 6px;
+      transition: height 0.15s ease;
+    }
+    .eq-playing .eq-bar:nth-child(1) { animation: eq 0.6s infinite ease-in-out alternate; }
+    .eq-playing .eq-bar:nth-child(2) { animation: eq 0.45s 0.1s infinite ease-in-out alternate; }
+    .eq-playing .eq-bar:nth-child(3) { animation: eq 0.7s 0.2s infinite ease-in-out alternate; }
+    .eq-playing .eq-bar:nth-child(4) { animation: eq 0.5s 0.05s infinite ease-in-out alternate; }
+    .eq-playing .eq-bar:nth-child(5) { animation: eq 0.65s 0.15s infinite ease-in-out alternate; }
+
+    @keyframes eq {
+      0% { height: 5px; }
+      100% { height: 22px; }
+    }
+
+    /* Slow Spin for CD-ROM */
+    .spin-slow {
+      animation: spin 9s linear infinite;
+    }
+    @keyframes spin {
+      100% { transform: rotate(360deg); }
+    }
+
+    /* Custom Scrollbar for Playlist */
+    .retro-scroll::-webkit-scrollbar {
+      width: 10px;
+    }
+    .retro-scroll::-webkit-scrollbar-track {
+      background: #f0f2ff;
+      border-left: 1.5px solid #222222;
+    }
+    .retro-scroll::-webkit-scrollbar-thumb {
+      background: #b898ff;
+      border: 1.5px solid #222222;
+    }
+
+    /* Taskbar Windows 98 Bevel */
+    .taskbar {
+      background: #e4e6f2;
+      border-top: 2px solid #222222;
+      box-shadow: inset 0 2px 0 #ffffff;
+    }
+    .task-tab {
+      background: #f2f3fa;
+      border: 1.5px solid #222222;
+      box-shadow: inset 1px 1px 0 #ffffff, 1px 1px 0 #b8bad1;
+    }
+    .task-tab.active {
+      background: #ffffff;
+      box-shadow: inset 1.5px 1.5px 0 #b8bad1;
+      font-weight: 700;
+    }
+
+    /*Minimized Window Body*/
+    .win-minimized .win-body {
+      display: none;
+    }
+    .win-closed {
+      display: none !important;
+    }
+
+    /* Blue Pixel Cloud Banner */
+    .dollhouse-sky {
+      background: linear-gradient(180deg, #5da9ff 0%, #8bc8ff 60%, #d8efff 100%);
+      background-image:
+        radial-gradient(circle at 20% 35%, rgba(255,255,255,0.85) 0 36px, transparent 37px),
+        radial-gradient(circle at 27% 32%, rgba(255,255,255,0.9) 0 42px, transparent 43px),
+        radial-gradient(circle at 80% 45%, rgba(255,255,255,0.8) 0 40px, transparent 41px),
+        radial-gradient(circle at 72% 40%, rgba(255,255,255,0.85) 0 32px, transparent 33px),
+        linear-gradient(180deg, #5da9ff 0%, #99ceff 100%);
+    }
+  </style>
+</head>
+
+<body class="antialiased selection:bg-pink-300 selection:text-ink">
+
+  <!-- 1. TOP ANNOUNCEMENT BAR -->
+  <div class="grad-topbar border-b-2 border-ink flex items-center justify-between text-xs font-bold py-1.5 px-3 sticky top-0 z-40">
+    <div class="marquee-wrap flex-1 mr-4">
+      <div class="marquee-track uppercase tracking-wider">
+        <span>✨ NEW DROP ALERT! CHECK OUT THE Y2K COLLECTION</span>
+        <span>•</span>
+        <span>✦ FREE SHIPPING ON ORDERS OVER $50</span>
+        <span>•</span>
+        <span>♡ USE CODE Y2KBABE10 FOR 10% OFF</span>
+        <span>•</span>
+        <span>✨ NEW DROP ALERT! CHECK OUT THE Y2K COLLECTION</span>
+        <span>•</span>
+        <span>✦ FREE SHIPPING ON ORDERS OVER $50</span>
+        <span>•</span>
+        <span>♡ USE CODE Y2KBABE10 FOR 10% OFF</span>
+      </div>
+    </div>
+    <div class="flex items-center gap-3 shrink-0">
+      <button onclick="showToast('Welcome back babe! Sign in modal coming soon ♡')" class="hover:underline cursor-pointer">sign in</button>
+      <button onclick="document.getElementById('club-email').focus(); showToast('Drop ur email in the Join the Club box!')" class="bg-white/70 px-2 py-0.5 rounded border border-ink hover:bg-white cursor-pointer">join now!</button>
+      <button onclick="showToast('Have a cyber-cute day! ^_^')" class="w-5 h-5 rounded-full bg-yellow-200 border border-ink flex items-center justify-center text-[10px]" title="smiley">☺</button>
+    </div>
+  </div>
+
+  <!-- 2. MAIN NAVIGATION HEADER -->
+  <header class="max-w-7xl mx-auto px-3 sm:px-6 pt-4 pb-3">
+    <div class="bg-white/85 backdrop-blur-sm border-2 border-ink rounded-xl shadow-[4px_4px_0_#222] px-4 py-3 flex flex-col lg:flex-row items-center justify-between gap-4">
+      
+      <!-- Retro Wordmark Logo -->
+      <a href="#top" class="flex items-center gap-1.5 group shrink-0">
+        <div class="transform -rotate-3 group-hover:rotate-0 transition-transform">
+          <div class="font-display font-bold text-3xl sm:text-4xl leading-none text-hotpink" style="-webkit-text-stroke: 2px #222; paint-order: stroke fill; text-shadow: 3px 3px 0 #222;">
+            doll
+          </div>
+          <div class="font-display font-bold text-3xl sm:text-4xl leading-none -mt-2 ml-3 text-ink bg-white px-1.5 rounded-md border-2 border-ink inline-block shadow-[2px_2px_0_#ff7ec6]">
+            house
+          </div>
+        </div>
+        <!-- Tiny Star Accent -->
+        <svg class="w-6 h-6 -mt-6 text-cyany2k drop-shadow-[1px_1px_0_#222]" viewBox="0 0 24 24" fill="currentColor" stroke="#222" stroke-width="1.5">
+          <path d="M12 2l2.9 6.6L22 9.5l-5.3 4.8 1.5 7L12 17.8 5.8 21.3l1.5-7L2 9.5l7.1-.9L12 2z"/>
+        </svg>
+      </a>
+
+      <!-- Icon Navigation Links -->
+      <nav class="flex flex-wrap items-center justify-center gap-3 sm:gap-5 text-xs font-bold">
+        <a href="#top" class="flex flex-col items-center gap-0.5 text-hotpink hover:scale-110 transition-transform">
+          <span class="text-xl bg-pink-100 border-2 border-ink rounded-lg w-9 h-9 flex items-center justify-center shadow-[2px_2px_0_#222]">🏠</span>
+          <span>home</span>
+        </a>
+        <a href="#new-arrivals" class="flex flex-col items-center gap-0.5 hover:text-hotpink hover:scale-110 transition-transform">
+          <span class="text-xl bg-sky-100 border-2 border-ink rounded-lg w-9 h-9 flex items-center justify-center shadow-[2px_2px_0_#222]">⭐</span>
+          <span>shop</span>
+        </a>
+        <a href="#welcome-banner" class="flex flex-col items-center gap-0.5 hover:text-hotpink hover:scale-110 transition-transform">
+          <span class="text-xl bg-purple-100 border-2 border-ink rounded-lg w-9 h-9 flex items-center justify-center shadow-[2px_2px_0_#222]">💙</span>
+          <span>about</span>
+        </a>
+        <a href="#community-vibes" class="flex flex-col items-center gap-0.5 hover:text-hotpink hover:scale-110 transition-transform">
+          <span class="text-xl bg-cyan-100 border-2 border-ink rounded-lg w-9 h-9 flex items-center justify-center shadow-[2px_2px_0_#222]">📁</span>
+          <span>lookbook</span>
+        </a>
+        <a href="#community-vibes" class="flex flex-col items-center gap-0.5 hover:text-hotpink hover:scale-110 transition-transform">
+          <span class="text-xl bg-yellow-100 border-2 border-ink rounded-lg w-9 h-9 flex items-center justify-center shadow-[2px_2px_0_#222]">😊</span>
+          <span>community</span>
+        </a>
+        <a href="#footer" class="flex flex-col items-center gap-0.5 hover:text-hotpink hover:scale-110 transition-transform">
+          <span class="text-xl bg-pink-100 border-2 border-ink rounded-lg w-9 h-9 flex items-center justify-center shadow-[2px_2px_0_#222]">💌</span>
+          <span>contact</span>
+        </a>
+      </nav>
+
+      <!-- Search Input with Pink Button -->
+      <form onsubmit="handleSearch(event)" class="flex items-center w-full lg:w-auto max-w-xs">
+        <input
+          id="search-input"
+          type="text"
+          placeholder="search the site..."
+          class="w-full lg:w-44 bg-white border-2 border-ink border-r-0 rounded-l-md px-3 py-1.5 text-sm font-mono focus:outline-none focus:bg-pink-50"
+        />
+        <button type="submit" class="bg-bubblegum hover:bg-hotpink text-white border-2 border-ink rounded-r-md px-3 py-1.5 font-bold cursor-pointer flex items-center justify-center" aria-label="Search">
+          🔍
+        </button>
+      </form>
+    </div>
+  </header>
+
+  <!-- MAIN CONTAINER -->
+  <main id="top" class="max-w-7xl mx-auto px-3 sm:px-6 space-y-6 pb-8">
+
+    <!-- 3. MAIN 3-COLUMN HERO GRID -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      
+      <!-- LEFT COLUMN (3 cols) -->
+      <div class="lg:col-span-3 space-y-5">
+        
+        <!-- Quick Links Window -->
+        <div class="win-box" id="win-quicklinks">
+          <div class="win-titlebar grad-periwinkle">
+            <span>☾ quick links</span>
+            <div class="flex gap-1">
+              <button class="win-btn" onclick="toggleMin('win-quicklinks')" title="Minimize">_</button>
+              <button class="win-btn" onclick="showToast('Already maximized babe!')" title="Maximize">□</button>
+              <button class="win-btn" onclick="closeWin('win-quicklinks')" title="Close">×</button>
+            </div>
+          </div>
+          <div class="win-body p-2 bg-white">
+            <ul class="space-y-1 text-sm font-semibold">
+              <li><a href="#new-arrivals" class="flex items-center justify-between px-2 py-1.5 rounded hover:bg-pink-100 group"><span>★ new arrivals</span><span class="group-hover:translate-x-1 transition-transform">›</span></a></li>
+              <li><a href="#new-arrivals" class="flex items-center justify-between px-2 py-1.5 rounded hover:bg-sky-100 group"><span>♡ best sellers</span><span class="group-hover:translate-x-1 transition-transform">›</span></a></li>
+              <li><a href="#new-arrivals" class="flex items-center justify-between px-2 py-1.5 rounded hover:bg-purple-100 group"><span>👕 clothing</span><span class="group-hover:translate-x-1 transition-transform">›</span></a></li>
+              <li><a href="#new-arrivals" class="flex items-center justify-between px-2 py-1.5 rounded hover:bg-cyan-100 group"><span>💍 accessories</span><span class="group-hover:translate-x-1 transition-transform">›</span></a></li>
+              <li><a href="#new-arrivals" class="flex items-center justify-between px-2 py-1.5 rounded hover:bg-pink-100 group"><span>💄 beauty</span><span class="group-hover:translate-x-1 transition-transform">›</span></a></li>
+              <li><a href="#new-arrivals" class="flex items-center justify-between px-2 py-1.5 rounded hover:bg-yellow-100 group"><span>🏷️ sale</span><span class="group-hover:translate-x-1 transition-transform">›</span></a></li>
+              <li><a href="#new-arrivals" class="flex items-center justify-between px-2 py-1.5 rounded hover:bg-lavender/40 group"><span>🎁 gift cards</span><span class="group-hover:translate-x-1 transition-transform">›</span></a></li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Welcome Babe! + Tamagotchi SVG -->
+        <div class="win-box bg-white p-3 relative overflow-visible">
+          <div class="flex items-start justify-between gap-2">
+            <div class="space-y-1.5 text-xs font-medium leading-relaxed">
+              <p class="font-display font-bold text-sm text-hotpink">welcome babe! ✨</p>
+              <p>thanks 4 stopping by!</p>
+              <p>we hope u find something cute 2day</p>
+              <p class="font-bold text-ink">♡ xoxo dollhouse</p>
+            </div>
+            <!-- Cute Tamagotchi SVG -->
+            <svg class="w-24 h-28 shrink-0 -mr-1 -mb-1 drop-shadow-[3px_3px_0_rgba(34,34,34,0.2)] hover:rotate-6 transition-transform cursor-pointer" onclick="showToast('Beep boop! ur cyber pet says hi! ♡')" viewBox="0 0 100 120" xmlns="http://www.w3.org/2000/svg">
+              <!-- Keychain ring -->
+              <circle cx="50" cy="10" r="7" fill="none" stroke="#888" stroke-width="3"/>
+              <!-- Egg Shell -->
+              <ellipse cx="50" cy="68" rx="38" ry="46" fill="#ff9ad5" stroke="#222" stroke-width="3"/>
+              <ellipse cx="38" cy="52" rx="10" ry="18" fill="rgba(255,255,255,0.45)" transform="rotate(-15 38 52)"/>
+              <!-- Screen Bezel -->
+              <rect x="26" y="42" width="48" height="36" rx="6" fill="#ffffff" stroke="#222" stroke-width="2.5"/>
+              <rect x="30" y="46" width="40" height="28" rx="3" fill="#c9f5d9" stroke="#222" stroke-width="1.5"/>
+              <!-- Cute Pixel Cat Face on Screen -->
+              <rect x="42" y="54" width="4" height="4" fill="#222"/>
+              <rect x="54" y="54" width="4" height="4" fill="#222"/>
+              <rect x="46" y="61" width="8" height="3" fill="#ff4fb3"/>
+              <polygon points="39,53 43,48 45,53" fill="#ff4fb3"/>
+              <polygon points="61,53 57,48 55,53" fill="#ff4fb3"/>
+              <!-- Buttons -->
+              <circle cx="34" cy="92" r="5" fill="#8ee8f8" stroke="#222" stroke-width="2"/>
+              <circle cx="50" cy="96" r="5" fill="#cbb4ff" stroke="#222" stroke-width="2"/>
+              <circle cx="66" cy="92" r="5" fill="#fff7a8" stroke="#222" stroke-width="2"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- CENTER COLUMN (6 cols) -->
+      <div class="lg:col-span-6 grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
+        
+        <!-- Hero Typography Area -->
+        <div class="sm:col-span-7 relative py-2 space-y-4">
+          <!-- Floating Butterfly SVG -->
+          <svg class="w-11 h-11 absolute -top-4 left-0 -rotate-12 drop-shadow-[2px_2px_0_#222]" viewBox="0 0 64 64" fill="none">
+            <path d="M32 32C22 14 6 12 8 28c1 8 12 10 24 4z" fill="#ff8ad2" stroke="#222" stroke-width="2.5"/>
+            <path d="M32 32c10-18 26-20 24-4-1 8-12 10-24 4z" fill="#ffb8e6" stroke="#222" stroke-width="2.5"/>
+            <path d="M32 32c-12 6-20 18-10 24 7 4 12-6 10-24z" fill="#cbb4ff" stroke="#222" stroke-width="2.5"/>
+            <path d="M32 32c12 6 20 18 10 24-7 4-12-6-10-24z" fill="#8ee8f8" stroke="#222" stroke-width="2.5"/>
+            <rect x="30" y="20" width="4" height="24" rx="2" fill="#222"/>
+          </svg>
+
+          <!-- CD-ROM SVG -->
+          <svg class="w-16 h-16 absolute -top-5 right-0 spin-slow drop-shadow-[2px_2px_0_#222]" viewBox="0 0 80 80">
+            <circle cx="40" cy="40" r="36" fill="url(#cdGrad)" stroke="#222" stroke-width="2.5"/>
+            <circle cx="40" cy="40" r="11" fill="#fbfaff" stroke="#222" stroke-width="2"/>
+            <circle cx="40" cy="40" r="5" fill="#d2ddff" stroke="#222" stroke-width="1.5"/>
+            <defs>
+              <linearGradient id="cdGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#e5f4ff"/>
+                <stop offset="30%" stop-color="#ff99d6"/>
+                <stop offset="60%" stop-color="#9beeff"/>
+                <stop offset="100%" stop-color="#cbb4ff"/>
+              </linearGradient>
+            </defs>
+          </svg>
+
+          <div class="pt-6 transform -rotate-2">
+            <h1 class="y2k-hero-text text-5xl sm:text-6xl leading-[0.95] text-pink-200">
+              made <span class="text-white">4</span><br />
+              <span class="text-hotpink">the internet</span>
+            </h1>
+          </div>
+
+          <p class="text-sm sm:text-base font-medium text-ink/90 max-w-xs">
+            Y2K fashion, digital dreams, and good vibes only.
+          </p>
+
+          <div class="flex flex-wrap items-center gap-3 pt-1">
+            <a href="#new-arrivals" class="retro-btn bg-bubblegum hover:bg-hotpink text-ink font-bold text-sm px-5 py-2.5 rounded-md inline-flex items-center gap-1.5">
+              shop the collection <span>→</span>
+            </a>
+            <a href="#welcome-banner" class="retro-btn bg-babyblue hover:bg-cyany2k text-ink font-bold text-sm px-4 py-2.5 rounded-md">
+              about us
+            </a>
+          </div>
+
+          <div class="flex items-center gap-4 text-xs font-bold underline decoration-2 underline-offset-4 pt-1">
+            <a href="#new-arrivals" class="hover:text-hotpink">new in</a>
+            <a href="#new-arrivals" class="hover:text-hotpink">trending</a>
+            <a href="#new-arrivals" class="hover:text-hotpink">back in stock</a>
+          </div>
+        </div>
+
+        <!-- Framed "cute.jpg" Window -->
+        <div class="sm:col-span-5 relative">
+          <div class="win-box" id="win-cute">
+            <div class="win-titlebar grad-periwinkle">
+              <span class="font-mono text-base leading-none">cute.jpg</span>
+              <div class="flex gap-1">
+                <button class="win-btn" onclick="toggleMin('win-cute')">_</button>
+                <button class="win-btn" onclick="showToast('u look cute 2day! ✨')">□</button>
+                <button class="win-btn" onclick="closeWin('win-cute')">×</button>
+              </div>
+            </div>
+            <div class="win-body relative bg-gradient-to-b from-sky-200 via-pink-100 to-purple-200 p-3 flex flex-col items-center justify-center min-h-[260px]">
+              <!-- Y2K Cyber Portrait SVG Illustration -->
+              <svg viewBox="0 0 200 220" class="w-full h-56 drop-shadow-[3px_3px_0_rgba(34,34,34,0.2)]">
+                <!-- Background sparkles -->
+                <path d="M26 30l4 10 10 4-10 4-4 10-4-10-10-4 10-4z" fill="#fff"/>
+                <path d="M170 42l3 8 8 3-8 3-3 8-3-8-8-3 8-3z" fill="#ff7ec6"/>
+                <circle cx="100" cy="110" r="78" fill="#ffe6f5" stroke="#222" stroke-width="2.5"/>
+                <!-- Hair Back -->
+                <path d="M48 115c0-48 22-72 52-72s52 24 52 72v55H48v-55z" fill="#f2d06b" stroke="#222" stroke-width="2.5"/>
+                <!-- Space Buns -->
+                <circle cx="62" cy="54" r="18" fill="#f2d06b" stroke="#222" stroke-width="2.5"/>
+                <circle cx="138" cy="54" r="18" fill="#f2d06b" stroke="#222" stroke-width="2.5"/>
+                <!-- Neck & Shoulders (fluffy blue jacket) -->
+                <path d="M35 205c5-35 28-50 65-50s60 15 65 50H35z" fill="#9bd8ff" stroke="#222" stroke-width="2.5"/>
+                <rect x="86" y="140" width="28" height="24" fill="#ffe1d6" stroke="#222" stroke-width="2"/>
+                <!-- Butterfly Necklace -->
+                <path d="M88 158c0 0 6 12 12 12s12-12 12-12" fill="none" stroke="#222" stroke-width="1.5"/>
+                <circle cx="100" cy="171" r="4" fill="#ff7ec6" stroke="#222" stroke-width="1.5"/>
+                <!-- Face -->
+                <ellipse cx="100" cy="108" rx="34" ry="38" fill="#ffe1d6" stroke="#222" stroke-width="2.5"/>
+                <!-- Tinted Blue Y2K Sunglasses -->
+                <rect x="68" y="92" width="28" height="19" rx="6" fill="rgba(115,209,255,0.85)" stroke="#222" stroke-width="2.2"/>
+                <rect x="104" y="92" width="28" height="19" rx="6" fill="rgba(115,209,255,0.85)" stroke="#222" stroke-width="2.2"/>
+                <line x1="96" y1="99" x2="104" y2="99" stroke="#222" stroke-width="2.5"/>
+                <!-- Cute Glossy Lips -->
+                <path d="M90 127q10 8 20 0q-10 3-20 0z" fill="#ff66b2" stroke="#222" stroke-width="1.8"/>
+              </svg>
+
+              <!-- Floating Flip Phone Badge -->
+              <div class="absolute -bottom-3 -right-2 bg-pink-300 border-2 border-ink rounded-lg px-2 py-1 shadow-[3px_3px_0_#222] transform rotate-6">
+                <div class="bg-ink text-pink-200 font-mono text-xs px-1.5 py-0.5 rounded-sm text-center leading-tight">
+                  ur cute<br/>♡
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT COLUMN (3 cols) -->
+      <div class="lg:col-span-3 space-y-4">
+        
+        <!-- New Message Popup Window -->
+        <div class="win-box" id="win-msg">
+          <div class="win-titlebar grad-periwinkle">
+            <span>new message!</span>
+            <div class="flex gap-1">
+              <button class="win-btn" onclick="toggleMin('win-msg')">_</button>
+              <button class="win-btn" onclick="closeWin('win-msg')">×</button>
+            </div>
+          </div>
+          <div class="win-body p-3 text-center space-y-2.5 bg-white">
+            <div class="flex items-center justify-center gap-3">
+              <span class="text-3xl drop-shadow-[1px_1px_0_#222]">💗</span>
+              <div class="text-left text-xs font-semibold">
+                <p>you have</p>
+                <p>(1) new message</p>
+              </div>
+            </div>
+            <button id="msg-ok-btn" onclick="revealPromo()" class="retro-btn bg-gray-100 hover:bg-pink-100 px-6 py-1 rounded text-xs font-bold">
+              ok
+            </button>
+            <div id="promo-reveal" class="hidden bg-pink-50 border-2 border-dashed border-hotpink rounded p-2 text-xs">
+              <p class="font-bold text-hotpink">SECRET CODE UNLOCKED!</p>
+              <p class="font-mono text-lg tracking-wider text-ink select-all">Y2KBABE10</p>
+              <p class="text-[11px] text-ink/70">10% off ur whole cart ♡</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Now Playing Mini MP3 Player -->
+        <div class="win-box" id="win-player">
+          <div class="win-titlebar grad-pink">
+            <span>now playing</span>
+            <div class="flex gap-1">
+              <button class="win-btn" onclick="toggleMin('win-player')">_</button>
+              <button class="win-btn" onclick="closeWin('win-player')">×</button>
+            </div>
+          </div>
+          <div class="win-body p-3 bg-pink-50 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="truncate">
+                <p id="np-title" class="font-mono text-lg font-bold leading-none truncate">dreaming.mp3</p>
+                <p id="np-artist" class="text-[11px] text-ink/70 truncate">by everydream</p>
+              </div>
+              <!-- Equalizer Bars -->
+              <div id="eq-bars" class="flex items-end gap-1 h-6 shrink-0">
+                <div class="eq-bar"></div>
+                <div class="eq-bar"></div>
+                <div class="eq-bar"></div>
+                <div class="eq-bar"></div>
+                <div class="eq-bar"></div>
+              </div>
+            </div>
+
+            <!-- Progress Bar -->
+            <div class="w-full h-2.5 bg-white border-2 border-ink rounded-full overflow-hidden">
+              <div id="np-progress" class="h-full bg-gradient-to-r from-hotpink to-lavender w-1/3 transition-all duration-300"></div>
+            </div>
+
+            <!-- Controls -->
+            <div class="flex items-center justify-between pt-0.5">
+              <div class="flex items-center gap-1.5">
+                <button onclick="prevTrack()" class="win-btn w-7 h-7" title="Previous">⏮</button>
+                <button id="play-pause-btn" onclick="togglePlay()" class="win-btn w-8 h-7 bg-bubblegum text-ink" title="Play/Pause">▶</button>
+                <button onclick="nextTrack()" class="win-btn w-7 h-7" title="Next">⏭</button>
+              </div>
+              <span id="np-time" class="font-mono text-sm">0:42 / 3:12</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Yellow Sticky Note -->
+        <div class="bg-sticky border-2 border-ink shadow-[4px_4px_0_#222] p-3 transform rotate-2 rounded-sm">
+          <p class="font-display font-bold text-xs underline decoration-dotted mb-1">don't forget</p>
+          <ul class="font-mono text-base leading-snug space-y-0.5">
+            <li>☆ drink water</li>
+            <li>☆ be kind</li>
+            <li>☆ call ur bff</li>
+          </ul>
+        </div>
+
+        <!-- Join the Club Signup -->
+        <div class="win-box bg-white p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-display font-bold text-xs">join the club! 💌</span>
+            <span class="text-[10px] bg-lavender/60 border border-ink px-1.5 rounded font-bold">VIP</span>
+          </div>
+          <p class="text-[11px] leading-tight">get cute emails + <span class="font-bold text-hotpink">secret drops</span></p>
+          <form onsubmit="handleClubSignup(event)" class="flex gap-1">
+            <input
+              id="club-email"
+              type="email"
+              required
+              placeholder="enter email"
+              class="w-full border-2 border-ink rounded px-2 py-1 text-xs font-mono focus:outline-none focus:bg-pink-50"
+            />
+            <button type="submit" class="retro-btn bg-bubblegum hover:bg-hotpink px-2.5 py-1 rounded text-xs font-bold shrink-0">
+              go!
+            </button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. TRUST BANNER STRIP -->
+    <section class="win-box overflow-hidden">
+      <div class="grad-trust py-3 px-4 flex flex-wrap items-center justify-around gap-4 text-center sm:text-left">
+        <div class="flex items-center gap-2.5">
+          <span class="text-2xl">💻</span>
+          <div>
+            <p class="font-display font-bold text-xs tracking-wide uppercase">FAST SHIPPING</p>
+            <p class="text-[11px] text-ink/80">worldwide!</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2.5">
+          <span class="text-2xl">💗</span>
+          <div>
+            <p class="font-display font-bold text-xs tracking-wide uppercase">EASY RETURNS</p>
+            <p class="text-[11px] text-ink/80">no stress</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2.5">
+          <span class="text-2xl">🌐</span>
+          <div>
+            <p class="font-display font-bold text-xs tracking-wide uppercase">SECURE PAYMENTS</p>
+            <p class="text-[11px] text-ink/80">100% safe</p>
+          </div>
+        </div>
+      </div>
+      <div class="checker-border border-t-2 border-ink"></div>
+    </section>
+
+    <!-- 5. LOWER 3-COLUMN CONTENT GRID -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+      
+      <!-- NEW ARRIVALS (5 cols) -->
+      <div id="new-arrivals" class="lg:col-span-5 win-box flex flex-col">
+        <div class="win-titlebar grad-cyan">
+          <span>♡ new arrivals</span>
+          <div class="flex gap-1">
+            <button class="win-btn" onclick="toggleMin('new-arrivals')">_</button>
+            <button class="win-btn" onclick="showToast('Showing fresh Y2K drops!')">□</button>
+            <button class="win-btn" onclick="closeWin('new-arrivals')">×</button>
+          </div>
+        </div>
+        <div class="win-body p-3 flex-1 flex flex-col justify-between bg-white">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3" id="product-grid">
+            <!-- Populated by JS -->
+          </div>
+          <div class="pt-3 text-right">
+            <button onclick="showToast('More drops arriving every Friday! ✨')" class="text-xs font-bold underline hover:text-hotpink">
+              » view all new arrivals
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- COMMUNITY VIBES (4 cols) -->
+      <div id="community-vibes" class="lg:col-span-4 win-box flex flex-col">
+        <div class="win-titlebar grad-lavender">
+          <span>♡ community vibes</span>
+          <div class="flex gap-1">
+            <button class="win-btn" onclick="toggleMin('community-vibes')">_</button>
+            <button class="win-btn" onclick="closeWin('community-vibes')">×</button>
+          </div>
+        </div>
+        <div class="win-body p-3 flex-1 flex flex-col items-center justify-between text-center bg-gradient-to-b from-white to-purple-50">
+          <!-- Polaroid Collage -->
+          <div class="flex items-center justify-center -space-x-2 py-2">
+            <div class="bg-white border-2 border-ink p-1.5 pb-4 shadow-[2px_2px_0_#222] transform -rotate-6 w-24">
+              <div class="bg-pink-200 h-20 rounded-sm border border-ink flex items-center justify-center text-3xl">👯‍♀️</div>
+              <p class="font-mono text-[10px] mt-1">bff fits</p>
+            </div>
+            <div class="bg-white border-2 border-ink p-1.5 pb-4 shadow-[2px_2px_0_#222] z-10 w-24">
+              <div class="bg-sky-200 h-20 rounded-sm border border-ink flex items-center justify-center text-3xl">💅</div>
+              <p class="font-mono text-[10px] mt-1">y2k nails</p>
+            </div>
+            <div class="bg-white border-2 border-ink p-1.5 pb-4 shadow-[2px_2px_0_#222] transform rotate-6 w-24">
+              <div class="bg-purple-200 h-20 rounded-sm border border-ink flex items-center justify-center text-3xl">🦋</div>
+              <p class="font-mono text-[10px] mt-1">so cute!</p>
+            </div>
+          </div>
+
+          <div class="space-y-2.5 pt-2">
+            <p class="text-xs font-semibold">tag us <span class="underline text-hotpink">@dollhouse</span><br/>to be featured!</p>
+            <button onclick="showToast('Upload modal ready! Tag @dollhouse to get featured 📸')" class="retro-btn bg-lavender hover:bg-purple-300 px-5 py-1.5 rounded text-xs font-bold">
+              upload pics
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- PLAYLIST (3 cols) -->
+      <div id="win-playlist" class="lg:col-span-3 win-box flex flex-col">
+        <div class="win-titlebar grad-periwinkle">
+          <span>☆ playlist</span>
+          <div class="flex gap-1">
+            <button class="win-btn" onclick="toggleMin('win-playlist')">_</button>
+            <button class="win-btn" onclick="closeWin('win-playlist')">×</button>
+          </div>
+        </div>
+        <div class="win-body flex-1 flex flex-col bg-white">
+          <ul id="playlist-ul" class="retro-scroll divide-y divide-ink/10 text-xs font-mono max-h-[210px] overflow-y-auto flex-1">
+            <!-- Populated by JS -->
+          </ul>
+          <div class="border-t-2 border-ink p-2 bg-pink-50 flex items-center justify-center gap-3">
+            <button onclick="prevTrack()" class="win-btn w-7 h-6">⏮</button>
+            <button onclick="togglePlay()" class="win-btn w-8 h-6 bg-bubblegum">▶</button>
+            <button onclick="nextTrack()" class="win-btn w-7 h-6">⏭</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. BOTTOM GRID ROW -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+      
+      <!-- Blog Corner (3 cols) -->
+      <div id="win-blog" class="lg:col-span-3 win-box">
+        <div class="win-titlebar grad-lavender">
+          <span>✎ blog corner</span>
+          <div class="flex gap-1">
+            <button class="win-btn" onclick="toggleMin('win-blog')">_</button>
+            <button class="win-btn" onclick="closeWin('win-blog')">×</button>
+          </div>
+        </div>
+        <div class="win-body p-3 space-y-2 text-xs font-semibold bg-white">
+          <a href="#" onclick="event.preventDefault(); showToast('Opening blog: 10 y2k trends we’re obsessed with!')" class="block hover:text-hotpink underline decoration-dotted">› 10 y2k trends we're obsessed with</a>
+          <a href="#" onclick="event.preventDefault(); showToast('Opening blog: how to style bubblegum pink!')" class="block hover:text-hotpink underline decoration-dotted">› how to style bubblegum pink</a>
+          <a href="#" onclick="event.preventDefault(); showToast('Opening blog: the ultimate 2000s playlist!')" class="block hover:text-hotpink underline decoration-dotted">› the ultimate 2000s playlist</a>
+          <div class="pt-2 flex items-center justify-between">
+            <span class="text-[11px] font-bold">read more on the blog →</span>
+            <span class="text-2xl">🖥️</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- WELCOME TO THE DOLLHOUSE Banner (6 cols) -->
+      <div id="welcome-banner" class="lg:col-span-6 win-box dollhouse-sky flex flex-col items-center justify-center text-center p-6 relative overflow-hidden">
+        <h2 class="font-display font-bold text-3xl sm:text-4xl text-white uppercase tracking-tight" style="-webkit-text-stroke: 2px #222; paint-order: stroke fill; text-shadow: 3px 3px 0 #222;">
+          WELCOME TO<br/>THE DOLLHOUSE
+        </h2>
+        <p class="text-xs sm:text-sm font-bold text-ink bg-white/75 px-3 py-1 rounded-full border border-ink mt-3">
+          we don't follow trends, we set the vibe.
+        </p>
+        <a href="#new-arrivals" class="retro-btn bg-bubblegum hover:bg-hotpink text-ink font-bold text-sm px-6 py-2 rounded-md mt-4">
+          shop now →
+        </a>
+      </div>
+
+      <!-- My Faves (3 cols) -->
+      <div id="win-faves" class="lg:col-span-3 win-box">
+        <div class="win-titlebar grad-periwinkle">
+          <span>☆ my faves</span>
+          <div class="flex gap-1">
+            <button class="win-btn" onclick="toggleMin('win-faves')">_</button>
+            <button class="win-btn" onclick="closeWin('win-faves')">×</button>
+          </div>
+        </div>
+        <div class="win-body p-3 bg-white">
+          <ul class="space-y-2 text-xs font-semibold">
+            <li class="flex justify-between items-center border-b border-ink/10 pb-1"><span>💗 saved items</span><span class="font-mono text-sm">(12)</span></li>
+            <li class="flex justify-between items-center border-b border-ink/10 pb-1"><span>🎀 wish list</span><span class="font-mono text-sm">(8)</span></li>
+            <li class="flex justify-between items-center border-b border-ink/10 pb-1"><span>🧸 recently viewed</span><span class="font-mono text-sm">(15)</span></li>
+            <li class="flex justify-between items-center cursor-pointer hover:text-hotpink" onclick="showToast('Size Guide: XS(0-2) • S(4-6) • M(8-10) • L(12-14)')"><span>📏 size guide</span><span>»</span></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. BOTTOM ANNOUNCEMENT MARQUEE -->
+    <section class="win-box overflow-hidden">
+      <div class="checker-border border-b-2 border-ink"></div>
+      <div class="grad-topbar py-1.5 text-xs font-bold uppercase tracking-wider marquee-wrap">
+        <div class="marquee-track">
+          <span>★ FREE GIFTS OVER $75</span><span>✦</span>
+          <span>NEW DROP EVERY FRIDAY</span><span>🦋</span>
+          <span>EXPRESS YOURSELF</span><span>💗</span>
+          <span>STAY Y2K</span><span>✦</span>
+          <span>★ FREE GIFTS OVER $75</span><span>✦</span>
+          <span>NEW DROP EVERY FRIDAY</span><span>🦋</span>
+          <span>EXPRESS YOURSELF</span><span>💗</span>
+          <span>STAY Y2K</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8. FOOTER -->
+    <footer id="footer" class="bg-white/90 border-2 border-ink rounded-xl shadow-[4px_4px_0_#222] p-6">
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-6 text-xs">
+        <div class="col-span-2 sm:col-span-1 space-y-2">
+          <p class="font-display font-bold text-2xl text-hotpink" style="-webkit-text-stroke: 1.5px #222; paint-order: stroke fill;">dollhouse™</p>
+          <p class="text-[11px] text-ink/70">© 2000-2026 Dollhouse.<br/>All rights reserved.</p>
+        </div>
+        <div class="space-y-1.5">
+          <p class="font-bold uppercase text-ink mb-2">shop</p>
+          <p><a href="#new-arrivals" class="hover:text-hotpink">all products</a></p>
+          <p><a href="#new-arrivals" class="hover:text-hotpink">new arrivals</a></p>
+          <p><a href="#new-arrivals" class="hover:text-hotpink">best sellers</a></p>
+          <p><a href="#new-arrivals" class="hover:text-hotpink">sale</a></p>
+        </div>
+        <div class="space-y-1.5">
+          <p class="font-bold uppercase text-ink mb-2">help</p>
+          <p><a href="#footer" class="hover:text-hotpink">faq</a></p>
+          <p><a href="#footer" class="hover:text-hotpink">shipping</a></p>
+          <p><a href="#footer" class="hover:text-hotpink">returns</a></p>
+          <p><a href="#win-faves" class="hover:text-hotpink">size guide</a></p>
+        </div>
+        <div class="space-y-1.5">
+          <p class="font-bold uppercase text-ink mb-2">company</p>
+          <p><a href="#welcome-banner" class="hover:text-hotpink">about us</a></p>
+          <p><a href="#footer" class="hover:text-hotpink">careers</a></p>
+          <p><a href="#footer" class="hover:text-hotpink">press</a></p>
+          <p><a href="#footer" class="hover:text-hotpink">wholesale</a></p>
+        </div>
+        <div class="space-y-1.5">
+          <p class="font-bold uppercase text-ink mb-2">legal</p>
+          <p><a href="#footer" class="hover:text-hotpink">terms & conditions</a></p>
+          <p><a href="#footer" class="hover:text-hotpink">privacy policy</a></p>
+          <p><a href="#footer" class="hover:text-hotpink">cookie policy</a></p>
+        </div>
+        <div class="space-y-2">
+          <p class="font-bold uppercase text-ink">let's be friends!</p>
+          <div class="flex gap-2">
+            <a href="#footer" onclick="event.preventDefault(); showToast('IG: @dollhouse.y2k')" class="w-8 h-8 rounded-full bg-pink-200 border-2 border-ink flex items-center justify-center hover:bg-hotpink">📸</a>
+            <a href="#footer" onclick="event.preventDefault(); showToast('TikTok: @dollhouse')" class="w-8 h-8 rounded-full bg-sky-200 border-2 border-ink flex items-center justify-center hover:bg-cyany2k">🎵</a>
+            <a href="#footer" onclick="event.preventDefault(); showToast('Pin: dollhouse.world')" class="w-8 h-8 rounded-full bg-purple-200 border-2 border-ink flex items-center justify-center hover:bg-lavender">📌</a>
+          </div>
+        </div>
+      </div>
+    </footer>
+  </main>
+
+  <!-- CART DRAWER MODAL -->
+  <div id="cart-modal" class="fixed inset-0 bg-ink/40 backdrop-blur-xs z-50 hidden items-center justify-end p-4">
+    <div class="win-box w-full max-w-sm bg-white flex flex-col max-h-[85vh]">
+      <div class="win-titlebar grad-pink">
+        <span>🛒 shopping_cart.exe</span>
+        <button class="win-btn" onclick="toggleCart()">×</button>
+      </div>
+      <div id="cart-items" class="p-4 space-y-3 overflow-y-auto flex-1 text-sm">
+        <p class="text-center font-mono text-base text-ink/60 py-8">ur cart is empty babe ♡</p>
+      </div>
+      <div class="border-t-2 border-ink p-4 bg-pink-50 space-y-3">
+        <div class="flex justify-between font-bold text-base">
+          <span>Subtotal</span>
+          <span id="cart-total">$0.00</span>
+        </div>
+        <button onclick="checkout()" class="retro-btn w-full bg-bubblegum hover:bg-hotpink py-2 rounded font-bold text-sm">
+          checkout now →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="fixed bottom-16 right-4 z-50 hidden win-box bg-white px-4 py-2 text-xs font-bold shadow-[4px_4px_0_#222]">
+    <span id="toast-msg"></span>
+  </div>
+
+  <!-- START MENU POPUP -->
+  <div id="start-menu" class="hidden fixed bottom-12 left-2 z-50 win-box w-52 bg-white">
+    <div class="flex">
+      <div class="w-7 bg-gradient-to-b from-hotpink to-lavender flex items-end justify-center py-2 border-r-2 border-ink">
+        <span class="font-display font-bold text-white text-xs tracking-widest uppercase" style="writing-mode: vertical-rl; transform: rotate(180deg);">DOLLHOUSE 98</span>
+      </div>
+      <div class="flex-1 p-1.5 space-y-1 text-xs font-bold">
+        <button onclick="restoreAllWindows()" class="w-full text-left px-2 py-1.5 hover:bg-pink-100 rounded flex items-center gap-2">🪟 Restore All Windows</button>
+        <button onclick="toggleCart(); toggleStartMenu();" class="w-full text-left px-2 py-1.5 hover:bg-sky-100 rounded flex items-center gap-2">🛒 Open Cart</button>
+        <button onclick="revealPromo(); toggleStartMenu();" class="w-full text-left px-2 py-1.5 hover:bg-purple-100 rounded flex items-center gap-2">💌 Read New Message</button>
+        <hr class="border-ink/20 my-1"/>
+        <button onclick="showToast('Shutting down... jk stay online 4ever! ♡'); toggleStartMenu();" class="w-full text-left px-2 py-1.5 hover:bg-yellow-100 rounded flex items-center gap-2">🔌 Shut Down...</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 9. FIXED WINDOWS 98 TASKBAR -->
+  <footer class="taskbar fixed bottom-0 left-0 right-0 h-11 px-2 flex items-center justify-between z-40">
+    <div class="flex items-center gap-2 overflow-x-auto">
+      <button onclick="toggleStartMenu()" class="retro-btn bg-babyblue hover:bg-cyany2k px-3 py-1 rounded-sm font-display font-bold text-sm flex items-center gap-1.5 shrink-0">
+        <span>🪟</span> start
+      </button>
+      <button onclick="restoreAllWindows()" class="task-tab active px-2.5 py-1 rounded-sm text-xs flex items-center gap-1 shrink-0">
+        <span>📄</span> welcome 2 my world.html
+      </button>
+      <button onclick="revealPromo()" class="task-tab px-2.5 py-1 rounded-sm text-xs hidden sm:flex items-center gap-1 shrink-0">
+        <span>💌</span> new message (1)
+      </button>
+      <button onclick="toggleCart()" class="task-tab bg-pink-100 hover:bg-pink-200 px-2.5 py-1 rounded-sm text-xs font-bold flex items-center gap-1 shrink-0">
+        <span>🛒</span> cart (<span id="taskbar-cart-count">0</span>)
+      </button>
+    </div>
+
+    <!-- System Tray & Live Clock -->
+    <div class="flex items-center gap-2 bg-white/80 border-1.5 border-ink px-2.5 py-1 rounded-sm text-xs font-mono font-bold shrink-0">
+      <span class="hidden sm:inline">🔊</span>
+      <span id="live-clock">10:30 PM</span>
+    </div>
+  </footer>
+
+  <!-- JAVASCRIPT LOGIC -->
+  <script>
+    // Product Data
+    const products = [
+      {
+        id: 1,
+        name: 'starlet bag',
+        price: 36.00,
+        bg: 'bg-pink-100',
+        emoji: '👜',
+        badge: 'HOT'
+      },
+      {
+        id: 2,
+        name: 'angel charm necklace',
+        price: 24.00,
+        bg: 'bg-sky-100',
+        emoji: '📿',
+        badge: 'NEW'
+      },
+      {
+        id: 3,
+        name: 'bubble platform',
+        price: 68.00,
+        bg: 'bg-purple-100',
+        emoji: '🥾',
+        badge: 'Y2K'
+      }
+    ];
+
+    // Playlist Data
+    const playlist = [
+      { num: '01', title: 'in my bag', artist: 'dollhouse fm', duration: '2:31' },
+      { num: '02', title: 'vida digital', artist: 'everydream', duration: '3:12' },
+      { num: '03', title: 'internet angel', artist: 'cyberbabe', duration: '2:45' },
+      { num: '04', title: '2002 baby', artist: 'pixelgirl', duration: '3:07' },
+      { num: '05', title: 'dial-up love', artist: 'modem hearts', duration: '4:09' },
+      { num: '06', title: 'say my name (remix)', artist: 'dj bubblegum', duration: '2:56' },
+      { num: '07', title: 'cyber crush', artist: 'starlet', duration: '3:33' },
+      { num: '08', title: 'pixel heart', artist: 'lo-fi angel', duration: '2:22' }
+    ];
+
+    let cart = [];
+    let currentTrack = 1; // 02 vida digital default
+    let isPlaying = false;
+    let progressInterval = null;
+    let progressPct = 33;
+
+    // Render Products
+    function renderProducts(filter = '') {
+      const grid = document.getElementById('product-grid');
+      const filtered = products.filter(p => p.name.toLowerCase().includes(filter.toLowerCase()));
+      if (!filtered.length) {
+        grid.innerHTML = `<p class="col-span-3 text-center text-xs py-6 font-mono">no cute items matched "${filter}" :(</p>`;
+        return;
+      }
+      grid.innerHTML = filtered.map(p => `
+        <div class="border-2 border-ink rounded-md p-2 bg-white flex flex-col justify-between shadow-[2px_2px_0_#222]">
+          <div>
+            <div class="${p.bg} border-1.5 border-ink rounded h-24 flex items-center justify-center relative mb-2">
+              <span class="text-4xl drop-shadow-[1px_1px_0_#222]">${p.emoji}</span>
+              <span class="absolute top-1 left-1 text-[9px] font-bold bg-white border border-ink px-1 rounded">${p.badge}</span>
+            </div>
+            <p class="font-bold text-xs leading-tight">${p.name}</p>
+            <p class="font-mono text-sm text-ink/80 mb-2">$${p.price.toFixed(2)}</p>
+          </div>
+          <button onclick="addToCart(${p.id})" class="retro-btn w-full bg-bubblegum hover:bg-hotpink text-[11px] font-bold py-1 rounded">
+            add to cart
+          </button>
+        </div>
+      `).join('');
+    }
+
+    // Cart Functions
+    function addToCart(id) {
+      const item = products.find(p => p.id === id);
+      if (!item) return;
+      const existing = cart.find(c => c.id === id);
+      if (existing) existing.qty += 1;
+      else cart.push({ ...item, qty: 1 });
+      updateCartUI();
+      showToast(`Added ${item.name} to cart! ♡`);
+    }
+
+    function updateCartUI() {
+      const totalItems = cart.reduce((acc, c) => acc + c.qty, 0);
+      const totalPrice = cart.reduce((acc, c) => acc + c.price * c.qty, 0);
+      document.getElementById('taskbar-cart-count').textContent = totalItems;
+      document.getElementById('cart-total').textContent = `$${totalPrice.toFixed(2)}`;
+
+      const list = document.getElementById('cart-items');
+      if (!cart.length) {
+        list.innerHTML = `<p class="text-center font-mono text-base text-ink/60 py-8">ur cart is empty babe ♡</p>`;
+        return;
+      }
+      list.innerHTML = cart.map(c => `
+        <div class="flex items-center justify-between border-2 border-ink rounded p-2 bg-pink-50/40">
+          <div class="flex items-center gap-2">
+            <span class="text-2xl">${c.emoji}</span>
+            <div>
+              <p class="font-bold text-xs">${c.name}</p>
+              <p class="font-mono text-xs">$${c.price.toFixed(2)} × ${c.qty}</p>
+            </div>
+          </div>
+          <button onclick="removeFromCart(${c.id})" class="win-btn text-xs">×</button>
+        </div>
+      `).join('');
+    }
+
+    function removeFromCart(id) {
+      cart = cart.filter(c => c.id !== id);
+      updateCartUI();
+    }
+
+    function toggleCart() {
+      const modal = document.getElementById('cart-modal');
+      modal.classList.toggle('hidden');
+      modal.classList.toggle('flex');
+    }
+
+    function checkout() {
+      if (!cart.length) return showToast('Add something cute first!');
+      cart = [];
+      updateCartUI();
+      toggleCart();
+      showToast('Order placed! xoxo dollhouse ♡');
+    }
+
+    // Playlist & MP3 Player
+    function renderPlaylist() {
+      const ul = document.getElementById('playlist-ul');
+      ul.innerHTML = playlist.map((t, i) => `
+        <li onclick="selectTrack(${i})" class="flex items-center justify-between px-3 py-1.5 cursor-pointer hover:bg-pink-100 ${i === currentTrack ? 'bg-pink-200 font-bold' : ''}">
+          <span class="truncate">${t.num} &nbsp;${t.title}</span>
+          <span class="shrink-0 ml-2">${i === currentTrack && isPlaying ? '🔊 ' : ''}${t.duration}</span>
+        </li>
+      `).join('');
+    }
+
+    function selectTrack(idx) {
+      currentTrack = idx;
+      isPlaying = true;
+      progressPct = 10;
+      updatePlayerUI();
+      startProgress();
+    }
+
+    function togglePlay() {
+      isPlaying = !isPlaying;
+      updatePlayerUI();
+      if (isPlaying) startProgress();
+      else clearInterval(progressInterval);
+    }
+
+    function prevTrack() {
+      currentTrack = (currentTrack - 1 + playlist.length) % playlist.length;
+      progressPct = 5;
+      updatePlayerUI();
+    }
+
+    function nextTrack() {
+      currentTrack = (currentTrack + 1) % playlist.length;
+      progressPct = 5;
+      updatePlayerUI();
+    }
+
+    function updatePlayerUI() {
+      const t = playlist[currentTrack];
+      document.getElementById('np-title').textContent = `${t.title}.mp3`;
+      document.getElementById('np-artist').textContent = `by ${t.artist}`;
+      document.getElementById('np-time').textContent = `${isPlaying ? 'playing' : 'paused'} • ${t.duration}`;
+      document.getElementById('play-pause-btn').textContent = isPlaying ? '⏸' : '▶';
+      document.getElementById('eq-bars').classList.toggle('eq-playing', isPlaying);
+      renderPlaylist();
+    }
+
+    function startProgress() {
+      clearInterval(progressInterval);
+      progressInterval = setInterval(() => {
+        if (!isPlaying) return;
+        progressPct = (progressPct + 2) % 100;
+        document.getElementById('np-progress').style.width = progressPct + '%';
+      }, 400);
+    }
+
+    // Window Controls
+    function toggleMin(id) {
+      document.getElementById(id).classList.toggle('win-minimized');
+    }
+    function closeWin(id) {
+      document.getElementById(id).classList.add('win-closed');
+      showToast('Window closed. Click "start" to restore!');
+    }
+    function restoreAllWindows() {
+      document.querySelectorAll('.win-closed, .win-minimized').forEach(el => {
+        el.classList.remove('win-closed', 'win-minimized');
+      });
+      document.getElementById('start-menu').classList.add('hidden');
+    }
+
+    // Promo Reveal
+    function revealPromo() {
+      document.getElementById('promo-reveal').classList.remove('hidden');
+      document.getElementById('msg-ok-btn').classList.add('hidden');
+      showToast('Code Y2KBABE10 unlocked! ♡');
+    }
+
+    // Search & Club Signup
+    function handleSearch(e) {
+      e.preventDefault();
+      const q = document.getElementById('search-input').value.trim();
+      renderProducts(q);
+      document.getElementById('new-arrivals').scrollIntoView({ behavior: 'smooth' });
+      if (q) showToast(`Filtering shop for "${q}"`);
+    }
+
+    function handleClubSignup(e) {
+      e.preventDefault();
+      e.target.reset();
+      showToast('Welcome to the Dollhouse VIP club! 💌');
+    }
+
+    // Start Menu & Toast
+    function toggleStartMenu() {
+      document.getElementById('start-menu').classList.toggle('hidden');
+    }
+
+    let toastTimer;
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      t.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.add('hidden'), 2800);
+    }
+
+    // Real-time Taskbar Clock
+    function updateClock() {
+      const now = new Date();
+      document.getElementById('live-clock').textContent = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+
+    // Initialize
+    renderProducts();
+    updatePlayerUI();
+    updateClock();
+    setInterval(updateClock, 1000);
+  </script>
+</body>
+</html>
