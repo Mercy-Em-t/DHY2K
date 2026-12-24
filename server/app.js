@@ -148,7 +148,7 @@ function matchesCategoryFilter(product, rawCategory) {
 export function createAppServer({
   dbPath = ':memory:',
   stripeWebhookSecret = process.env.STRIPE_WEBHOOK_SECRET || 'whsec_local_dev_placeholder',
-  sessionSecret = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex'),
+  sessionSecret = process.env.SESSION_SECRET || null,
   rateLimits = {},
   serveStatic = true,
   logSink,
@@ -157,6 +157,18 @@ export function createAppServer({
   paymentGateways = null,
 } = {}) {
   const db = bootstrapDatabase(dbPath);
+  const resolvedSessionSecret = (() => {
+    if (sessionSecret) return sessionSecret;
+    try {
+      const existing = db.prepare("SELECT value FROM runtime_config WHERE key = 'session_secret'").get();
+      if (existing && existing.value) return existing.value;
+      const generated = crypto.randomBytes(32).toString('hex');
+      db.prepare("INSERT OR IGNORE INTO runtime_config (key, value) VALUES ('session_secret', ?)").run(generated);
+      return db.prepare("SELECT value FROM runtime_config WHERE key = 'session_secret'").get()?.value || generated;
+    } catch {
+      return crypto.randomBytes(32).toString('hex');
+    }
+  })();
   const limiter = createRateLimiter(rateLimits, { db });
   const comms = createCommsBroker({ db, webhookSecret: stripeWebhookSecret });
   const gateways = paymentGateways || createPaymentGateways();
@@ -168,10 +180,10 @@ export function createAppServer({
   function ensureCsrfCookie(req, pendingCookies) {
     const cookies = parseCookies(req.headers.cookie);
     const existing = cookies[CSRF_COOKIE];
-    if (existing && verifySignedToken(existing, sessionSecret)) {
+    if (existing && verifySignedToken(existing, resolvedSessionSecret)) {
       return existing;
     }
-    const token = signToken(crypto.randomBytes(18).toString('base64url'), sessionSecret);
+    const token = signToken(crypto.randomBytes(18).toString('base64url'), resolvedSessionSecret);
     pendingCookies.push(buildSetCookie(CSRF_COOKIE, token, { httpOnly: false, maxAge: 60 * 60 * 24 * 7 }));
     return token;
   }
@@ -300,10 +312,10 @@ export function createAppServer({
 
   function getOrCreateGuestToken(req, pendingCookies) {
     const cookies = parseCookies(req.headers.cookie);
-    const verified = verifySignedToken(cookies[GUEST_COOKIE], sessionSecret);
+    const verified = verifySignedToken(cookies[GUEST_COOKIE], resolvedSessionSecret);
     if (verified) return verified;
     const token = genId('gst');
-    pendingCookies.push(buildSetCookie(GUEST_COOKIE, signToken(token, sessionSecret), { maxAge: 60 * 60 * 24 * 30 }));
+    pendingCookies.push(buildSetCookie(GUEST_COOKIE, signToken(token, resolvedSessionSecret), { maxAge: 60 * 60 * 24 * 30 }));
     return token;
   }
 
@@ -562,7 +574,7 @@ export function createAppServer({
       if (!verifyOrigin(req, allowedOrigins)) {
         return sendErr(res, 403, 'CSRF_FORBIDDEN', 'Cross-origin request blocked.');
       }
-      if (!verifyCsrfDoubleSubmit(req, sessionSecret, { required: enforceCsrf })) {
+      if (!verifyCsrfDoubleSubmit(req, resolvedSessionSecret, { required: enforceCsrf })) {
         return sendErr(res, 403, 'CSRF_FORBIDDEN', 'Invalid or missing CSRF token.');
       }
     }
@@ -896,7 +908,7 @@ export function createAppServer({
       );
 
       const cookies = parseCookies(req.headers.cookie);
-      const guestToken = verifySignedToken(cookies[GUEST_COOKIE], sessionSecret);
+      const guestToken = verifySignedToken(cookies[GUEST_COOKIE], resolvedSessionSecret);
       mergeGuestCartIntoUser(guestToken, userId);
 
       const sess = createSessionForUser(userId);
@@ -923,7 +935,7 @@ export function createAppServer({
       }
 
       const cookies = parseCookies(req.headers.cookie);
-      const guestToken = verifySignedToken(cookies[GUEST_COOKIE], sessionSecret);
+      const guestToken = verifySignedToken(cookies[GUEST_COOKIE], resolvedSessionSecret);
       mergeGuestCartIntoUser(guestToken, user.user_id);
 
       const sess = createSessionForUser(user.user_id);

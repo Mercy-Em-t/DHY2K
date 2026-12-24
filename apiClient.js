@@ -329,10 +329,23 @@ export function createApiClient(configOverrides = {}, { fetchImpl } = {}) {
     return '';
   }
 
-  async function liveRequest(method, path, body = undefined) {
+  async function liveRequest(method, path, body = undefined, { retriedCsrf = false } = {}) {
     const fetcher = fetchImpl || globalThis.fetch;
     if (typeof fetcher !== 'function') {
       return errorEnvelope(500, 'NETWORK_ERROR', 'fetch is unavailable in this environment');
+    }
+
+    const upper = String(method || 'GET').toUpperCase();
+    const isMutating = upper === 'POST' || upper === 'PATCH' || upper === 'PUT' || upper === 'DELETE';
+
+    if (isMutating && path !== '/auth/csrf' && !retriedCsrf) {
+      const existingToken = readBrowserCsrfCookie() || cachedCsrfToken;
+      if (!existingToken) {
+        const seedRes = await liveRequest('GET', '/auth/csrf');
+        if (seedRes.ok && seedRes.data?.csrfToken) {
+          cachedCsrfToken = seedRes.data.csrfToken;
+        }
+      }
     }
 
     const base = String(config.apiBaseUrl || '/api/v1').replace(/\/+$/, '');
@@ -350,9 +363,10 @@ export function createApiClient(configOverrides = {}, { fetchImpl } = {}) {
         },
         signal: controller.signal,
       };
-      const upper = String(method || 'GET').toUpperCase();
-      if (upper === 'POST' || upper === 'PATCH' || upper === 'PUT' || upper === 'DELETE') {
-        const csrfToken = readBrowserCsrfCookie() || cachedCsrfToken;
+      if (isMutating) {
+        const csrfToken = retriedCsrf
+          ? cachedCsrfToken || readBrowserCsrfCookie()
+          : readBrowserCsrfCookie() || cachedCsrfToken;
         if (csrfToken) {
           opts.headers['X-CSRF-Token'] = csrfToken;
         }
@@ -390,6 +404,22 @@ export function createApiClient(configOverrides = {}, { fetchImpl } = {}) {
       const errPayload = payload && payload.error ? payload.error : null;
       const code = errPayload?.code || statusToDefaultCode(response.status);
       const message = errPayload?.message || API_ERROR_MESSAGES[code] || API_ERROR_MESSAGES.SERVER_ERROR;
+
+      if (
+        response.status === 403 &&
+        code === 'CSRF_FORBIDDEN' &&
+        isMutating &&
+        !retriedCsrf &&
+        path !== '/auth/csrf' &&
+        message !== 'Cross-origin request blocked.'
+      ) {
+        const refresh = await liveRequest('GET', '/auth/csrf');
+        if (refresh.ok && refresh.data?.csrfToken) {
+          cachedCsrfToken = refresh.data.csrfToken;
+          return liveRequest(method, path, body, { retriedCsrf: true });
+        }
+      }
+
       return errorEnvelope(response.status, code, message, errPayload?.details || []);
     } catch (err) {
       if (err && err.name === 'AbortError') {

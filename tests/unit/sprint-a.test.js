@@ -1,6 +1,11 @@
 // @vitest-environment node
 import { describe, it, expect, afterEach } from 'vitest';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { createAppServer } from '../../server/app.js';
+import { signToken } from '../../server/auth/security.js';
+import { createApiClient } from '../../apiClient.js';
 import { createPaymentGateways } from '../../server/payments/gateways.js';
 import { createDefaultAdapters } from '../../src/engines/comms/adapters.js';
 
@@ -91,6 +96,80 @@ describe('Sprint A — IMP-04 (CSRF Defense-in-Depth) & IMP-02 (Live Payment/Com
         body: JSON.stringify({ Body: { stkCallback: { CheckoutRequestID: 'ws_CO_noop', ResultCode: 0 } } }),
       });
       expect(mpesaHook.status).toBe(200);
+    });
+
+    it('persists session_secret across SQLite server restarts so existing dh_csrf cookies stay valid', async () => {
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dhy2k-csrf-persist-'));
+      const dbPath = path.join(dir, 'test.sqlite');
+      let app1;
+      let app2;
+      try {
+        app1 = createAppServer({ dbPath, enforceCsrf: true });
+        const s1 = await app1.listen(0);
+        const csrfRes = await fetch(`${s1.url}/api/v1/auth/csrf`);
+        const token = (await csrfRes.json()).data.csrfToken;
+        const cookiePair = csrfRes.headers.getSetCookie().find((c) => c.startsWith('dh_csrf=')).split(';')[0];
+        await app1.close();
+        app1 = null;
+
+        // Reopen on the SAME SQLite file without SESSION_SECRET env var
+        app2 = createAppServer({ dbPath, enforceCsrf: true });
+        const s2 = await app2.listen(0);
+        const addRes = await fetch(`${s2.url}/api/v1/cart/items`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Origin: s2.url,
+            Cookie: cookiePair,
+            'X-CSRF-Token': token,
+          },
+          body: JSON.stringify({ productId: 'butterfly-hair-clip-set', quantity: 1, currency: 'KES' }),
+        });
+        expect(addRes.status).toBe(200);
+        expect((await addRes.json()).data.itemCount).toBe(1);
+      } finally {
+        if (app1) await app1.close();
+        if (app2) await app2.close();
+        try { fs.rmSync(dir, { recursive: true, force: true }); } catch { /* ignore */ }
+      }
+    });
+
+    it('transparently refreshes a stale CSRF cookie and retries mutation once in apiClient', async () => {
+      const app = createAppServer({ dbPath: ':memory:', sessionSecret: 'secret_v2', enforceCsrf: true });
+      activeServers.push(app);
+      const { url } = await app.listen(0);
+
+      const jar = new Map();
+      const staleSigned = signToken('stale_token_from_v1', 'secret_v1');
+      jar.set('dh_csrf', staleSigned);
+
+      const cookieJarFetch = async (reqUrl, opts = {}) => {
+        const headers = { ...(opts.headers || {}) };
+        if (jar.size) {
+          headers.Cookie = [...jar.entries()].map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('; ');
+        }
+        const res = await fetch(reqUrl, { ...opts, headers });
+        const setCookies = typeof res.headers.getSetCookie === 'function' ? res.headers.getSetCookie() : [];
+        for (const line of setCookies) {
+          const pair = line.split(';')[0];
+          const eq = pair.indexOf('=');
+          if (eq > 0) {
+            const k = pair.slice(0, eq).trim();
+            const v = decodeURIComponent(pair.slice(eq + 1).trim());
+            jar.set(k, v);
+          }
+        }
+        return res;
+      };
+
+      const client = createApiClient(
+        { useMockApi: false, apiBaseUrl: `${url}/api/v1` },
+        { fetchImpl: cookieJarFetch }
+      );
+      const res = await client.addCartItem({ productId: 'butterfly-hair-clip-set', quantity: 1, currency: 'KES' });
+      expect(res.ok).toBe(true);
+      expect(res.status).toBe(200);
+      expect(res.data.itemCount).toBe(1);
     });
   });
 

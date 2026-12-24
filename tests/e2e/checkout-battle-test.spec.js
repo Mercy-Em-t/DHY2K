@@ -139,4 +139,25 @@ test.describe('Live Checkout & Cart Drawer Battle-Test (dynamic /runtime-config.
     expect(consoleErrors).toEqual([]);
     expect(pageErrors).toEqual([]);
   });
+
+  test('stale dh_csrf cookie recovers transparently on add to cart with zero CSRF error toast', async ({ page }) => {
+    const pageErrors = [];
+    page.on('pageerror', (err) => pageErrors.push(err.message));
+
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.goto(`${baseUrl}/`, { waitUntil: 'domcontentloaded' });
+    await page.waitForLoadState('networkidle', { timeout: 4000 }).catch(() => {});
+
+    // Simulate an unrefreshed browser tab holding a stale dh_csrf cookie from an earlier server secret
+    await page.evaluate(() => {
+      document.cookie = 'dh_csrf=stale_invalid_token.deadbeef; Path=/; SameSite=Lax';
+    });
+
+    const addBtn = page.locator('button[data-product-id="starlet-bag"]').first();
+    await addBtn.click();
+    await expect(addBtn).toHaveText('added!');
+    await expect(page.locator('#taskbar-cart-count')).toHaveText('1');
+    await expect(page.locator('#toast')).not.toContainText('Invalid or missing CSRF token');
+    expect(pageErrors).toEqual([]);
+  });
 });
