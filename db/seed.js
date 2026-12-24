@@ -1,6 +1,7 @@
 import { pathToFileURL } from 'node:url';
 import { SEED_CATALOG, ACTIVE_PROMOS } from '../src/data/catalog.js';
 import { PLAYLIST_TRACKS } from '../src/data/playlist.js';
+import { SEED_BLOG_POSTS } from '../src/data/blog.js';
 import { openDatabase } from './index.js';
 import { runMigrations } from './migrate.js';
 
@@ -42,6 +43,11 @@ export function seedDatabase(db) {
     `INSERT OR IGNORE INTO media_assets
       (asset_id, owner_type, owner_id, url, mime_type, alt_text, width_px, height_px)
      VALUES (?, 'product', ?, ?, 'image/webp', ?, 800, 800)`
+  );
+  const insertBlog = db.prepare(
+    `INSERT OR IGNORE INTO blog_posts
+      (post_id, slug, title, excerpt, body_markdown, category, featured_product_ids_json, author_name, is_published, published_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   );
 
   db.exec('BEGIN IMMEDIATE;');
@@ -96,6 +102,21 @@ export function seedDatabase(db) {
         track.artist,
         track.durationSec,
         `/assets/audio/${track.num}-${slug}.mp3`
+      );
+    }
+
+    for (const post of SEED_BLOG_POSTS) {
+      insertBlog.run(
+        post.postId,
+        post.slug,
+        post.title,
+        post.excerpt,
+        post.body,
+        post.category,
+        JSON.stringify(post.featuredProductIds || []),
+        post.authorName,
+        post.isPublished ? 1 : 0,
+        post.publishedAt
       );
     }
 

@@ -100,27 +100,21 @@ test.describe('Phase 1 E2E workflows (T1, T2, T4, T5)', () => {
     expect(pageErrors).toEqual([]);
   });
 
-  test('TC-06 & TC-07: audio play/pause toggle and playlist track #03 sync', async ({ page }) => {
+  test('removed MP3/Community widgets stay absent and #blog-list opens shoppable #blog-modal', async ({ page }) => {
     const { consoleErrors, pageErrors } = trackErrors(page);
     await page.setViewportSize({ width: 1280, height: 720 });
     await page.goto('/', { waitUntil: 'load' });
 
-    const playBtn = page.locator('#play-pause-btn');
-    await expect(playBtn).toHaveAttribute('aria-pressed', 'false');
-    await playBtn.click();
-    await expect(playBtn).toHaveAttribute('aria-pressed', 'true');
-    await expect(playBtn).toHaveText('⏸');
+    await expect(page.locator('#win-player')).toHaveCount(0);
+    await expect(page.locator('#win-playlist')).toHaveCount(0);
+    await expect(page.locator('#community-vibes')).toHaveCount(0);
+    await expect(page.locator('#blog-list button')).toHaveCount(3);
 
-    // Select track #03 (internet angel)
-    await page.locator('[data-track-index="2"]').click();
-    await expect(page.locator('#np-title')).toHaveText('internet angel.mp3');
-    await expect(page.locator('#np-artist')).toHaveText('by cyberbabe');
-    await expect(playBtn).toHaveAttribute('aria-pressed', 'true');
-
-    // Pause again
-    await playBtn.click();
-    await expect(playBtn).toHaveAttribute('aria-pressed', 'false');
-    await expect(playBtn).toHaveText('▶');
+    await page.locator('#blog-list button').first().click();
+    await expect(page.locator('#blog-modal')).toBeVisible();
+    await expect(page.locator('#blog-modal-body')).toContainText('Shop featured pieces');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#blog-modal')).toBeHidden();
 
     expect(consoleErrors).toEqual([]);
     expect(pageErrors).toEqual([]);
@@ -194,7 +188,7 @@ test.describe('Phase 1 E2E workflows (T1, T2, T4, T5)', () => {
     await page.locator('#search-form button[type="submit"]').click();
     await expect(page.locator('#search-status')).toContainText('no cute matches found');
     await page.locator('#clear-search-btn').click();
-    await expect(page.locator('#product-grid .product-card')).toHaveCount(3);
+    await expect(page.locator('#product-grid .product-card')).toHaveCount(4);
 
     // View all 12 SKUs toggle
     await page.locator('#view-all-btn').click();
@@ -239,7 +233,7 @@ test.describe('Phase 1 E2E workflows (T1, T2, T4, T5)', () => {
     const requiredAccessible = [
       '#start-btn',
       '#taskbar-cart-btn',
-      '#play-pause-btn',
+      '#blog-open-all-btn',
       '[data-win-min="win-msg"]',
       '[data-win-close="win-msg"]',
       '[data-product-id="starlet-bag"]',

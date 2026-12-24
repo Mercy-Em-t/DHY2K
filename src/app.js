@@ -1,5 +1,6 @@
 import { createApiClient, formatApiError } from '../apiClient.js';
 import { PLAYLIST_TRACKS as FALLBACK_PLAYLIST } from './data/playlist.js';
+import { SEED_BLOG_POSTS } from './data/blog.js';
 import { LEGAL_DOCS, COOKIE_CATEGORIES } from './data/legalCopy.js';
 import {
   CURRENCY_CONFIG,
@@ -43,10 +44,7 @@ const WINDOW_DOM_MAP = Object.freeze({
   'quick-links': { elId: 'win-quicklinks', label: 'quick links' },
   cute: { elId: 'win-cute', label: 'cute.jpg' },
   'new-message': { elId: 'win-msg', label: 'new message!' },
-  'now-playing': { elId: 'win-player', label: 'now playing' },
-  playlist: { elId: 'win-playlist', label: 'playlist' },
   'new-arrivals': { elId: 'new-arrivals', label: 'new arrivals' },
-  community: { elId: 'community-vibes', label: 'community vibes' },
   blog: { elId: 'win-blog', label: 'blog corner' },
   faves: { elId: 'win-faves', label: 'my faves' },
   welcome: { elId: 'welcome-banner', label: 'welcome' },
@@ -141,6 +139,11 @@ export function initDollhouseApp(doc = document) {
   let lastCheckoutTrigger = null;
   let checkoutFsm = createCheckoutFsmState();
   const cartBusyProductIds = new Set();
+  let blogPosts = SEED_BLOG_POSTS.map((p) => ({ ...p }));
+  let blogOpen = false;
+  let activeBlogSlug = blogPosts[0]?.slug || '';
+  let blogAdminMode = false;
+  let lastBlogTrigger = null;
   const COOKIE_STORAGE_KEY = 'dh_cookie_consent';
 
   function loadCookieConsent() {
@@ -279,6 +282,182 @@ export function initDollhouseApp(doc = document) {
         bodyEl.appendChild(form);
       }
     }
+  }
+
+  function isBlogAdmin() {
+    return Boolean(currentUser && currentUser.role === 'admin');
+  }
+
+  function updateBlogAdminVisibility() {
+    const newBtn = byId('blog-admin-new-btn');
+    if (newBtn) {
+      newBtn.classList.toggle('hidden', !isBlogAdmin());
+    }
+    if (!isBlogAdmin() && blogAdminMode) {
+      blogAdminMode = false;
+      byId('blog-admin-form')?.classList.add('hidden');
+      byId('blog-modal-body')?.classList.remove('hidden');
+    }
+  }
+
+  function renderBlogList() {
+    const listEl = byId('blog-list');
+    if (!listEl) return;
+    clearChildren(listEl);
+    if (!blogPosts.length) {
+      listEl.appendChild(el('p', 'text-[11px] font-mono text-ink/60', 'no posts yet — check back soon!'));
+      return;
+    }
+    blogPosts.forEach((post) => {
+      const btn = el(
+        'button',
+        'block w-full text-left hover:text-pinkink underline decoration-dotted cursor-pointer',
+        `› ${post.title}`
+      );
+      btn.type = 'button';
+      btn.setAttribute('data-blog-slug', post.slug);
+      btn.addEventListener('click', (e) => openBlogModal(post.slug, e.currentTarget));
+      listEl.appendChild(btn);
+    });
+  }
+
+  async function refreshBlogPosts() {
+    if (typeof apiClient.getBlogPosts !== 'function') {
+      renderBlogList();
+      return;
+    }
+    const res = await apiClient.getBlogPosts({ currency: currentCurrency }).catch(() => ({ ok: false }));
+    if (res.ok && res.data && Array.isArray(res.data.items)) {
+      blogPosts = res.data.items;
+    } else if (!res.ok) {
+      blogPosts = SEED_BLOG_POSTS.map((p) => ({ ...p }));
+      showToast('Using offline blog backup ✎');
+    }
+    renderBlogList();
+  }
+
+  function renderBlogModalContent(post) {
+    const tabsEl = byId('blog-modal-tabs');
+    const bodyEl = byId('blog-modal-body');
+    const formEl = byId('blog-admin-form');
+    const titleEl = byId('blog-modal-title');
+    updateBlogAdminVisibility();
+
+    if (tabsEl) {
+      clearChildren(tabsEl);
+      blogPosts.forEach((item) => {
+        const isActive = !blogAdminMode && post && item.slug === post.slug;
+        const tabBtn = el(
+          'button',
+          `retro-btn px-2 py-1 rounded text-[11px] font-bold max-w-[160px] truncate ${isActive ? 'bg-bubblegum text-ink' : 'bg-white text-ink hover:bg-pink-100'}`,
+          item.title
+        );
+        tabBtn.type = 'button';
+        tabBtn.setAttribute('role', 'tab');
+        tabBtn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+        tabBtn.addEventListener('click', () => {
+          blogAdminMode = false;
+          openBlogModal(item.slug, lastBlogTrigger);
+        });
+        tabsEl.appendChild(tabBtn);
+      });
+    }
+
+    if (blogAdminMode) {
+      if (titleEl) titleEl.textContent = 'blog_publisher.exe';
+      if (bodyEl) bodyEl.classList.add('hidden');
+      if (formEl) formEl.classList.remove('hidden');
+      return;
+    }
+
+    if (formEl) formEl.classList.add('hidden');
+    if (bodyEl) {
+      bodyEl.classList.remove('hidden');
+      clearChildren(bodyEl);
+      if (!post) {
+        bodyEl.appendChild(el('p', 'font-mono text-ink/70', 'Pick an article tab above to start reading!'));
+        return;
+      }
+      if (titleEl) titleEl.textContent = `${post.slug}.txt`;
+      const metaParts = [post.category || 'style', post.authorName || 'dollhouse editorial'];
+      if (post.publishedAt) metaParts.push(String(post.publishedAt).slice(0, 10));
+      const header = el('div', 'space-y-1 border-b-2 border-ink/15 pb-3');
+      header.appendChild(el('p', 'text-[10px] font-mono uppercase tracking-wider text-pinkink font-bold', metaParts.join(' • ')));
+      header.appendChild(el('h3', 'font-display font-bold text-xl text-ink leading-tight', post.title));
+      header.appendChild(el('p', 'text-xs text-ink/80 italic', post.excerpt));
+      bodyEl.appendChild(header);
+
+      const paragraphs = Array.isArray(post.paragraphs) && post.paragraphs.length
+        ? post.paragraphs
+        : String(post.body || '').split(/\n\n+/).map((s) => s.trim()).filter(Boolean);
+      const prose = el('div', 'space-y-3 leading-relaxed text-ink');
+      paragraphs.forEach((pText) => prose.appendChild(el('p', '', pText)));
+      bodyEl.appendChild(prose);
+
+      const featured = Array.isArray(post.featuredProducts) ? post.featuredProducts : [];
+      if (featured.length) {
+        const shopWrap = el('div', 'border-t-2 border-ink/15 pt-3 space-y-2');
+        shopWrap.appendChild(el('p', 'font-display font-bold text-sm text-ink', 'Shop featured pieces'));
+        const grid = el('div', 'grid grid-cols-1 sm:grid-cols-3 gap-2.5');
+        featured.forEach((prod) => {
+          const card = el('div', 'border-2 border-ink rounded p-2 bg-pink-50/40 flex flex-col justify-between gap-2');
+          const top = el('div', 'space-y-0.5');
+          top.appendChild(el('p', 'font-bold text-xs text-ink leading-tight', prod.shortName || prod.title || prod.name));
+          top.appendChild(el('p', 'font-mono text-xs text-ink/80', formatMoney(prod.priceCents, prod.currency || currentCurrency)));
+          const addBtn = el('button', 'retro-btn w-full bg-bubblegum hover:bg-hotpink py-1 rounded text-[11px] font-bold', '+ add to cart');
+          addBtn.type = 'button';
+          addBtn.setAttribute('data-blog-add-product', prod.id);
+          addBtn.addEventListener('click', () => handleAddToCart(prod));
+          card.appendChild(top);
+          card.appendChild(addBtn);
+          grid.appendChild(card);
+        });
+        shopWrap.appendChild(grid);
+        bodyEl.appendChild(shopWrap);
+      }
+    }
+  }
+
+  async function openBlogModal(slug = '', triggerEl = null) {
+    const modal = byId('blog-modal');
+    if (!modal) return;
+    if (triggerEl) lastBlogTrigger = triggerEl;
+    else if (!blogOpen) lastBlogTrigger = doc.activeElement;
+
+    const targetSlug = slug || activeBlogSlug || blogPosts[0]?.slug || '';
+    activeBlogSlug = targetSlug;
+    let activePost = blogPosts.find((p) => p.slug === targetSlug) || blogPosts[0] || null;
+
+    if (targetSlug && typeof apiClient.getBlogPost === 'function') {
+      const res = await apiClient.getBlogPost(targetSlug, { currency: currentCurrency }).catch(() => ({ ok: false }));
+      if (res.ok && res.data) {
+        activePost = res.data;
+        activeBlogSlug = res.data.slug;
+      }
+    }
+
+    renderBlogModalContent(activePost);
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    blogOpen = true;
+    const closeBtn = byId('blog-modal-close');
+    if (closeBtn) closeBtn.focus();
+  }
+
+  function closeBlogModal() {
+    const modal = byId('blog-modal');
+    if (!modal) return;
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+    blogOpen = false;
+    blogAdminMode = false;
+    byId('blog-admin-form')?.classList.add('hidden');
+    byId('blog-admin-error')?.classList.add('hidden');
+    byId('blog-modal-body')?.classList.remove('hidden');
+    if (lastBlogTrigger && typeof lastBlogTrigger.focus === 'function') {
+      lastBlogTrigger.focus();
+    }
+    lastBlogTrigger = null;
   }
 
   function openInfoModal(docKey = 'faq', triggerEl = null) {
@@ -743,7 +922,10 @@ export function initDollhouseApp(doc = document) {
     apiClient.setCurrency(currentCurrency);
     updateCurrencyBanners();
     syncShippingZoneOptions();
-    await Promise.all([refreshProducts(), refreshCart()]);
+    await Promise.all([refreshProducts(), refreshCart(), refreshBlogPosts()]);
+    if (blogOpen && !blogAdminMode && activeBlogSlug) {
+      await openBlogModal(activeBlogSlug, lastBlogTrigger);
+    }
     showToast(`Currency switched to ${currentCurrency}`);
   }
 
@@ -823,7 +1005,7 @@ export function initDollhouseApp(doc = document) {
     if (statusEl) clearChildren(statusEl);
 
     const hasFilter = currentSearchQuery.length > 0 || activeCategory.length > 0;
-    const displayed = hasFilter || showAllProducts ? catalogItems : catalogItems.slice(0, 3);
+    const displayed = hasFilter || showAllProducts ? catalogItems : catalogItems.slice(0, 4);
 
     if (viewAllBtn) {
       if (hasFilter) {
@@ -1605,6 +1787,7 @@ export function initDollhouseApp(doc = document) {
     if (res.ok && res.data?.user) {
       currentUser = res.data.user;
       dispatchAuth({ type: 'AUTH_SUCCESS' });
+      updateBlogAdminVisibility();
       await refreshCart();
       showToast(`Welcome back, ${currentUser.fullName}! ♡`);
     } else {
@@ -1629,6 +1812,7 @@ export function initDollhouseApp(doc = document) {
     if (res.ok && res.data?.user) {
       currentUser = res.data.user;
       dispatchAuth({ type: 'AUTH_SUCCESS' });
+      updateBlogAdminVisibility();
       await refreshCart();
       showToast(`Account created! Welcome, ${currentUser.fullName} ♡`);
     } else {
@@ -1638,6 +1822,7 @@ export function initDollhouseApp(doc = document) {
   on('auth-logout-btn', 'click', async () => {
     await apiClient.logout();
     currentUser = null;
+    updateBlogAdminVisibility();
     dispatchAuth({ type: 'LOGOUT' });
     showToast('Signed out cleanly. See u soon! ♡');
   });
@@ -1666,6 +1851,7 @@ export function initDollhouseApp(doc = document) {
     const res = await apiClient.deleteMyAccount();
     if (res.ok) {
       currentUser = null;
+      updateBlogAdminVisibility();
       const preview = byId('dpa-export-preview');
       if (preview) preview.classList.add('hidden');
       dispatchAuth({ type: 'DELETE_SUCCESS' });
@@ -1816,11 +2002,45 @@ export function initDollhouseApp(doc = document) {
   on('social-tt', 'click', (e) => { e.preventDefault(); showToast('TikTok: @dollhouse'); });
   on('social-pin', 'click', (e) => { e.preventDefault(); showToast('Pin: dollhouse.world'); });
 
-  doc.querySelectorAll('[data-blog-toast]').forEach((link) => {
-    link.addEventListener('click', (e) => {
-      e.preventDefault();
-      showToast(link.getAttribute('data-blog-toast'));
-    });
+  on('blog-open-all-btn', 'click', (e) => openBlogModal(blogPosts[0]?.slug || '', e.currentTarget));
+  on('blog-modal-close', 'click', closeBlogModal);
+  on('blog-admin-new-btn', 'click', () => {
+    if (!isBlogAdmin()) return;
+    blogAdminMode = true;
+    byId('blog-admin-error')?.classList.add('hidden');
+    renderBlogModalContent(null);
+    byId('blog-admin-title')?.focus();
+  });
+  on('blog-admin-cancel', 'click', () => {
+    blogAdminMode = false;
+    byId('blog-admin-error')?.classList.add('hidden');
+    const post = blogPosts.find((p) => p.slug === activeBlogSlug) || blogPosts[0] || null;
+    renderBlogModalContent(post);
+  });
+  on('blog-admin-form', 'submit', async (e) => {
+    e.preventDefault();
+    const errEl = byId('blog-admin-error');
+    const payload = {
+      title: byId('blog-admin-title')?.value || '',
+      category: byId('blog-admin-category')?.value || 'style',
+      excerpt: byId('blog-admin-excerpt')?.value || '',
+      body: byId('blog-admin-body')?.value || '',
+      currency: currentCurrency,
+    };
+    const res = await apiClient.createBlogPost(payload);
+    if (res.ok && res.data) {
+      if (errEl) errEl.classList.add('hidden');
+      const form = byId('blog-admin-form');
+      if (form) form.reset();
+      blogAdminMode = false;
+      activeBlogSlug = res.data.slug;
+      await refreshBlogPosts();
+      renderBlogModalContent(res.data);
+      showToast('Blog post published! ✎');
+    } else if (errEl) {
+      errEl.textContent = formatApiError(res.error);
+      errEl.classList.remove('hidden');
+    }
   });
 
   // BKL-006: Wire Footer Help & Legal links to Win98 reader modal
@@ -1884,6 +2104,10 @@ export function initDollhouseApp(doc = document) {
     if (infoOpen && infoModal && e.target === infoModal) {
       closeInfoModal();
     }
+    const blogModal = byId('blog-modal');
+    if (blogOpen && blogModal && e.target === blogModal) {
+      closeBlogModal();
+    }
     const authModal = byId('auth-modal');
     if (authOpen && authModal && e.target === authModal) {
       closeAuthModal();
@@ -1900,6 +2124,8 @@ export function initDollhouseApp(doc = document) {
         closeCheckoutModal();
       } else if (authOpen) {
         closeAuthModal();
+      } else if (blogOpen) {
+        closeBlogModal();
       } else if (infoOpen) {
         closeInfoModal();
       } else if (cartOpen) {
@@ -1911,11 +2137,13 @@ export function initDollhouseApp(doc = document) {
     }
 
     // Focus trap inside active modal
-    if (e.key === 'Tab' && (checkoutOpen || authOpen || infoOpen || cartOpen)) {
+    if (e.key === 'Tab' && (checkoutOpen || authOpen || blogOpen || infoOpen || cartOpen)) {
       const modalId = checkoutOpen
         ? 'checkout-modal'
         : authOpen
         ? 'auth-modal'
+        : blogOpen
+        ? 'blog-modal'
         : infoOpen
         ? 'info-modal'
         : 'cart-modal';
@@ -1953,13 +2181,15 @@ export function initDollhouseApp(doc = document) {
     syncWindowsUI();
     updateNewsletterUI();
     updateCartUI();
-    updatePlayerUI();
+    renderBlogList();
     clock.start();
 
-    const [prodRes, cartRes, plRes, msgRes] = await Promise.all([
+    const [prodRes, cartRes, blogRes, msgRes] = await Promise.all([
       apiClient.getProducts({ currency: currentCurrency }),
       apiClient.getCart({ currency: currentCurrency }),
-      apiClient.getPlaylist(),
+      typeof apiClient.getBlogPosts === 'function'
+        ? apiClient.getBlogPosts({ currency: currentCurrency }).catch(() => ({ ok: false }))
+        : Promise.resolve({ ok: true, data: { items: SEED_BLOG_POSTS } }),
       apiClient.getLatestMessage(),
     ]);
     if (typeof apiClient.getCsrfToken === 'function') {
@@ -1968,6 +2198,7 @@ export function initDollhouseApp(doc = document) {
         currentUser = csrfRes.data.user;
         authFsm = transitionAuthFsm(authFsm, { type: 'AUTH_SUCCESS' }).state;
         updateAuthUI();
+        updateBlogAdminVisibility();
       }
     }
 
@@ -1989,20 +2220,13 @@ export function initDollhouseApp(doc = document) {
       }
       updateCartUI();
     }
-    if (plRes.ok && plRes.data && Array.isArray(plRes.data.tracks) && plRes.data.tracks.length > 0) {
-      playlistTracks = plRes.data.tracks;
-      playerState = createPlayerState({
-        status: playerState.status,
-        trackIndex: playerState.trackIndex,
-        trackCount: playlistTracks.length,
-        progressPct: playerState.progressPct,
-      });
-      updatePlayerUI();
-    } else if (!plRes.ok) {
-      // T3 §4: Fallback to local tracks silently + non-blocking toast
-      playlistTracks = [...FALLBACK_PLAYLIST];
-      updatePlayerUI();
-      showToast('Using offline playlist backup ♪');
+    if (blogRes.ok && blogRes.data && Array.isArray(blogRes.data.items)) {
+      blogPosts = blogRes.data.items;
+      renderBlogList();
+    } else if (!blogRes.ok) {
+      blogPosts = SEED_BLOG_POSTS.map((p) => ({ ...p }));
+      renderBlogList();
+      showToast('Using offline blog backup ✎');
     }
     if (!msgRes.ok || msgRes.status === 204 || !msgRes.data) {
       // T3 §4: Suppress announcement popup on HTTP 204 or failure

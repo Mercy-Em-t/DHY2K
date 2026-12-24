@@ -157,14 +157,14 @@ test.describe('Phase 7 — VVT, USR-001 Mobile Header, BKL-006 Legal Modals & WC
     }
   });
 
-  test('BKL-005: product WebP images load with alt text and 404 audio triggers playerButtonFSM AUDIO_ERROR fallback', async ({ page }) => {
+  test('BKL-005: all 4 full-width product WebP images load with alt text and removed widgets stay absent', async ({ page }) => {
     const errors = [];
     page.on('pageerror', (err) => errors.push(err.message));
 
     await page.setViewportSize({ width: 1280, height: 720 });
     await loadHome(page);
 
-    // Verify all visible product thumbnails loaded cleanly from /assets/products/*.webp
+    // Verify all 4 visible product thumbnails loaded cleanly from /assets/products/*.webp
     const imgStats = await page.evaluate(() => {
       const imgs = Array.from(document.querySelectorAll('#product-grid img'));
       return imgs.map((img) => ({
@@ -174,23 +174,16 @@ test.describe('Phase 7 — VVT, USR-001 Mobile Header, BKL-006 Legal Modals & WC
         naturalWidth: img.naturalWidth,
       }));
     });
-    expect(imgStats.length).toBeGreaterThanOrEqual(3);
+    expect(imgStats.length).toBeGreaterThanOrEqual(4);
     for (const s of imgStats) {
       expect(s.src).toMatch(/^\/assets\/products\/.+\.webp$/);
       expect(s.alt.length).toBeGreaterThan(0);
       expect(s.naturalWidth).toBeGreaterThan(0);
     }
 
-    // Intercept audio files with 404 to prove async AUDIO_ERROR recovery path
-    await page.route('**/assets/audio/**', (route) =>
-      route.fulfill({ status: 404, contentType: 'text/plain', body: 'Not Found' })
-    );
-
-    const playBtn = page.locator('#play-pause-btn');
-    await playBtn.click();
-    await expect(playBtn).toHaveText('!');
-    await expect(playBtn).toHaveAttribute('aria-label', 'Retry audio');
-    await expect(page.locator('#np-time')).toContainText('unavailable');
+    await expect(page.locator('#win-player')).toHaveCount(0);
+    await expect(page.locator('#win-playlist')).toHaveCount(0);
+    await expect(page.locator('#community-vibes')).toHaveCount(0);
 
     expect(errors).toEqual([]);
   });

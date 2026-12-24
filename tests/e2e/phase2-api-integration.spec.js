@@ -32,7 +32,7 @@ test.describe('Phase 2 API Adapter Decoupling & Backlog BKL-001..003', () => {
     await expect(page.locator('#search-status')).toContainText('clothing');
     await expect(page.locator('#product-grid .product-card')).toHaveCount(2);
     await page.locator('#clear-search-btn').click();
-    await expect(page.locator('#product-grid .product-card')).toHaveCount(3);
+    await expect(page.locator('#product-grid .product-card')).toHaveCount(4);
 
     // Debounced search input (250ms)
     await page.locator('#search-input').fill('angel');
@@ -143,14 +143,14 @@ test.describe('Phase 2 API Adapter Decoupling & Backlog BKL-001..003', () => {
     expect(pageErrors).toEqual([]);
   });
 
-  test('Bootstrap fallbacks: 204 suppresses announcement modal and 500 playlist uses local 8-track backup', async ({ page }) => {
+  test('Bootstrap fallbacks: 204 suppresses announcement modal and 500 blog uses local 3-post backup', async ({ page }) => {
     const { consoleErrors, pageErrors } = trackErrors(page);
     await page.addInitScript(() => {
       window.DOLLHOUSE_CONFIG = {
         useMockApi: true,
         mockFaults: {
           'GET /messages/latest': { status: 204 },
-          'GET /playlist': { status: 500, code: 'SERVER_ERROR' },
+          'GET /blog': { status: 500, code: 'SERVER_ERROR' },
         },
       };
     });
@@ -161,8 +161,8 @@ test.describe('Phase 2 API Adapter Decoupling & Backlog BKL-001..003', () => {
 
     // #win-msg suppressed cleanly on 204
     await expect(page.locator('#win-msg')).toHaveClass(/win-closed/);
-    // Playlist still renders all 8 fallback tracks cleanly
-    await expect(page.locator('#playlist-ul [data-track-index]')).toHaveCount(8);
+    // Blog corner still renders all 3 fallback editorial posts cleanly
+    await expect(page.locator('#blog-list button')).toHaveCount(3);
 
     expect(consoleErrors).toEqual([]);
     expect(pageErrors).toEqual([]);

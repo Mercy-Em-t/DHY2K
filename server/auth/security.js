@@ -104,6 +104,7 @@ export const RBAC_PERMISSIONS = Object.freeze({
     'products:write',
     'mis:read',
     'dlq:replay',
+    'blog:write',
   ]),
 });
 

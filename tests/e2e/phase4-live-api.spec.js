@@ -38,16 +38,16 @@ test.describe('Phase 4 Live Backend E2E (useMockApi: false)', () => {
     await page.goto(liveUrl, { waitUntil: 'load' });
     await page.waitForLoadState('networkidle').catch(() => {});
 
-    // Verify live mode active and SQLite catalog + playlist hydrated
+    // Verify live mode active and SQLite catalog + blog hydrated
     expect(await page.evaluate(() => window.DOLLHOUSE_CONFIG.useMockApi)).toBe(false);
-    await expect(page.locator('#product-grid .product-card')).toHaveCount(3);
-    await expect(page.locator('#playlist-ul [data-track-index]')).toHaveCount(8);
+    await expect(page.locator('#product-grid .product-card')).toHaveCount(4);
+    await expect(page.locator('#blog-list button')).toHaveCount(3);
 
     // Quick Links category filter via live GET /api/v1/products?category=clothing
     await page.locator('[data-category="clothing"]').click();
     await expect(page.locator('#product-grid .product-card')).toHaveCount(2);
     await page.locator('#clear-search-btn').click();
-    await expect(page.locator('#product-grid .product-card')).toHaveCount(3);
+    await expect(page.locator('#product-grid .product-card')).toHaveCount(4);
 
     // Add Starlet Bag, increment qty to 2, apply Y2KBABE10
     await page.locator('[data-product-id="starlet-bag"]').click();

@@ -1,5 +1,6 @@
 import { SEED_CATALOG, ACTIVE_PROMOS, filterProducts } from './src/data/catalog.js';
 import { PLAYLIST_TRACKS } from './src/data/playlist.js';
+import { SEED_BLOG_POSTS, BLOG_CATEGORIES } from './src/data/blog.js';
 import {
   CURRENCY_CONFIG,
   DEFAULT_CURRENCY,
@@ -59,6 +60,7 @@ export const API_ERROR_MESSAGES = Object.freeze({
   INVALID_PAYMENT_CURRENCY: 'M-PESA STK Push is only available for KES orders.',
   ORDER_NOT_PAYABLE: 'This order can no longer be paid.',
   INCONSISTENT_LEDGER_STATE: 'Payment amount must match order total.',
+  SLUG_EXISTS: 'A blog post with this slug already exists.',
   CSRF_FORBIDDEN: 'Security token expired — please refresh and try again.',
   ALREADY_SUBSCRIBED: 'already subscribed',
   UNAUTHORIZED: 'please sign in to continue ♡',
@@ -83,6 +85,7 @@ const PRESERVE_SERVER_MESSAGE_CODES = new Set([
   'INVALID_PAYMENT_CURRENCY',
   'ORDER_NOT_PAYABLE',
   'INCONSISTENT_LEDGER_STATE',
+  'SLUG_EXISTS',
   'CSRF_FORBIDDEN',
 ]);
 
@@ -239,7 +242,36 @@ export function createApiClient(configOverrides = {}, { fetchImpl } = {}) {
   const mockSubscribers = new Set();
   const mockFaults = new Map();
   const mockOrders = new Map();
+  const mockBlogPosts = SEED_BLOG_POSTS.map((p) => ({
+    ...p,
+    featuredProductIds: [...(p.featuredProductIds || [])],
+    updatedAt: p.publishedAt,
+    deletedAt: null,
+  }));
   let orderCounter = 1000;
+
+  function serializeMockBlogPost(post, currency = mockCart.currency) {
+    const cur = resolveCurrency(currency);
+    const featuredProducts = (post.featuredProductIds || [])
+      .map((pid) => SEED_CATALOG.find((p) => p.id === pid || p.sku === pid))
+      .filter(Boolean)
+      .map((p) => serializeProduct(p, cur));
+    return {
+      postId: post.postId,
+      slug: post.slug,
+      title: post.title,
+      excerpt: post.excerpt,
+      body: post.body,
+      paragraphs: String(post.body || '').split(/\n\n+/).map((s) => s.trim()).filter(Boolean),
+      category: post.category,
+      authorName: post.authorName,
+      isPublished: Boolean(post.isPublished),
+      publishedAt: post.publishedAt,
+      updatedAt: post.updatedAt || post.publishedAt,
+      featuredProductIds: [...(post.featuredProductIds || [])],
+      featuredProducts,
+    };
+  }
 
   if (config.mockFaults && typeof config.mockFaults === 'object') {
     for (const [key, fault] of Object.entries(config.mockFaults)) {
@@ -766,6 +798,124 @@ export function createApiClient(configOverrides = {}, { fetchImpl } = {}) {
           },
           201
         );
+      });
+    },
+
+    // 17. DB-Backed Blog (Option B — soft-delete only)
+    getBlogPosts({ q, category, currency, includeDrafts } = {}) {
+      const qs = buildQueryString({
+        q,
+        category,
+        currency,
+        includeDrafts: includeDrafts ? '1' : undefined,
+      });
+      return request('GET', `/blog${qs}`, undefined, () => {
+        const cur = resolveCurrency(currency || mockCart.currency);
+        const allowDrafts = Boolean(includeDrafts && mockUser?.role === 'admin');
+        let items = mockBlogPosts.filter((p) => !p.deletedAt && (allowDrafts || p.isPublished));
+        if (category && category !== 'all') {
+          const cat = String(category).trim().toLowerCase();
+          items = items.filter((p) => p.category.toLowerCase() === cat);
+        }
+        if (q) {
+          const ql = String(q).trim().toLowerCase();
+          items = items.filter(
+            (p) =>
+              p.title.toLowerCase().includes(ql) ||
+              p.excerpt.toLowerCase().includes(ql) ||
+              p.body.toLowerCase().includes(ql)
+          );
+        }
+        items = [...items].sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt));
+        return okEnvelope({
+          items: items.map((p) => serializeMockBlogPost(p, cur)),
+          total: items.length,
+        });
+      });
+    },
+
+    getBlogPost(slug, { currency } = {}) {
+      const qs = buildQueryString({ currency });
+      return request('GET', `/blog/${encodeURIComponent(slug)}${qs}`, undefined, () => {
+        const cur = resolveCurrency(currency || mockCart.currency);
+        const post = mockBlogPosts.find(
+          (p) => (p.slug === slug || p.postId === slug) && !p.deletedAt && (p.isPublished || mockUser?.role === 'admin')
+        );
+        if (!post) return errorEnvelope(404, 'NOT_FOUND', `Blog post "${slug}" not found.`);
+        return okEnvelope(serializeMockBlogPost(post, cur));
+      });
+    },
+
+    createBlogPost(payload = {}) {
+      return request('POST', '/blog', payload, () => {
+        if (!mockUser) return errorEnvelope(401, 'UNAUTHORIZED', 'Authentication required.');
+        if (mockUser.role !== 'admin') return errorEnvelope(403, 'FORBIDDEN', 'Admin role required.');
+        const title = String(payload.title || '').trim();
+        const excerpt = String(payload.excerpt || '').trim();
+        const bodyText = String(payload.body || '').trim();
+        const slug = String(payload.slug || title)
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-+|-+$/g, '')
+          .slice(0, 80);
+        const category = String(payload.category || 'style').trim().toLowerCase();
+        if (title.length < 3 || excerpt.length < 3 || bodyText.length < 10 || slug.length < 3) {
+          return errorEnvelope(400, 'BAD_REQUEST', 'Title, excerpt, and body are required.');
+        }
+        if (!BLOG_CATEGORIES.includes(category)) {
+          return errorEnvelope(400, 'BAD_REQUEST', 'Invalid blog category.');
+        }
+        if (mockBlogPosts.some((p) => p.slug === slug)) {
+          return errorEnvelope(409, 'SLUG_EXISTS', 'A blog post with this slug already exists.');
+        }
+        const now = new Date().toISOString();
+        const post = {
+          postId: `post_mock_${mockBlogPosts.length + 1}`,
+          slug,
+          title,
+          excerpt,
+          body: bodyText,
+          category,
+          featuredProductIds: Array.isArray(payload.featuredProductIds) ? payload.featuredProductIds.slice(0, 6) : [],
+          authorName: mockUser.fullName || 'dollhouse editorial',
+          isPublished: payload.isPublished !== false,
+          publishedAt: now,
+          updatedAt: now,
+          deletedAt: null,
+        };
+        mockBlogPosts.unshift(post);
+        return okEnvelope(serializeMockBlogPost(post, payload.currency), 201);
+      });
+    },
+
+    updateBlogPost(slug, payload = {}) {
+      return request('PATCH', `/blog/${encodeURIComponent(slug)}`, payload, () => {
+        if (!mockUser) return errorEnvelope(401, 'UNAUTHORIZED', 'Authentication required.');
+        if (mockUser.role !== 'admin') return errorEnvelope(403, 'FORBIDDEN', 'Admin role required.');
+        const post = mockBlogPosts.find((p) => (p.slug === slug || p.postId === slug) && !p.deletedAt);
+        if (!post) return errorEnvelope(404, 'NOT_FOUND', `Blog post "${slug}" not found.`);
+        if (payload.title !== undefined) post.title = String(payload.title).trim();
+        if (payload.excerpt !== undefined) post.excerpt = String(payload.excerpt).trim();
+        if (payload.body !== undefined) post.body = String(payload.body).trim();
+        if (payload.category !== undefined) post.category = String(payload.category).trim().toLowerCase();
+        if (Array.isArray(payload.featuredProductIds)) post.featuredProductIds = payload.featuredProductIds.slice(0, 6);
+        if (payload.isPublished !== undefined) post.isPublished = Boolean(payload.isPublished);
+        post.updatedAt = new Date().toISOString();
+        return okEnvelope(serializeMockBlogPost(post, payload.currency));
+      });
+    },
+
+    deleteBlogPost(slug) {
+      return request('DELETE', `/blog/${encodeURIComponent(slug)}`, undefined, () => {
+        if (!mockUser) return errorEnvelope(401, 'UNAUTHORIZED', 'Authentication required.');
+        if (mockUser.role !== 'admin') return errorEnvelope(403, 'FORBIDDEN', 'Admin role required.');
+        const post = mockBlogPosts.find((p) => (p.slug === slug || p.postId === slug) && !p.deletedAt);
+        if (!post) return errorEnvelope(404, 'NOT_FOUND', `Blog post "${slug}" not found.`);
+        const deletedAt = new Date().toISOString();
+        post.deletedAt = deletedAt;
+        post.isPublished = false;
+        post.updatedAt = deletedAt;
+        return okEnvelope({ softDeleted: true, postId: post.postId, slug: post.slug, deletedAt });
       });
     },
   };

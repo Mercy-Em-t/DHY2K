@@ -5,6 +5,7 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { bootstrapDatabase } from '../db/index.js';
 import { SEED_CATALOG } from '../src/data/catalog.js';
+import { BLOG_CATEGORIES } from '../src/data/blog.js';
 import {
   CURRENCY_CONFIG,
   DEFAULT_CURRENCY,
@@ -121,6 +122,14 @@ function parseJsonSafe(buf) {
   } catch {
     return null;
   }
+}
+
+function slugifyBlogTitle(raw) {
+  return String(raw || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 80);
 }
 
 function matchesCategoryFilter(product, rawCategory) {
@@ -648,6 +657,95 @@ export function createAppServer({
       });
     }
 
+    // Blog helper (hydrates real featured catalog SKUs in requested currency)
+    const mapBlogRow = (row, currency = DEFAULT_CURRENCY) => {
+      let featuredIds = [];
+      try {
+        const parsed = JSON.parse(row.featured_product_ids_json || '[]');
+        featuredIds = Array.isArray(parsed) ? parsed.filter((id) => typeof id === 'string') : [];
+      } catch {
+        featuredIds = [];
+      }
+      const featuredProducts = [];
+      for (const pid of featuredIds.slice(0, 6)) {
+        const prodRow = db
+          .prepare(
+            `SELECT p.*, c.slug AS category_slug
+             FROM products p
+             JOIN categories c ON c.category_id = p.category_id
+             WHERE (p.product_id = ? OR p.sku = ?) AND p.is_active = 1 AND p.deleted_at IS NULL`
+          )
+          .get(pid, pid);
+        if (prodRow) featuredProducts.push(mapProductRow(prodRow, currency));
+      }
+      const bodyText = String(row.body_markdown || '');
+      return {
+        postId: row.post_id,
+        slug: row.slug,
+        title: row.title,
+        excerpt: row.excerpt,
+        body: bodyText,
+        paragraphs: bodyText
+          .split(/\n\n+/)
+          .map((p) => p.trim())
+          .filter(Boolean),
+        category: row.category,
+        authorName: row.author_name,
+        isPublished: Boolean(row.is_published),
+        publishedAt: row.published_at,
+        updatedAt: row.updated_at,
+        featuredProductIds: featuredIds,
+        featuredProducts,
+      };
+    };
+
+    // GET /blog
+    if (method === 'GET' && pathname === '/blog') {
+      const currency = resolveCurrency(url.searchParams.get('currency') || DEFAULT_CURRENCY);
+      const qCheck = sanitizeSearchQuery(url.searchParams.get('q') || '');
+      const qLower = qCheck.value.toLowerCase();
+      const cat = String(url.searchParams.get('category') || '').trim().toLowerCase();
+      const includeDraftsParam = url.searchParams.get('includeDrafts') === '1';
+      const viewer = includeDraftsParam ? getAuthUser(req) : null;
+      const allowDrafts = Boolean(viewer && hasPermission(viewer.role, 'blog:write'));
+
+      const sql = allowDrafts
+        ? 'SELECT * FROM blog_posts WHERE deleted_at IS NULL ORDER BY published_at DESC'
+        : 'SELECT * FROM blog_posts WHERE deleted_at IS NULL AND is_published = 1 ORDER BY published_at DESC';
+      let rows = db.prepare(sql).all();
+      if (cat && cat !== 'all') {
+        rows = rows.filter((r) => String(r.category || '').toLowerCase() === cat);
+      }
+      if (qLower) {
+        rows = rows.filter(
+          (r) =>
+            String(r.title || '').toLowerCase().includes(qLower) ||
+            String(r.excerpt || '').toLowerCase().includes(qLower) ||
+            String(r.body_markdown || '').toLowerCase().includes(qLower)
+        );
+      }
+      const items = rows.map((r) => mapBlogRow(r, currency));
+      return sendOk(res, { items, total: items.length });
+    }
+
+    // GET /blog/:slug
+    const blogGetMatch = pathname.match(/^\/blog\/([^/]+)$/);
+    if (method === 'GET' && blogGetMatch) {
+      const slugOrId = decodeURIComponent(blogGetMatch[1]);
+      const currency = resolveCurrency(url.searchParams.get('currency') || DEFAULT_CURRENCY);
+      const viewer = getAuthUser(req);
+      const canDraft = Boolean(viewer && hasPermission(viewer.role, 'blog:write'));
+      const row = canDraft
+        ? db
+            .prepare('SELECT * FROM blog_posts WHERE (slug = ? OR post_id = ?) AND deleted_at IS NULL')
+            .get(slugOrId, slugOrId)
+        : db
+            .prepare('SELECT * FROM blog_posts WHERE (slug = ? OR post_id = ?) AND deleted_at IS NULL AND is_published = 1')
+            .get(slugOrId, slugOrId);
+      if (!row) return sendErr(res, 404, 'NOT_FOUND', `Blog post "${slugOrId}" not found.`);
+      return sendOk(res, mapBlogRow(row, currency));
+    }
+
     // Parse raw body for all mutating endpoints
     const rawBody = await readRawBody(req);
 
@@ -974,6 +1072,105 @@ export function createAppServer({
       }
       const result = await comms.replayDlq(body.messageId || null);
       return sendOk(res, result);
+    }
+
+    // BLOG ADMIN CRUD (RBAC: blog:write; soft-delete ONLY on DELETE)
+    if (method === 'POST' && pathname === '/blog') {
+      const authUser = getAuthUser(req);
+      if (!authUser) return sendErr(res, 401, 'UNAUTHORIZED', 'Authentication required.');
+      if (!hasPermission(authUser.role, 'blog:write')) {
+        return sendErr(res, 403, 'FORBIDDEN', 'Admin role required.');
+      }
+      const title = stripInvisibleChars(String(body.title || '')).trim();
+      const excerpt = stripInvisibleChars(String(body.excerpt || '')).trim();
+      const bodyText = stripInvisibleChars(String(body.body || '')).trim();
+      const slug = slugifyBlogTitle(body.slug || title);
+      const category = String(body.category || 'style').trim().toLowerCase();
+      if (title.length < 3 || title.length > 140) {
+        return sendErr(res, 400, 'BAD_REQUEST', 'Title must be 3–140 characters.');
+      }
+      if (excerpt.length < 3 || excerpt.length > 300) {
+        return sendErr(res, 400, 'BAD_REQUEST', 'Excerpt must be 3–300 characters.');
+      }
+      if (bodyText.length < 10 || bodyText.length > 10000) {
+        return sendErr(res, 400, 'BAD_REQUEST', 'Article body must be 10–10,000 characters.');
+      }
+      if (slug.length < 3 || !/^[a-z0-9-]+$/.test(slug)) {
+        return sendErr(res, 400, 'BAD_REQUEST', 'Slug must be at least 3 alphanumeric characters.');
+      }
+      if (!BLOG_CATEGORIES.includes(category)) {
+        return sendErr(res, 400, 'BAD_REQUEST', `Category must be one of: ${BLOG_CATEGORIES.join(', ')}.`);
+      }
+      const existing = db.prepare('SELECT 1 FROM blog_posts WHERE slug = ?').get(slug);
+      if (existing) {
+        return sendErr(res, 409, 'SLUG_EXISTS', 'A blog post with this slug already exists.');
+      }
+      const featuredIds = Array.isArray(body.featuredProductIds)
+        ? body.featuredProductIds.filter((id) => typeof id === 'string' && id.trim()).slice(0, 6)
+        : [];
+      const isPublished = body.isPublished === false ? 0 : 1;
+      const postId = genId('post');
+      const authorName = stripInvisibleChars(String(body.authorName || authUser.fullName || 'dollhouse editorial')).trim().slice(0, 80) || 'dollhouse editorial';
+      db.prepare(
+        `INSERT INTO blog_posts
+          (post_id, slug, title, excerpt, body_markdown, category, featured_product_ids_json, author_name, is_published)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      ).run(postId, slug, title, excerpt, bodyText, category, JSON.stringify(featuredIds), authorName, isPublished);
+      const created = db.prepare('SELECT * FROM blog_posts WHERE post_id = ?').get(postId);
+      const currency = resolveCurrency(body.currency || DEFAULT_CURRENCY);
+      return sendOk(res, mapBlogRow(created, currency), 201);
+    }
+
+    const blogMutMatch = pathname.match(/^\/blog\/([^/]+)$/);
+    if (blogMutMatch && (method === 'PATCH' || method === 'DELETE')) {
+      const authUser = getAuthUser(req);
+      if (!authUser) return sendErr(res, 401, 'UNAUTHORIZED', 'Authentication required.');
+      if (!hasPermission(authUser.role, 'blog:write')) {
+        return sendErr(res, 403, 'FORBIDDEN', 'Admin role required.');
+      }
+      const slugOrId = decodeURIComponent(blogMutMatch[1]);
+      const row = db
+        .prepare('SELECT * FROM blog_posts WHERE (slug = ? OR post_id = ?) AND deleted_at IS NULL')
+        .get(slugOrId, slugOrId);
+      if (!row) return sendErr(res, 404, 'NOT_FOUND', `Blog post "${slugOrId}" not found.`);
+
+      if (method === 'DELETE') {
+        const deletedAt = new Date().toISOString();
+        db.prepare(
+          "UPDATE blog_posts SET deleted_at = ?, is_published = 0, updated_at = ? WHERE post_id = ? AND deleted_at IS NULL"
+        ).run(deletedAt, deletedAt, row.post_id);
+        return sendOk(res, { softDeleted: true, postId: row.post_id, slug: row.slug, deletedAt });
+      }
+
+      const nextTitle = body.title !== undefined ? stripInvisibleChars(String(body.title)).trim() : row.title;
+      const nextExcerpt = body.excerpt !== undefined ? stripInvisibleChars(String(body.excerpt)).trim() : row.excerpt;
+      const nextBody = body.body !== undefined ? stripInvisibleChars(String(body.body)).trim() : row.body_markdown;
+      const nextCategory = body.category !== undefined ? String(body.category).trim().toLowerCase() : row.category;
+      const nextFeatured =
+        body.featuredProductIds !== undefined && Array.isArray(body.featuredProductIds)
+          ? JSON.stringify(body.featuredProductIds.filter((id) => typeof id === 'string' && id.trim()).slice(0, 6))
+          : row.featured_product_ids_json;
+      const nextPublished = body.isPublished !== undefined ? (body.isPublished ? 1 : 0) : row.is_published;
+      if (nextTitle.length < 3 || nextTitle.length > 140) {
+        return sendErr(res, 400, 'BAD_REQUEST', 'Title must be 3–140 characters.');
+      }
+      if (nextExcerpt.length < 3 || nextExcerpt.length > 300) {
+        return sendErr(res, 400, 'BAD_REQUEST', 'Excerpt must be 3–300 characters.');
+      }
+      if (nextBody.length < 10 || nextBody.length > 10000) {
+        return sendErr(res, 400, 'BAD_REQUEST', 'Article body must be 10–10,000 characters.');
+      }
+      if (!BLOG_CATEGORIES.includes(nextCategory)) {
+        return sendErr(res, 400, 'BAD_REQUEST', `Category must be one of: ${BLOG_CATEGORIES.join(', ')}.`);
+      }
+      const updatedAt = new Date().toISOString();
+      db.prepare(
+        `UPDATE blog_posts
+         SET title = ?, excerpt = ?, body_markdown = ?, category = ?, featured_product_ids_json = ?, is_published = ?, updated_at = ?
+         WHERE post_id = ?`
+      ).run(nextTitle, nextExcerpt, nextBody, nextCategory, nextFeatured, nextPublished, updatedAt, row.post_id);
+      const updated = db.prepare('SELECT * FROM blog_posts WHERE post_id = ?').get(row.post_id);
+      return sendOk(res, mapBlogRow(updated, resolveCurrency(body.currency || DEFAULT_CURRENCY)));
     }
 
     // ANALYTICS: Record TPS telemetry event
